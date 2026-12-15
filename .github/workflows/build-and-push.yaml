@@ -47,8 +47,9 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=sha,format=long
+            type=ref,event=branch
             type=raw,value=${{ vars.APP_VERSION }},enable=${{ vars.APP_VERSION != '' }}
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=latest
 
       - name: Build and Push Docker frontend image
         if: steps.filter.outputs.frontend == 'true'
