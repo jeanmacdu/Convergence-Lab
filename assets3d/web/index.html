@@ -5,64 +5,191 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sam & Inès et la Boucle Temporelle — prototype (Babylon.js)</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; font-family: Futura, "Avenir Next", system-ui, sans-serif; }
+  /* Interface en verre dépoli (glassmorphism) : panneaux translucides, flou de la scène derrière, liseré clair.
+     Polices du système (aucun téléchargement, aucune licence à gérer). */
+  :root {
+    --os: #f1e8d6; --os2: rgba(241, 232, 214, .72); --os3: rgba(241, 232, 214, .45);
+    --braise: #f0a06a; --spectre: #b7cbf5; --or: #f3d58f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; font-family: var(--sans); color: var(--os); }
   canvas { width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
-  #hud { position: fixed; left: 16px; bottom: 16px; color: #f3e7cf; font-size: 13px; background: rgba(10, 12, 18, .62); padding: 10px 14px; border-radius: 6px; line-height: 1.55; max-width: 330px; }
-  #hud b { letter-spacing: .1em; font-size: 15px; }
-  button { font: inherit; margin-top: 6px; padding: 6px 12px; border: 1px solid #f3e7cf; background: transparent; color: #f3e7cf; border-radius: 4px; cursor: pointer; }
-  #voile { position: fixed; inset: 0; background: #c9b3ff; opacity: 0; pointer-events: none; transition: opacity .25s; }
-  /* la boucle : horloge toujours visible */
-  #boucle { position: fixed; left: 16px; top: 16px; color: #f3e7cf; background: rgba(10, 12, 18, .62); padding: 10px 14px 12px; border-radius: 6px; min-width: 180px; }
-  #heure { font-size: 34px; letter-spacing: .06em; font-variant-numeric: tabular-nums; line-height: 1; }
-  #heure.fin { color: #ffb38a; animation: pouls 1s ease-in-out infinite; }
-  @keyframes pouls { 50% { opacity: .45; } }
-  #nboucle { font-size: 12px; letter-spacing: .14em; margin-top: 4px; opacity: .85; }
-  #jauge { height: 4px; background: rgba(243, 231, 207, .2); margin-top: 8px; border-radius: 2px; overflow: hidden; }
-  #jauge i { display: block; height: 100%; width: 0; background: #f3e7cf; }
-  #objectif { position: fixed; right: 16px; top: 16px; color: #f3e7cf; background: rgba(10, 12, 18, .62); padding: 10px 14px; border-radius: 6px; max-width: 320px; font-size: 13px; line-height: 1.5; }
-  #objectif b { display: block; font-size: 11px; letter-spacing: .16em; opacity: .75; }
-  #invite { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); color: #f3e7cf; background: rgba(10, 12, 18, .72); padding: 8px 14px; border-radius: 6px; font-size: 14px; display: none; }
-  #annonce { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #f3e7cf; text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
-  #annonce big { font-size: 54px; letter-spacing: .08em; }
-  #annonce span { font-size: 16px; letter-spacing: .18em; margin-top: 10px; }
-  #journal { position: fixed; inset: 8% 18%; background: rgba(12, 14, 20, .93); color: #f3e7cf; border: 1px solid rgba(243,231,207,.35); border-radius: 8px; padding: 22px 28px; overflow: auto; display: none; font-size: 14px; line-height: 1.55; }
-  #journal h2 { font-size: 15px; letter-spacing: .2em; margin: 0 0 12px; }
-  #journal h3 { font-size: 14px; margin: 16px 0 4px; }
-  #journal li { list-style: none; margin-left: -22px; }
-  #journal .fait { opacity: .55; text-decoration: line-through; }
-  #journal .vide { opacity: .6; font-style: italic; }
-  #intro { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 70%, #3a1a0c 0%, #0b0b10 70%); color: #f3e7cf; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 18%; cursor: pointer; transition: opacity .8s; z-index: 5; }
-  #intro h1 { font-size: 34px; letter-spacing: .08em; font-weight: normal; margin: 0 0 26px; }
-  #intro p { font-size: 17px; line-height: 1.6; margin: 6px 0; max-width: 760px; }
-  #intro small { margin-top: 30px; font-size: 13px; letter-spacing: .2em; opacity: .7; animation: pouls 2s ease-in-out infinite; }
-  #page { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 6, 10, .7); z-index: 4; }
-  #page .feuille { background: #efe5cf; color: #3a2e25; width: min(460px, 80vw); padding: 26px 30px 22px; border-radius: 3px; box-shadow: 0 18px 60px rgba(0,0,0,.6); background-image: repeating-linear-gradient(transparent 0 27px, rgba(80,110,160,.18) 27px 28px); }
+  .verre {
+    background: linear-gradient(140deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .07));
+    background-color: rgba(14, 16, 24, .32);
+    -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, .17); border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(255, 255, 255, .04);
+  }
+  .etiq { font: 600 10.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); }
+  kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px;
+        font: 600 11px var(--sans); color: var(--os); background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+  #voile { position: fixed; inset: 0; background: #c9b3ff; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; }
+
+  /* horloge de la boucle */
+  #horloge { position: fixed; left: 20px; top: 20px; display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px; }
+  #horloge svg { width: 76px; height: 76px; flex: none; }
+  #horloge .piste-arc { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 5; }
+  #horloge #arc { fill: none; stroke: var(--os); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 339.3; transition: stroke .6s; transform: rotate(-90deg); transform-origin: 60px 60px; }
+  #horloge .cadran { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.22); stroke-width: 1; }
+  #horloge .graduation { stroke: var(--os2); stroke-width: 2; }
+  #horloge .aiguille { stroke: var(--os); stroke-linecap: round; }
+  #heure { font: 500 30px/1 var(--serif); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  #nboucle { font: 600 11px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--os2); margin-top: 7px; }
+  #lieu { font: 13px/1 var(--serif); font-style: italic; color: var(--os3); margin-top: 7px; }
+  #horloge.fin #arc { stroke: var(--braise); }
+  #horloge.fin #heure { color: var(--braise); animation: pouls 1.1s ease-in-out infinite; }
+  @keyframes pouls { 50% { opacity: .5; } }
+
+  /* piste ou défi en cours */
+  #piste { position: fixed; right: 20px; top: 20px; width: 300px; padding: 14px 18px 15px; }
+  #piste b { display: block; font: 600 10.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--or); margin-bottom: 8px; }
+  #piste span { display: block; font: 17px/1.3 var(--serif); }
+  #piste em { display: block; font: 13px/1.45 var(--sans); font-style: normal; color: var(--os2); margin-top: 7px; }
+
+  /* invite d'interaction */
+  #invite { position: fixed; left: 50%; bottom: 17%; transform: translate(-50%, 8px); display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 10px;
+            border-radius: 999px; font: 15px var(--serif); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  #invite.vu { opacity: 1; transform: translate(-50%, 0); }
+
+  /* fiche d'indice */
+  #fiche { position: fixed; left: 50%; bottom: 25%; width: min(440px, 80vw); transform: translate(-50%, 10px); padding: 16px 20px 18px; opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; }
+  #fiche.vu { opacity: 1; transform: translate(-50%, 0); }
+  #fiche small { font: 600 10.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); }
+  #fiche b { display: block; font: 21px/1.2 var(--serif); margin: 6px 0 6px; }
+  #fiche p { margin: 0; font: 15px/1.5 var(--serif); color: var(--os2); }
+
+  /* notifications */
+  #toasts { position: fixed; right: 20px; top: 150px; width: 300px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast { padding: 11px 16px 12px; opacity: 0; transform: translateX(14px); transition: opacity .45s, transform .45s; border-left: 3px solid var(--os2); }
+  .toast.vu { opacity: 1; transform: none; }
+  .toast.piste { border-left-color: var(--or); } .toast.defi { border-left-color: var(--braise); }
+  .toast b { display: block; font: 600 10.5px var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--os2); margin-bottom: 5px; }
+  .toast span { font: 14px/1.4 var(--serif); }
+
+  /* annonces plein écran */
+  #annonce { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s; text-shadow: 0 2px 24px rgba(0,0,0,.55); z-index: 2; }
+  #annonce big { font: 400 58px/1.1 var(--serif); letter-spacing: .04em; }
+  #annonce span { font: 600 12px var(--sans); letter-spacing: .26em; text-transform: uppercase; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.35); max-width: 640px; line-height: 1.7; }
+
+  /* aide (H) */
+  #aide { position: fixed; left: 20px; bottom: 20px; padding: 14px 18px; font-size: 13px; line-height: 1; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+  #aide.vu { opacity: 1; transform: none; pointer-events: auto; }
+  #aide .etiq { margin-bottom: 12px; }
+  #aide ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+  #aide li { display: contents; }
+  #aide li span:first-child { display: flex; gap: 4px; }
+  #aide button { margin-top: 12px; }
+  #rappel { position: fixed; left: 20px; bottom: 20px; display: flex; gap: 14px; font-size: 12px; color: var(--os2); align-items: center; padding: 8px 14px; border-radius: 999px; transition: opacity .3s; }
+  #aide.vu ~ #rappel { opacity: 0; }
+  #rappel span { display: flex; gap: 6px; align-items: center; }
+
+  button { font: 600 12px var(--sans); letter-spacing: .08em; padding: 8px 14px; color: var(--os); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.2); }
+
+  /* carnet (J) */
+  #carnet { position: fixed; left: 50%; top: 50%; width: min(980px, 90vw); height: min(640px, 84vh); transform: translate(-50%, -48%) scale(.98); opacity: 0; pointer-events: none;
+            transition: opacity .3s, transform .3s; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 0 28px; padding: 24px 30px 18px; box-sizing: border-box; z-index: 4;
+            background-color: rgba(12, 14, 22, .55); }
+  #carnet.vu { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
+  #carnet header { grid-column: 1 / 3; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.14); }
+  #carnet header b { font: 400 26px var(--serif); } #carnet header span { font: 600 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os2); }
+  #carnet section { overflow: auto; padding-right: 6px; }
+  #carnet h3 { font: 600 11px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--os2); margin: 0 0 12px; display: flex; justify-content: space-between; }
+  #carnet h4 { font: 600 10.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); margin: 18px 0 10px; }
+  #carnet footer { grid-column: 1 / 3; font-size: 12px; color: var(--os3); padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); margin-top: 12px; }
+  .carte, .indice { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 12px 14px 13px; margin-bottom: 10px; }
+  .carte small, .indice small { display: flex; justify-content: space-between; font: 600 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); }
+  .carte b, .indice b { display: block; font: 18px/1.25 var(--serif); margin: 5px 0 4px; }
+  .carte p, .indice p { margin: 0 0 6px; font: 13.5px/1.5 var(--serif); color: var(--os2); }
+  .carte ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .carte li { display: flex; gap: 9px; font-size: 13px; line-height: 1.45; padding: 3px 0; color: var(--os); }
+  .carte li i { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); font: 700 10px/15px var(--sans); text-align: center; font-style: normal; margin-top: 2px; }
+  .carte li.ok { color: var(--os3); } .carte li.ok i { background: var(--os); color: #111; border-color: var(--os); }
+  .carte li em { font-style: normal; font-size: 11px; color: var(--braise); white-space: nowrap; }
+  .carte .etat { font-style: normal; color: var(--or); }
+  .carte.fini { opacity: .62; } .carte.fini .etat { color: var(--os2); }
+  .carte.cachee { border-style: dashed; background: transparent; } .carte.cachee b { letter-spacing: .3em; color: var(--os3); }
+  .indice .lien { font: 13px/1.45 var(--serif); color: var(--or); margin-top: 4px; }
+  .rien { font: italic 14px/1.5 var(--serif); color: var(--os3); }
+  .compte { color: var(--os); letter-spacing: .1em; }
+
+  /* Le flou coûte cher : un panneau caché ne floute rien (sinon le jeu tombe à quelques images par seconde). */
+  #menu:not(.vu) { display: none; }
+  #carnet:not(.vu), #fiche:not(.vu), #invite:not(.vu), #aide:not(.vu), .toast:not(.vu) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* menu pause (Échap) et fin */
+  #menu { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(6, 7, 12, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+          opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 6; }
+  #menu.vu { opacity: 1; pointer-events: auto; }
+  #menu .verre { width: 340px; padding: 26px 26px 22px; text-align: center; }
+  #menu h2 { font: 400 30px/1.1 var(--serif); margin: 4px 0 6px; }
+  #menu .sous { font: 13px var(--serif); font-style: italic; color: var(--os2); margin-bottom: 20px; }
+  #menu button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 13px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+  #menu button.principal { background: rgba(241,232,214,.9); color: #15131a; border-color: transparent; }
+  #menu button.principal:hover { background: #fff; }
+  #menu button small { font: 11px var(--sans); color: inherit; opacity: .6; letter-spacing: 0; }
+  #menu .confirmer { color: var(--braise); }
+
+  body.accueil #horloge, body.accueil #piste, body.accueil #rappel, body.accueil #aide { opacity: 0; }
+  #horloge, #piste { transition: opacity .6s; }
+  body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts), body:has(#menu.vu) :is(#rappel, #invite) { opacity: 0; }
+  /* écran d'ouverture */
+  #intro { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 90%, rgba(120,44,14,.55) 0%, rgba(20,10,8,.55) 45%, rgba(6,6,10,.82) 85%); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); display: grid; place-items: center; cursor: pointer; transition: opacity .8s; z-index: 7; }
+  #intro .verre { width: min(620px, 82vw); padding: 36px 42px 30px; text-align: center; background-color: rgba(12, 10, 12, .25); }
+  #intro h1 { font: 400 38px/1.15 var(--serif); margin: 6px 0 24px; }
+  #intro p { font: 17px/1.6 var(--serif); margin: 8px 0; color: var(--os2); }
+  #intro p:first-of-type { color: var(--os); }
+  #intro small { display: block; margin-top: 28px; font: 600 11px var(--sans); letter-spacing: .24em; color: var(--os3); animation: pouls 2.2s ease-in-out infinite; }
+
+  /* page du journal d'Inès : papier (objet du décor), sur fond de verre */
+  #page { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 6, 10, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); z-index: 5; }
+  #page .feuille { background: #efe5cf; color: #3a2e25; width: min(460px, 80vw); padding: 26px 30px 22px; border-radius: 3px; box-shadow: 0 18px 60px rgba(0,0,0,.6); background-image: repeating-linear-gradient(transparent 0 27px, rgba(80,110,160,.18) 27px 28px); font-family: var(--serif); }
   #page img { display: block; width: 100%; mix-blend-mode: multiply; }
-  #page p { font-size: 15px; line-height: 1.5; margin: 12px 0 4px; }
-  #page small { font-size: 12px; opacity: .65; }
+  #page p { font-size: 16px; line-height: 1.5; margin: 12px 0 4px; }
+  #page small { font: 12px var(--sans); opacity: .6; }
   #page .ardoise { background: #1d2a24; color: #e8e6dc; background-image: none; }
   #page .ardoise img { mix-blend-mode: normal; }
 </style>
 </head>
-<body>
+<body class="accueil">
 <canvas id="c" tabindex="0"></canvas>
 <div id="voile"></div>
-<div id="boucle"><div id="heure">09:00</div><div id="nboucle">BOUCLE N° 1</div><div id="jauge"><i></i></div></div>
-<div id="objectif"></div>
-<div id="invite"></div>
+<div id="horloge" class="verre">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle class="piste-arc" cx="60" cy="60" r="54"/>
+    <circle id="arc" cx="60" cy="60" r="54"/>
+    <circle class="cadran" cx="60" cy="60" r="42"/>
+    <g id="graduations"></g>
+    <line id="aigH" class="aiguille" x1="60" y1="60" x2="60" y2="38" stroke-width="4"/>
+    <line id="aigM" class="aiguille" x1="60" y1="60" x2="60" y2="27" stroke-width="2.5"/>
+    <circle cx="60" cy="60" r="3.2" fill="#f1e8d6"/>
+  </svg>
+  <div><div id="heure">09:00</div><div id="nboucle">Boucle 1</div><div id="lieu"><span id="nomPerso">Sam</span> · <span id="monde">Chargement…</span></div></div>
+</div>
+<div id="piste" class="verre"></div>
+<div id="toasts"></div>
+<div id="invite" class="verre"><kbd>R</kbd><span></span></div>
+<div id="fiche" class="verre"></div>
 <div id="annonce"><big></big><span></span></div>
-<div id="journal"></div>
-<div id="page"><div class="feuille"><img alt=""><p></p><small>R ou Échap : refermer le journal</small></div></div>
-<div id="intro"><h1>Sam &amp; Inès et la Boucle Temporelle</h1><small id="etatIntro">CHARGEMENT DU LYCÉE…</small></div>
-<div id="hud">
-  <b id="monde">CHARGEMENT…</b><br>
-  ZQSD ou flèches : marcher · Maj : courir · Espace : sauter<br>
-  Glisser la souris : tourner la caméra · molette : zoom<br>
-  C : changer de personnage · F : forme fantôme<br>
-  R : interagir · J : journal des quêtes<br>
-  <span id="perso"></span><br>
+<div id="aide" class="verre">
+  <div class="etiq">Commandes</div>
+  <ul>
+    <li><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span><span>marcher · <kbd>⇧</kbd> courir · <kbd>Espace</kbd> sauter</span></li>
+    <li><span><kbd>R</kbd></span><span>examiner, ouvrir, agir</span></li>
+    <li><span><kbd>J</kbd></span><span>carnet : défis, indices, pistes</span></li>
+    <li><span><kbd>C</kbd></span><span>jouer l’autre élève (<span id="perso"></span>)</span></li>
+    <li><span><kbd>F</kbd></span><span>forme fantôme</span></li>
+    <li><span><kbd>Échap</kbd></span><span>pause</span></li>
+    <li><span><kbd>H</kbd></span><span>afficher ou masquer cette aide</span></li>
+  </ul>
   <button id="bascule">Changer de monde (E) — test</button>
 </div>
+<div id="rappel" class="verre"><span><kbd>H</kbd> commandes</span><span><kbd>J</kbd> carnet</span><span><kbd>Échap</kbd> pause</span></div>
+<div id="carnet" class="verre"></div>
+<div id="menu"><div class="verre" id="menuBoite"></div></div>
+<div id="page"><div class="feuille"><img alt=""><p></p><small>R ou Échap : refermer</small></div></div>
+<div id="intro"><div class="verre"><div class="etiq">Chargement</div><h1>Sam &amp; Inès et la Boucle Temporelle</h1><small id="etatIntro">CHARGEMENT DU LYCÉE…</small></div></div>
 <!-- Test local : Babylon.js (Apache 2.0) chargé depuis son CDN officiel. En production : npm install @babylonjs/core @babylonjs/loaders. -->
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
@@ -118,8 +245,8 @@ pipe.imageProcessing.toneMappingEnabled = false;
 
 // ---------------------------------------------------------------- les deux mondes
 const MONDES = {
-  fantome: { nom: "MONDE FANTÔME", fond: [0.045, 0.06, 0.09], brume: 0.05, ciel: [0.42, 0.52, 0.8], cielI: 0.55, sol: [0.2, 0.12, 0.06], soleil: [0.5, 0.65, 1.0], soleilI: 0.7, ombre: 0.35, bougies: true },
-  humain:  { nom: "MONDE HUMAIN",  fond: [0.80, 0.70, 0.52], brume: 0.012, ciel: [1.0, 0.93, 0.8], cielI: 1.1, sol: [0.55, 0.4, 0.25], soleil: [1.0, 0.85, 0.62], soleilI: 2.2, ombre: 0.45, bougies: false },
+  fantome: { nom: "Monde fantôme", fond: [0.045, 0.06, 0.09], brume: 0.05, ciel: [0.42, 0.52, 0.8], cielI: 0.55, sol: [0.2, 0.12, 0.06], soleil: [0.5, 0.65, 1.0], soleilI: 0.7, ombre: 0.35, bougies: true },
+  humain:  { nom: "Monde humain",  fond: [0.80, 0.70, 0.52], brume: 0.012, ciel: [1.0, 0.93, 0.8], cielI: 1.1, sol: [0.55, 0.4, 0.25], soleil: [1.0, 0.85, 0.62], soleilI: 2.2, ombre: 0.45, bougies: false },
 };
 const racines = { fantome: [], humain: [] };         // une racine par pièce et par monde
 const seulement = { fantome: [], humain: [] };       // nœuds visibles dans un seul monde
@@ -196,6 +323,7 @@ function changerPerso() {
 function legende() {
   const e = document.getElementById("perso");
   if (e && joueur) e.textContent = joueur.nom + (joueur.fantome ? " · forme fantôme" : "");
+  const n = document.getElementById("nomPerso"); if (n && joueur) n.textContent = joueur.nom;
 }
 const touches = {};
 window.addEventListener("keydown", (e) => {
@@ -206,7 +334,9 @@ window.addEventListener("keydown", (e) => {
   if (!touches[e.code] && e.code === "KeyC") changerPerso();
   if (!touches[e.code] && e.code === "KeyF" && joueur) { formeFantome(joueur, !joueur.fantome); legende(); }
   if (!touches[e.code] && (e.code === "KeyR" || e.code === "Enter")) interagir();
-  if (!touches[e.code] && e.code === "KeyJ") basculerJournal();
+  if (!touches[e.code] && e.code === "KeyJ") basculerCarnet();
+  if (!touches[e.code] && e.code === "KeyH") basculerAide();
+  if (e.code === "Escape") { if (carnetOuvert || aideOuverte) { basculerCarnet(false); basculerAide(false); } else ouvrirMenu(); }
   touches[e.code] = true;
 });
 window.addEventListener("keyup", (e) => { touches[e.code] = false; });
@@ -319,11 +449,12 @@ function annoncer(gros, petit, duree = 2600) {
   a.querySelector("big").textContent = gros; a.querySelector("span").textContent = petit;
   a.style.opacity = 1; clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.style.opacity = 0), duree);
 }
-function departBoucle() { annoncer("09:00", "BOUCLE N° " + nBoucle); sonnerie(); }
+function departBoucle() { annoncer("09:00", nBoucle === 1 ? "Première boucle" : "Boucle " + nBoucle + " · ce que vous avez compris reste", 3000); sonnerie(); }
 
 // La sonnerie de l'école, synthétisée dans le navigateur (aucun fichier son, donc aucun droit à gérer).
 let audio = null;
 function sonnerie(duree = 2.8) {
+  if (typeof sonActif !== "undefined" && !sonActif) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === "suspended") audio.resume();
@@ -346,7 +477,7 @@ function sonnerie(duree = 2.8) {
 function ouvrirIntro() {
   const h = (window.QUETES && window.QUETES.histoire) || { titre: "", lignes: [] };
   const el = document.getElementById("intro");
-  el.innerHTML = "<h1>" + h.titre + "</h1>" + h.lignes.map((l) => "<p>" + l + "</p>").join("") + "<small>CLIQUER OU APPUYER SUR UNE TOUCHE</small>";
+  el.querySelector(".verre").innerHTML = '<div class="etiq">Prologue</div><h1>' + h.titre + "</h1>" + h.lignes.map((l) => "<p>" + l + "</p>").join("") + "<small>CLIQUER OU APPUYER SUR UNE TOUCHE</small>";
   el.onclick = fermerIntro;
 }
 function fermerIntro() {
@@ -354,11 +485,15 @@ function fermerIntro() {
   if (!enPause || !joueur) return;
   el.style.opacity = 0; setTimeout(() => (el.style.display = "none"), 800);
   enPause = false; departBoucle();
+  document.body.classList.remove("accueil");
+  setTimeout(() => basculerAide(true), 2600); setTimeout(() => basculerAide(false), 11000);
 }
 // Calques plein écran : ils prennent le clavier tant qu'ils sont ouverts.
 function calque(e) {
+  if (menuOuvert) { if (e.code === "Escape" && !boucleBrisee) fermerMenu(); e.preventDefault(); return true; }
   if (enPause) { e.preventDefault(); if (!["ShiftLeft", "ShiftRight", "MetaLeft", "MetaRight", "AltLeft", "ControlLeft"].includes(e.code)) fermerIntro(); return true; }
   if (pageOuverte) { if (["KeyR", "Escape", "Enter"].includes(e.code)) fermerPage(); e.preventDefault(); return true; }
+  if (carnetOuvert && !["KeyJ", "Escape"].includes(e.code)) { e.preventDefault(); return true; }
   return false;
 }
 // 16 h : voile, retour au départ. Les indices, étapes et pièces débloquées restent (c'est la mémoire de Sam & Inès).
@@ -367,11 +502,11 @@ function finBoucle() {
   enReset = true;
   const v = document.getElementById("voile");
   v.style.transition = "opacity 1.2s"; v.style.opacity = 1;
-  annoncer("16:00", "LA BOUCLE RECOMMENCE", 2400);
+  annoncer("16:00", "Tout recommence", 2400);
   setTimeout(() => {
     nBoucle++; tBoucle = 0; ouverture = 0; porteVoulue = 0;
-    Q.missions.forEach((m) => { if (!missionFinie(m)) m.etapes.forEach((e) => { if (e.parBoucle) faites.delete(m.id + "/" + e.id); }); });
-    dessinAuTableau = false; ecrireTableau(); majObjectif();
+    Q.defis.forEach((d) => { if (!defiFini(d)) d.etapes.forEach((e) => { if (e.parBoucle) faites.delete(d.id + "/" + e.id); }); });
+    dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
     corps.position.copyFrom(DEPART); cap = Math.PI; vit.set(0, 0, 0); vy = 0;
     ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.set(0, -1.9, 0); jouer(ami, "Repos");
     if (joueur.fantome) { formeFantome(joueur, false); legende(); }
@@ -400,7 +535,11 @@ function poserAiguille(hl, a, angle, decal) {           // angle : sens horaire 
 }
 function majHorloges(minutes) {
   const h = (minutes / 60) % 12, mn = minutes % 60;
-  horloges.forEach((hl) => { poserAiguille(hl, hl.h, h / 12 * 2 * Math.PI, 0.02); poserAiguille(hl, hl.mn, mn / 60 * 2 * Math.PI, 0.028); });
+  horloges.forEach((hl) => {
+    const arretee = hl.arreteeChezFantomes && courant === "fantome" && !boucleBrisee;      // l'indice « L'horloge arrêtée »
+    const hh = arretee ? 4 : h, mm = arretee ? 0 : mn;
+    poserAiguille(hl, hl.h, hh / 12 * 2 * Math.PI, 0.02); poserAiguille(hl, hl.mn, mm / 60 * 2 * Math.PI, 0.028);
+  });
 }
 
 // ---------------------------------------------------------------- la porte de la salle de classe
@@ -416,78 +555,98 @@ function majPorte(dt) {
   battants.forEach((m) => { m.checkCollisions = ouverture < 0.5; });
 }
 
-// ---------------------------------------------------------------- quêtes et indices (données : quetes.js)
-const Q = window.QUETES || { missions: [], indices: [], verrous: {} };
-const faites = new Set(), trouves = new Set(), debloque = new Set();
+// ---------------------------------------------------------------- quêtes : indices → pistes → défis (données : quetes.js)
+const Q = window.QUETES || {};
+Q.defis = Q.defis || []; Q.indices = Q.indices || []; Q.pistes = Q.pistes || {};
+const faites = new Set(), trouves = new Set(), pistes = new Set();
+const defi = (id) => Q.defis.find((d) => d.id === id);
+const dH = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);                       // distance au sol
 function pieceActuelle() { return corps.position.x < -3.35 ? "salle_classe" : "couloir"; }
 function dansZone(z) {
-  if (z === "porte_classe") return V3.Distance(new V3(corps.position.x, 0, corps.position.z), PORTE) < 1.7;
+  if (z === "porte_classe") return dH(corps.position, PORTE) < 1.7;
   return pieceActuelle() === z;
 }
-function missionDispo(m) { return (m.requiert || []).every((id) => missionFinie(Q.missions.find((x) => x.id === id))); }
-function missionFinie(m) { return !!m && m.etapes.every((e) => faites.has(m.id + "/" + e.id)); }
-function etapeCourante(m) { return m.etapes.find((e) => !faites.has(m.id + "/" + e.id)); }
-function valider(m, e) {
-  faites.add(m.id + "/" + e.id);
-  if (missionFinie(m)) {
-    if (m.recompense && m.recompense.debloque) debloque.add(m.recompense.debloque);
-    if (m.annonce) annoncer(m.annonce[0], m.annonce[1], 4000);
-    else annoncer(m.defi ? "DÉFI RÉUSSI" : "MISSION ACCOMPLIE", m.titre.toUpperCase(), 2800);
-  }
-  majObjectif(); if (journalOuvert) dessinerJournal();
+function defiFini(d) { return !!d && d.etapes.every((e) => faites.has(d.id + "/" + e.id)); }
+function defiDispo(d) { return (d.requiert || []).every((id) => defiFini(defi(id))); }
+function defiRevele(d) { return !d.revelePar || pistes.has(d.revelePar) || d.etapes.some((e) => faites.has(d.id + "/" + e.id)); }
+function etapeCourante(d) { return d.etapes.find((e) => !faites.has(d.id + "/" + e.id)); }
+function etapeDe(id) { const d = defi(id); return d && defiDispo(d) ? etapeCourante(d) : null; }
+
+function apprendre(ids) {
+  (ids || []).forEach((p) => {
+    if (pistes.has(p)) return;
+    pistes.add(p);
+    toast("Nouvelle piste", (Q.pistes[p] || {}).texte || p, "piste");
+    Q.defis.forEach((d) => { if (d.revelePar === p && !defiFini(d)) toast("Nouveau défi · " + (d.qui || ""), d.titre, "defi"); });
+  });
+  majPiste(); if (carnetOuvert) dessinerCarnet();
 }
-function verifierEtapes() {
-  const minutes = minutesBoucle();
-  for (const m of Q.missions) {
-    if (!missionDispo(m)) continue;
-    const e = etapeCourante(m); if (!e) continue;
-    const ok = (e.type === "zone" && dansZone(e.zone)) || (e.type === "indice" && trouves.has(e.indice)) ||
-               (e.type === "monde" && courant === e.monde) || (e.type === "perso" && joueur.nom === e.perso) || (e.type === "ensemble" && ensemble(e)) || (e.type === "heure" && dansZone(e.zone || pieceActuelle()) && minutes < enMinutes(e.avant));
-    if (ok) valider(m, e);
+function valider(d, e) {
+  faites.add(d.id + "/" + e.id);
+  if (defiFini(d)) {
+    if (d.annonce) annoncer(d.annonce[0], d.annonce[1], 4200);
+    else annoncer(d.defi ? "Défi réussi" : "C’est fait", d.titre, 3000);
+    apprendre(d.revele);
   }
+  majPiste(); if (carnetOuvert) dessinerCarnet();
 }
-function signaler(type, cible) {                          // une interaction vient d'avoir lieu
-  for (const m of Q.missions) {
-    if (!missionDispo(m)) continue;
-    const e = etapeCourante(m);
-    if (e && e.type === type && e.cible === cible && (!e.perso || e.perso === joueur.nom)) valider(m, e);
-  }
-}
-// Sam et Inès réunis : l'élève joué et l'autre (resté là où on l'a laissé), proches l'un de l'autre, dans la zone et l'horaire.
-function ensemble(e) {
+function ensemble(e) {                                    // l'élève joué et l'autre, proches, dans la zone et l'horaire
   if (!ami) return false;
-  const a = new V3(corps.position.x, 0, corps.position.z), b = new V3(ami.pivot.position.x, 0, ami.pivot.position.z);
+  const a = corps.position, b = ami.pivot.position;
   const zoneOk = (p) => e.zone !== "horloge" || (p.z < -26 && Math.abs(p.x) < 2.6);
   const m = minutesBoucle(), h = e.heures || ["00:00", "24:00"];
-  return zoneOk(a) && zoneOk(b) && V3.Distance(a, b) < 2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
+  return zoneOk(a) && zoneOk(b) && dH(a, b) < 2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
 }
-// L'étape en cours d'une mission précise, si elle est disponible.
-function etapeDe(id) { const m = Q.missions.find((x) => x.id === id); return m && missionDispo(m) ? etapeCourante(m) : null; }
-function majObjectif() {
-  const o = document.getElementById("objectif");
-  if (boucleBrisee) { o.innerHTML = "<b>FIN</b>" + Q.fin.titre; return; }
-  const enCours = Q.missions.filter((x) => missionDispo(x) && !missionFinie(x));
-  const m = enCours.find((x) => etapeCourante(x).type !== "a_definir");
-  o.innerHTML = m ? "<b>" + (m.defi ? "DÉFI" : "MISSION") + "</b>" + m.titre + "<br>→ " + etapeCourante(m).texte
-                  : "<b>MISSION</b>" + (enCours.length ? "La suite (" + enCours.map((x) => x.titre).join(", ") + ") est à définir." : "Rien en cours.");
+function verifierEtapes() {
+  for (const d of Q.defis) {
+    if (!defiDispo(d)) continue;
+    const e = etapeCourante(d); if (!e) continue;
+    const ok = (e.type === "zone" && dansZone(e.zone)) || (e.type === "perso" && joueur.nom === e.perso) ||
+               (e.type === "piste" && pistes.has(e.piste)) || (e.type === "ensemble" && ensemble(e)) ||
+               (e.type === "monde" && courant === e.monde);
+    if (ok) valider(d, e);
+  }
+}
+function signaler(type, cible) {
+  for (const d of Q.defis) {
+    if (!defiDispo(d)) continue;
+    const e = etapeCourante(d);
+    if (e && e.type === type && e.cible === cible && (!e.perso || e.perso === joueur.nom)) valider(d, e);
+  }
+}
+// Ce qu'on affiche en haut à droite : le défi en cours, sinon la dernière piste ouverte.
+function majPiste() {
+  const el = document.getElementById("piste");
+  if (boucleBrisee) { el.innerHTML = '<b>Fin</b><span>' + Q.fin.titre + "</span>"; return; }
+  const d = Q.defis.find((x) => defiRevele(x) && defiDispo(x) && !defiFini(x) && etapeCourante(x).type !== "a_definir");
+  if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + etapeCourante(d).texte + "</em>"; return; }
+  const p = [...pistes].reverse().map((id) => Q.pistes[id]).find(Boolean);
+  el.innerHTML = p ? "<b>Piste</b><span>" + p.texte + "</span><em>→ " + p.vers + "</em>" : "<b>Piste</b><span>Explorer le lycée.</span><em>R pour examiner ce qui brille</em>";
 }
 
-// indices placés dans le décor : petite lueur, R pour le lire
+// ---------------------------------------------------------------- indices dans le décor : une lueur discrète, R pour examiner
 const matIndice = new BABYLON.StandardMaterial("indice", scene);
-matIndice.emissiveColor = new BABYLON.Color3(1.0, 0.85, 0.45); matIndice.disableLighting = true; matIndice.alpha = 0.85;
-const reperes = (Q.indices || []).filter((i) => i.position && i.support !== "tableau").map((i) => {
-  const s = BABYLON.MeshBuilder.CreateSphere("indice_" + i.id, { diameter: 0.12, segments: 12 }, scene);
+matIndice.emissiveColor = new BABYLON.Color3(1.0, 0.86, 0.55); matIndice.disableLighting = true; matIndice.alpha = 0.8;
+const reperes = Q.indices.filter((i) => i.position).map((i) => {
+  const s = BABYLON.MeshBuilder.CreateSphere("indice_" + i.id, { diameter: 0.07, segments: 10 }, scene);
   s.position = V3.FromArray(i.position); s.material = matIndice; s.isPickable = false;
   return { i, s };
 });
-function indiceVisible(i) {
-  if (trouves.has(i.id) && i.support !== "tableau") return false;
+function indicePresent(i) {
+  if (trouves.has(i.id)) return false;
   if (i.monde && i.monde !== "les deux" && i.monde !== courant) return false;
   if (i.heures) { const m = minutesBoucle(); if (m < enMinutes(i.heures[0]) || m > enMinutes(i.heures[1])) return false; }
   return true;
 }
+function posIndice(i) { return i.cible === "spectre" ? (spectre ? spectre.pivot.position : null) : V3.FromArray(i.position); }
+function examiner(i) {
+  trouves.add(i.id);
+  fiche(i.titre, i.texte, i.lieu);
+  setTimeout(() => apprendre(i.revele), 900);
+  if (carnetOuvert) dessinerCarnet();
+}
 
-// le tableau noir : les indices « tableau » s'y écrivent à la craie
+// le tableau noir : le dessin de Sam (défi d'Inès), effacé à chaque boucle
 let tableau = null, dessinAuTableau = false, imgTableau = null;
 if (Q.tableau) { imgTableau = new Image(); imgTableau.onload = () => ecrireTableau(); imgTableau.src = Q.tableau.image; }
 function creerTableau() {
@@ -503,17 +662,14 @@ function creerTableau() {
 function ecrireTableau() {
   if (!tableau) return;
   const c = tableau.tex.getContext(); c.clearRect(0, 0, 1480, 520);
-  const lignes = (Q.indices || []).filter((i) => i.support === "tableau" && trouves.has(i.id)).map((i) => i.texte);
-  c.fillStyle = "rgba(235,232,220,.92)"; c.font = "48px 'Bradley Hand', 'Segoe Print', cursive";
-  lignes.forEach((l, k) => c.fillText(l, 60, 90 + k * 70));
   if (dessinAuTableau && imgTableau && imgTableau.complete) { const h = 500, w = h * imgTableau.width / imgTableau.height; c.drawImage(imgTableau, 1480 - w - 120, 10, w, h); }
   tableau.tex.update();
 }
 
 // ---------------------------------------------------------------- objets (le journal d'Inès), page ouverte
-const matCuir = (couleur) => { const m = new BABYLON.StandardMaterial("cuir", scene); m.diffuseColor = couleur; m.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04); m.emissiveColor = new BABYLON.Color3(0.2, 0.05, 0.04); return m; };
 const objets = (Q.objets || []).map((d) => {
-  const mat = matCuir(new BABYLON.Color3(0.42, 0.1, 0.09));
+  const mat = new BABYLON.StandardMaterial("cuir", scene);
+  mat.diffuseColor = new BABYLON.Color3(0.42, 0.1, 0.09); mat.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04); mat.emissiveColor = new BABYLON.Color3(0.2, 0.05, 0.04);
   const m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: 0.17, height: 0.035, depth: 0.23 }, scene);
   m.position = V3.FromArray(d.position); m.rotation.set(0, 0.35, -0.14); m.material = mat; m.isPickable = false;
   const tranche = BABYLON.MeshBuilder.CreateBox("pages_" + d.id, { width: 0.16, height: 0.026, depth: 0.225 }, scene);
@@ -538,13 +694,13 @@ function texCendre(graine) {
   const c = tx.getContext(); let x = graine * 9301 + 49297;
   const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
   c.clearRect(0, 0, 512, 512);
-  for (let i = 0; i < 1400; i++) {                         // grains et plaques de suie, plus denses au centre
+  for (let i = 0; i < 1400; i++) {
     const a = rnd() * Math.PI * 2, r = Math.pow(rnd(), 0.7) * 230, px = 256 + Math.cos(a) * r, py = 256 + Math.sin(a) * r * (0.7 + 0.3 * rnd());
     const g = 10 + rnd() * 30, t0 = (1 - r / 240);
     c.fillStyle = "rgba(" + [g, g * 0.95, g * 0.9].map(Math.round).join(",") + "," + (0.05 + 0.25 * t0 * rnd()).toFixed(3) + ")";
     c.beginPath(); c.arc(px, py, 2 + rnd() * 26 * t0, 0, Math.PI * 2); c.fill();
   }
-  for (let i = 0; i < 260; i++) {                          // cendre claire
+  for (let i = 0; i < 260; i++) {
     const a = rnd() * Math.PI * 2, r = Math.pow(rnd(), 0.9) * 200;
     c.fillStyle = "rgba(150,145,138," + (0.08 + 0.2 * rnd()).toFixed(3) + ")";
     c.fillRect(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 1 + rnd() * 4, 1 + rnd() * 3);
@@ -560,8 +716,8 @@ function texCendre(graine) {
   seulement.fantome.push(p);
 });
 
-// Fin : tous les défis réussis et Sam et Inès en couple → le lycée retrouve son état d'avant l'incendie.
-function finAtteinte() { return !!Q.fin && Q.fin.requiert.every((id) => missionFinie(Q.missions.find((x) => x.id === id))); }
+// Fin : tous les défis réussis et Sam et Inès ensemble → à 16 h, le lycée retrouve son état d'avant l'incendie.
+function finAtteinte() { return !!Q.fin && Q.fin.requiert.every((id) => defiFini(defi(id))); }
 function finJeu() {
   if (boucleBrisee) return;
   boucleBrisee = true;
@@ -572,87 +728,162 @@ function finJeu() {
     montrer("humain");
     if (joueur.fantome) { formeFantome(joueur, false); legende(); }
     v.style.opacity = 0; annoncer(Q.fin.titre, Q.fin.texte, 9000);
-    document.getElementById("heure").classList.remove("fin");
-    majObjectif();
+    majPiste();
+    setTimeout(() => ouvrirMenu(true), 9500);
   }, 2200);
 }
 
 // ---------------------------------------------------------------- interaction (R) et invite à l'écran
 function cibleProche() {
-  if (dansZone("porte_classe") && courant && porteVoulue === 0) return { type: "porte" };
+  if (dansZone("porte_classe") && porteVoulue === 0) return { type: "porte", texte: "Ouvrir la porte" };
   if (pieceActuelle() === "salle_classe" && corps.position.x < -8.2 && Math.abs(corps.position.z + 7.5) < 2.4) {
     const e = etapeDe("defi_ines");
     if (e && e.cible === "tableau" && e.perso === joueur.nom && (joueur.nom === "Sam" || dessinAuTableau))
-      return { type: "tableau", texte: joueur.nom === "Sam" ? "R : dessiner Inès au tableau" : "R : regarder le tableau" };
+      return { type: "tableau", texte: joueur.nom === "Sam" ? "Dessiner Inès au tableau" : "Regarder le tableau" };
   }
-  { const e = etapeDe("couple"); if (e && e.cible === "main" && ensemble(Q.missions.find((x) => x.id === "couple").etapes[0]))
-      return { type: "main", texte: "R : prendre la main " + (joueur.nom === "Sam" ? "d’Inès" : "de Sam") }; }
-  for (const o of objets) if (objetVisible(o.d) && (!o.d.perso || o.d.perso === joueur.nom) && V3.Distance(corps.position, o.m.position) < 1.4) return { type: "objet", o };
-  for (const r of reperes) if (indiceVisible(r.i) && V3.Distance(corps.position, r.s.position) < 1.3) return { type: "indice", i: r.i };
-  for (const i of Q.indices || []) if (i.support === "tableau" && !trouves.has(i.id) && indiceVisible(i) && pieceActuelle() === "salle_classe" && corps.position.x < -8.2) return { type: "indice", i };
+  const ec = etapeDe("couple");
+  if (ec && ec.cible === "main" && ensemble(defi("couple").etapes.find((e) => e.type === "ensemble")))
+    return { type: "main", texte: "Prendre la main " + (joueur.nom === "Sam" ? "d’Inès" : "de Sam") };
+  for (const o of objets) if (objetVisible(o.d) && (!o.d.perso || o.d.perso === joueur.nom) && dH(corps.position, o.m.position) < 1.4)
+    return { type: "objet", o, texte: "Ouvrir " + o.d.nom };
+  for (const i of Q.indices) {
+    const p = indicePresent(i) && posIndice(i);
+    if (p && dH(corps.position, p) < (i.rayon || 1.3)) return { type: "indice", i, texte: "Examiner · " + i.titre };
+  }
   return null;
 }
 function interagir() {
-  if (enReset || enPause) return;
+  if (enReset || enPause || boucleBrisee) return;
   const c = cibleProche(); if (!c) return;
-  if (c.type === "porte") {
-    const v = (Q.verrous || {}).porte_classe;
-    const manque = v ? v.indices.filter((id) => !trouves.has(id)) : [];
-    if (manque.length) { annoncer("", v.message || "La porte est fermée.", 1800); return; }
-    porteVoulue = 1; signaler("interaction", "porte_classe");
-  } else if (c.type === "tableau") {
-    if (joueur.nom === "Sam") { dessinAuTableau = true; ecrireTableau(); annoncer("", "Sam dessine Inès à la craie. Le dessin s’effacera à 16 h.", 2600); }
+  if (c.type === "porte") { porteVoulue = 1; signaler("interaction", "porte_classe"); }
+  else if (c.type === "tableau") {
+    if (joueur.nom === "Sam") { dessinAuTableau = true; ecrireTableau(); fiche("Le tableau noir", "Sam dessine Inès à la craie. À 16 h, le tableau sera effacé.", "Salle de classe"); }
     else if (Q.tableau) ouvrirPage({ image: Q.tableau.image, texte: Q.tableau.texte }, true);
     signaler("interaction", "tableau");
-  } else if (c.type === "main") {
-    signaler("interaction", "main");
-  } else if (c.type === "objet") {
-    if (c.o.d.page) ouvrirPage(c.o.d.page);
-    signaler("interaction", c.o.d.id);
-  } else if (c.type === "indice") {
-    trouves.add(c.i.id); ecrireTableau();
-    annoncer(c.i.titre || "INDICE", c.i.texte || "", 4200);
-    verifierEtapes(); if (journalOuvert) dessinerJournal();
   }
+  else if (c.type === "main") signaler("interaction", "main");
+  else if (c.type === "objet") { if (c.o.d.page) ouvrirPage(c.o.d.page); signaler("interaction", c.o.d.id); }
+  else if (c.type === "indice") examiner(c.i);
 }
 function majInvite() {
-  const c = enReset || enPause || pageOuverte ? null : cibleProche(), el = document.getElementById("invite");
-  el.style.display = c ? "block" : "none";
-  if (c) el.textContent = c.type === "porte" ? "R : ouvrir la porte" : c.texte ? c.texte : c.type === "objet" ? "R : ouvrir " + c.o.d.nom : "R : examiner";
+  const c = enReset || enPause || pageOuverte || carnetOuvert || boucleBrisee ? null : cibleProche();
+  const el = document.getElementById("invite");
+  el.classList.toggle("vu", !!c);
+  if (c) el.querySelector("span").textContent = c.texte;
 }
 
-// ---------------------------------------------------------------- journal (J)
-let journalOuvert = false;
-function basculerJournal() { journalOuvert = !journalOuvert; document.getElementById("journal").style.display = journalOuvert ? "block" : "none"; if (journalOuvert) dessinerJournal(); }
-function dessinerJournal() {
-  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  let h = "<h2>JOURNAL — BOUCLE N° " + nBoucle + " · " + texteHeure(minutesBoucle()) + "</h2>";
-  for (const m of Q.missions) {
-    if (!missionDispo(m)) continue;
-    h += "<h3>" + (missionFinie(m) ? "✓ " : "") + esc(m.titre) + "</h3>" + (m.description ? '<div class="vide">' + esc(m.description) + "</div>" : "") + "<ul>";
-    m.etapes.forEach((e) => (h += '<li class="' + (faites.has(m.id + "/" + e.id) ? "fait" : e.type === "a_definir" ? "vide" : "") + '">· ' + esc(e.texte) + "</li>"));
-    h += "</ul>";
-  }
-  if (Q.fin) h += "<h3>Pour arrêter la boucle</h3><ul>" + Q.fin.requiert.map((id) => { const m = Q.missions.find((x) => x.id === id); return '<li class="' + (missionFinie(m) ? "fait" : "") + '">· ' + esc(m ? m.titre : id) + "</li>"; }).join("") + "</ul>";
-  const tous = Q.indices || [];
-  h += "<h3>Indices (" + trouves.size + " / " + tous.length + ")</h3>";
-  h += tous.length ? "<ul>" + tous.filter((i) => trouves.has(i.id)).map((i) => "<li>· <b>" + esc(i.titre) + "</b> — " + esc(i.texte) + "</li>").join("") + "</ul>"
-                   : '<p class="vide">Aucun indice placé pour l’instant.</p>';
-  h += '<p class="vide">J : fermer</p>';
-  document.getElementById("journal").innerHTML = h;
+// ---------------------------------------------------------------- interface : fiche d'indice, notifications
+function fiche(titre, texte, lieu) {
+  const el = document.getElementById("fiche");
+  el.innerHTML = "<small>" + (lieu || "") + "</small><b>" + titre + "</b><p>" + texte + "</p>";
+  el.classList.add("vu"); clearTimeout(fiche.t); fiche.t = setTimeout(() => el.classList.remove("vu"), 7000);
 }
+function toast(titre, texte, genre) {
+  const z = document.getElementById("toasts"), el = document.createElement("div");
+  el.className = "toast verre " + (genre || "");
+  el.innerHTML = "<b>" + titre + "</b><span>" + texte + "</span>";
+  z.appendChild(el); requestAnimationFrame(() => el.classList.add("vu"));
+  setTimeout(() => { el.classList.remove("vu"); setTimeout(() => el.remove(), 600); }, 5200);
+}
+let aideOuverte = false;
+function basculerAide(oui) { aideOuverte = oui === undefined ? !aideOuverte : oui; document.getElementById("aide").classList.toggle("vu", aideOuverte); }
+
+// ---------------------------------------------------------------- le carnet (J) : défis à gauche, indices et pistes à droite
+let carnetOuvert = false;
+function basculerCarnet(oui) {
+  carnetOuvert = oui === undefined ? !carnetOuvert : oui;
+  document.getElementById("carnet").classList.toggle("vu", carnetOuvert);
+  if (carnetOuvert) { dessinerCarnet(); for (const k in touches) touches[k] = false; }
+}
+function dessinerCarnet() {
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  let g = "";
+  for (const d of Q.defis) {
+    const vu = defiRevele(d), fini = defiFini(d), dispo = defiDispo(d);
+    if (!vu) { g += '<div class="carte cachee"><small>' + esc(d.qui || "Défi") + "</small><b>? ? ?</b><p>Une piste manque pour découvrir ce défi.</p></div>"; continue; }
+    const etat = fini ? "réussi" : dispo ? "en cours" : "plus tard";
+    g += '<div class="carte ' + (fini ? "fini" : "") + '"><small>' + esc(d.qui || "Mission") + '<i class="etat">' + etat + "</i></small><b>" + esc(d.titre) + "</b>";
+    if (d.description) g += "<p>" + esc(d.description) + "</p>";
+    g += "<ul>" + d.etapes.map((e) => {
+      const f = faites.has(d.id + "/" + e.id);
+      return '<li class="' + (f ? "ok" : "") + '"><i>' + (f ? "✓" : "") + "</i>" + esc(e.texte) + (e.parBoucle && !f ? ' <em>dans la même boucle</em>' : "") + "</li>";
+    }).join("") + "</ul></div>";
+  }
+  let dr = "";
+  const tous = Q.indices.filter((i) => trouves.has(i.id));
+  dr += tous.length ? tous.map((i) => '<div class="indice"><small>' + esc(i.lieu || "") + "</small><b>" + esc(i.titre) + "</b><p>" + esc(i.texte) + "</p>" +
+        (i.revele || []).filter((p) => pistes.has(p)).map((p) => '<div class="lien">→ ' + esc(Q.pistes[p].texte) + "</div>").join("") + "</div>").join("")
+       : '<p class="rien">Aucun indice pour l’instant. Examinez ce qui brille faiblement dans le décor (R).</p>';
+  const autres = [...pistes].filter((p) => !Q.indices.some((i) => trouves.has(i.id) && (i.revele || []).includes(p)));
+  if (autres.length) dr += '<h4>Déductions</h4>' + autres.map((p) => '<div class="indice"><b>' + esc(Q.pistes[p].vers) + "</b><p>" + esc(Q.pistes[p].texte) + "</p></div>").join("");
+  const rest = Q.indices.length - tous.length;
+  document.getElementById("carnet").innerHTML =
+    '<header><b>Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + "</span></header>" +
+    '<section><h3>Défis</h3>' + g + "</section>" +
+    '<section><h3>Indices <span class="compte">' + tous.length + " / " + Q.indices.length + "</span></h3>" + dr +
+    (rest && tous.length ? '<p class="rien">Il reste ' + rest + " indice" + (rest > 1 ? "s" : "") + " à trouver.</p>" : "") + "</section>" +
+    "<footer>Ce que vous avez compris reste d’une boucle à l’autre. · J ou Échap : fermer</footer>";
+}
+
+// ---------------------------------------------------------------- l'horloge de la boucle (interface)
+function majHorlogeUI(minutes) {
+  const p = (minutes - BOUCLE.debut) / (BOUCLE.fin - BOUCLE.debut);
+  const h = (minutes / 60) % 12, mn = minutes % 60;
+  document.getElementById("aigH").setAttribute("transform", "rotate(" + (h * 30).toFixed(2) + " 60 60)");
+  document.getElementById("aigM").setAttribute("transform", "rotate(" + (mn * 6).toFixed(2) + " 60 60)");
+  document.getElementById("arc").style.strokeDashoffset = (339.3 * (1 - p)).toFixed(1);
+  document.getElementById("heure").textContent = texteHeure(minutes);
+  document.getElementById("nboucle").textContent = boucleBrisee ? "Boucle brisée" : "Boucle " + nBoucle;
+  document.getElementById("horloge").classList.toggle("fin", !boucleBrisee && minutes >= BOUCLE.alerte);
+}
+
+// ---------------------------------------------------------------- menu pause (Échap) et écran de fin
+let menuOuvert = false, sonActif = true, aConfirmer = null;
+function ouvrirMenu(fin) {
+  menuOuvert = true; aConfirmer = null; for (const k in touches) touches[k] = false;
+  basculerCarnet(false); basculerAide(false);
+  dessinerMenu(fin); document.getElementById("menu").classList.add("vu");
+}
+function fermerMenu() { menuOuvert = false; document.getElementById("menu").classList.remove("vu"); canvas.focus(); }
+function dessinerMenu(fin) {
+  const b = document.getElementById("menuBoite");
+  const nb = Q.defis.filter((d) => d.defi && defiFini(d)).length, tot = Q.defis.filter((d) => d.defi).length;
+  const bouton = (id, txt, info, cls) => '<button id="m_' + id + '" class="' + (cls || "") + '">' + txt + "<small>" + (info || "") + "</small></button>";
+  b.innerHTML = fin
+    ? '<div class="etiq">Fin</div><h2>' + Q.fin.titre + '</h2><div class="sous">En ' + nBoucle + " boucle" + (nBoucle > 1 ? "s" : "") + " · " + trouves.size + " indice" + (trouves.size > 1 ? "s" : "") + " sur " + Q.indices.length + "</div>" +
+      bouton("rester", "Rester dans le lycée", "", "principal") + bouton("nouvelle", "Rejouer depuis le début", "")
+    : '<div class="etiq">Pause</div><h2>Le temps s’arrête</h2><div class="sous">Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · " + nb + " / " + tot + " défis</div>" +
+      bouton("reprendre", "Reprendre", "Échap", "principal") +
+      bouton("carnet", "Carnet", "J") +
+      bouton("aide", "Commandes", "H") +
+      bouton("son", "Son", sonActif ? "activé" : "coupé") +
+      bouton("boucle", aConfirmer === "boucle" ? "Confirmer : retour à 9 h" : "Recommencer la boucle", "garde ce qui est compris", aConfirmer === "boucle" ? "confirmer" : "") +
+      bouton("nouvelle", aConfirmer === "nouvelle" ? "Confirmer : tout effacer" : "Nouvelle partie", "efface tout", aConfirmer === "nouvelle" ? "confirmer" : "");
+  const sur = (id, f) => { const el = document.getElementById("m_" + id); if (el) el.onclick = f; };
+  sur("reprendre", fermerMenu);
+  sur("rester", fermerMenu);
+  sur("carnet", () => { fermerMenu(); basculerCarnet(true); });
+  sur("aide", () => { fermerMenu(); basculerAide(true); });
+  sur("son", () => { sonActif = !sonActif; dessinerMenu(); });
+  sur("boucle", () => { if (aConfirmer !== "boucle") { aConfirmer = "boucle"; dessinerMenu(); return; } fermerMenu(); recommencerBoucle(); });
+  sur("nouvelle", () => { if (!fin && aConfirmer !== "nouvelle") { aConfirmer = "nouvelle"; dessinerMenu(); return; } nouvellePartie(); });
+}
+// Retour à 9 h, comme à 16 h : Sam et Inès gardent ce qu'ils ont compris.
+function recommencerBoucle() { if (!enReset && !boucleBrisee) { tBoucle = BOUCLE.dureeReelle; } }
+// Tout effacer : le jeu ne garde rien en mémoire, on recharge la page (avec l'écran d'ouverture).
+function nouvellePartie() { location.replace(location.pathname + location.search.replace(/[?&]sansintro/, "")); }
 
 // ---------------------------------------------------------------- mise à jour, appelée à chaque image
 function majJeu(dt) {
-  if (!enReset && !enPause && !boucleBrisee) { tBoucle += dt * vitesse; if (tBoucle >= BOUCLE.dureeReelle) finBoucle(); }
+  if (!enReset && !enPause && !boucleBrisee && !menuOuvert) { tBoucle += dt * vitesse; if (tBoucle >= BOUCLE.dureeReelle) finBoucle(); }
   const minutes = minutesBoucle();
-  const el = document.getElementById("heure");
-  el.textContent = texteHeure(minutes); el.classList.toggle("fin", minutes >= BOUCLE.alerte);
-  document.getElementById("nboucle").textContent = "BOUCLE N° " + nBoucle;
-  document.querySelector("#jauge i").style.width = (100 * (minutes - BOUCLE.debut) / (BOUCLE.fin - BOUCLE.debut)).toFixed(1) + "%";
+  majHorlogeUI(minutes);
   majHorloges(minutes);
   majPorte(dt);
-  reperes.forEach((r) => { r.s.setEnabled(indiceVisible(r.i)); r.s.scaling.setAll(1 + 0.15 * Math.sin(t * 3)); });
+  reperes.forEach((r) => {
+    const vu = indicePresent(r.i) && dH(corps.position, r.s.position) < 7;
+    r.s.setEnabled(vu); if (vu) r.s.scaling.setAll(0.8 + 0.35 * Math.sin(t * 2.4) ** 2);
+  });
   if (!enReset && !enPause && !boucleBrisee) verifierEtapes();
   objets.forEach((o) => { o.m.setEnabled(objetVisible(o.d)); o.mat.emissiveColor.copyFromFloats(0.18 + 0.1 * Math.sin(t * 2.5), 0.05, 0.04); });
   majInvite();
@@ -661,7 +892,7 @@ function majJeu(dt) {
 // ---------------------------------------------------------------- chargement
 // Une erreur ne doit pas laisser le joueur devant un écran figé : on l'affiche.
 function erreurIntro(msg) {
-  const el = document.getElementById("etatIntro") || document.getElementById("intro").appendChild(document.createElement("small"));
+  const el = document.getElementById("etatIntro") || document.querySelector("#intro .verre").appendChild(document.createElement("small"));
   el.id = "etatIntro"; el.style.animation = "none"; el.style.color = "#ffb38a"; el.style.letterSpacing = "0";
   el.textContent = "Erreur : " + msg + " — recharger la page (Cmd+Maj+R).";
   document.getElementById("intro").style.display = "flex"; document.getElementById("intro").style.opacity = 1;
@@ -679,7 +910,7 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
     });
   })));
   battants.forEach((m) => m.setParent(charniere));       // garde sa place, tourne autour de la charnière
-  horloges.push(creerHorloge(new V3(0, 4.0, -29.84), new V3(0, 0, 1), 0.17, 0.27));          // fond du couloir
+  horloges.push(Object.assign(creerHorloge(new V3(0, 4.0, -29.84), new V3(0, 0, 1), 0.17, 0.27), { arreteeChezFantomes: true }));   // fond du couloir
   horloges.push(creerHorloge(new V3(-10.77, 3.25, -7.5), new V3(1, 0, 0), 0.15, 0.24));      // au-dessus du tableau
   creerTableau();
   joueur = await charger("eleve_garcon.glb"); joueur.nom = "Sam";
@@ -693,13 +924,17 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
   });
   seulement.fantome.push(spectre.pivot);
   montrer(courant); legende();
-  majObjectif(); ouvrirIntro();
-  if (new URLSearchParams(location.search).has("sansintro")) { document.getElementById("intro").style.display = "none"; enPause = false; departBoucle(); }
-  window.ETAT = () => ({ pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +ouverture.toFixed(2), piece: pieceActuelle(), etapes: [...faites], indices: [...trouves], perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+  majPiste(); ouvrirIntro();
+  if (new URLSearchParams(location.search).has("sansintro")) { document.getElementById("intro").style.display = "none"; enPause = false; document.body.classList.remove("accueil"); departBoucle(); }
+  window.ETAT = () => ({ pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +ouverture.toFixed(2), piece: pieceActuelle(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
   window.PRET = true;
 })();
 
 document.getElementById("bascule").onclick = basculer;
+document.getElementById("graduations").innerHTML = Array.from({ length: 12 }, (_, i) => {
+  const a = i * Math.PI / 6, r1 = i % 3 ? 37 : 34, r2 = 40;
+  return '<line class="graduation" x1="' + (60 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (60 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (60 + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (60 - r2 * Math.cos(a)).toFixed(1) + '"/>';
+}).join("");
 engine.runRenderLoop(() => scene.render());
 window.addEventListener("resize", () => engine.resize());
 </script>

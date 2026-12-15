@@ -6,22 +6,26 @@ C'est la **base de travail du jeu** : une école gothique en 3D temps réel (Bab
 
 Un incendie a ravagé le lycée. Sam et Inès se retrouvent dans l'établissement peuplé de fantômes, prisonniers d'une boucle temporelle qui leur offre une seconde chance de revenir à la vie.
 
-Le jeu repose sur des **quêtes, des défis et des indices** placés par l'équipe. La boucle est l'axe central :
-- une boucle dure **10 minutes réelles**, pendant lesquelles l'horloge avance de 9 h à 16 h ; l'heure est toujours visible ;
-- à 16 h, retour au point de départ, l'horloge revient à 9 h et **la sonnerie de l'école** retentit ;
-- ce que Sam et Inès ont appris reste d'une boucle à l'autre : indices trouvés, étapes accomplies, pièces débloquées ;
-- des **cendres au sol** rappellent l'incendie dans la salle de classe (monde fantôme) ;
-- **défi de Sam** : dans la salle de classe, il trouve le journal intime d'Inès et un dessin de lui ;
-- **défi d'Inès** (proposition) : Sam répond au dessin en dessinant Inès à la craie au tableau ; Inès doit le voir avant 16 h, car le tableau s'efface à chaque boucle ;
-- **se mettre en couple** (proposition) : les deux défis réussis, Sam et Inès se retrouvent sous l'horloge du couloir entre 15 h 30 et 16 h et se prennent la main ;
-- quand tous les défis sont réussis et que Sam et Inès sont en couple, la boucle s'arrête : le lycée retrouve son état d'avant l'incendie (monde humain).
+Le jeu repose sur la **progression par la connaissance** : d'une boucle à l'autre, rien ne s'emporte, sauf ce que Sam et Inès ont compris.
+
+- On examine le décor (R) → on trouve un **indice** → il ouvre une **piste** dans le carnet (J) → la piste révèle un **défi**, ou la façon de le réussir. Les défis ne sont pas donnés d'avance.
+- Une boucle dure **10 minutes réelles** ; l'horloge avance de 9 h à 16 h et reste visible ; à 16 h, retour au départ et **sonnerie**. Les étapes marquées « dans la même boucle » sont alors à refaire.
+- Chaîne actuelle : l'élève fantôme regarde l'horloge → l'horloge du couloir est arrêtée sur 16 h → dans les **cendres** de la salle de classe, une page brûlée → le **journal d'Inès** (défi de Sam) → le **dessin au tableau** (défi d'Inès, proposition) → **ensemble** sous l'horloge entre 15 h 30 et 16 h (proposition) → à 16 h, la boucle est brisée et le lycée retrouve le monde humain.
+- Menu pause (Échap) : reprendre, carnet, commandes, son, recommencer la boucle (garde ce qui est compris), nouvelle partie. Écran de fin avec « Rejouer ».
+
+Références de game design (des principes, pas des reprises) :
+- *Outer Wilds* : seule la connaissance survit à la boucle ; le carnet relie indices et pistes.
+- *The Sexy Brutale* et *Majora's Mask* : l'horloge toujours lisible, la tension de la dernière heure.
+- *Return of the Obra Dinn* : le carnet comme outil de déduction.
+
+L'interface est en verre dépoli (glassmorphism, CSS `backdrop-filter`) avec les polices du système, sans téléchargement. Les panneaux cachés ne floutent rien, sinon le jeu ralentit fortement.
 
 ## Ce que contient la branche
 
 | Dossier | Contenu |
 |---|---|
 | `assets3d/web/` | Le jeu (Babylon.js) : couloir et salle de classe, deux mondes, deux élèves jouables, forme fantôme, horloge de la boucle, journal des quêtes. |
-| `assets3d/web/quetes.js` | **Les missions et les indices**, en données. C'est le seul fichier à modifier pour ajouter une mission ou placer un indice ; le mode d'emploi est en tête du fichier. |
+| `assets3d/web/quetes.js` | **Indices, pistes, défis et fin**, en données. C'est le seul fichier à modifier pour placer un indice ou ajouter un défi ; le mode d'emploi est en tête du fichier. |
 | `assets3d/` | Les scripts Blender : `couloir.py` (le couloir), `salle_classe.py` (la salle de classe), `dessin_sam.py` (le dessin de Sam du journal d'Inès, rendu au trait depuis son modèle 3D), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web, lumière cuite dans les textures). Rendus 4K, plan de film et bande webtoon. |
 | `assets/` | Premières planches 2D (DA, assets). |
 | `one-pager-sam-ines.md` | Ce qui est établi pour l'IP, avec la source de chaque élément. |
@@ -33,7 +37,7 @@ Le jeu repose sur des **quêtes, des défis et des indices** placés par l'équi
 python3 -m http.server 8765 --directory assets3d/web
 ```
 
-Puis ouvrir http://localhost:8765. Touches : ZQSD ou flèches, Maj pour courir, Espace pour sauter, E ou Tab pour changer de monde, C pour changer de personnage, F pour la forme fantôme, **R pour interagir** (porte, indice), **J pour le journal des quêtes**.
+Puis ouvrir http://localhost:8765. Touches : ZQSD ou flèches, Maj pour courir, Espace pour sauter, E ou Tab pour changer de monde, C pour changer de personnage, F pour la forme fantôme, **R pour examiner ou agir**, **J pour le carnet**, **H pour l'aide**, **Échap pour la pause**.
 
 Une boucle dure 10 minutes réelles (réglage dans `quetes.js`). Pour tester : http://localhost:8765/?vitesse=20 (boucle 20 fois plus rapide), `?sansintro` (saute l'écran d'ouverture). Le changement de monde par E reste disponible pour tester ; dans l'histoire, le monde humain est la récompense finale.
 

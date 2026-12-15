@@ -1,133 +1,127 @@
-// Quêtes, défis et indices de « Sam & Inès et la Boucle Temporelle ».
-// Ce fichier ne contient que des données : le moteur (index.html) les lit, les affiche dans le journal (touche J)
-// et vérifie les étapes. L'histoire vient du brief de l'équipe ; ce qui reste « à définir » attend ses consignes.
+// Quêtes de « Sam & Inès et la Boucle Temporelle » — données lues par le moteur (index.html).
 //
-// Ce qui recommence à chaque boucle (16 h → 9 h, sonnerie) : la position des élèves, les portes refermées.
-// Ce qui reste d'une boucle à l'autre : les indices trouvés, les étapes accomplies, les pièces débloquées.
+// Principe : la progression par la connaissance. Rien ne s'emporte d'une boucle à l'autre, sauf ce que Sam et Inès ont
+// compris. On examine le décor (R) → on trouve un INDICE → il ouvre une PISTE dans le carnet (J) → la piste révèle un
+// DÉFI ou la façon de le réussir. Les défis ne sont pas donnés d'avance : il faut les découvrir.
 //
-// Repère des positions : 1 unité = 1 mètre, sol à y = 0.
-//   Couloir : x de -2,6 à 2,6, z de 0 à -30 (le fond, avec l'horloge, est à z = -30).
-//   Salle de classe : x de -3,3 à -10,9, z de -3,6 à -11,4 (le tableau noir est au mur x = -10,9).
+// Ce qui recommence à 16 h : les élèves reviennent au départ, la porte se referme, le tableau s'efface,
+//   et les étapes marquées parBoucle sont à refaire dans une même boucle.
+// Ce qui reste : indices trouvés, pistes, étapes et défis réussis.
 //
-// Types d'étapes : "zone" (aller dans un lieu), "interaction" (R sur une porte ou un objet), "indice" (trouver un indice),
-// "monde" (être dans un monde), "perso" (jouer tel personnage), "heure" (avant une heure de la boucle),
-// "ensemble" (Sam et Inès réunis au même endroit), "a_definir" (affichée dans le journal, ne se valide pas encore).
-// parBoucle: true : l'étape s'efface à 16 h si la mission n'est pas finie (il faut la refaire dans une même boucle).
-// perso: "Sam" sur une interaction : seul ce personnage peut la faire.
+// Source : le brief de l'équipe (incendie, boucle de 10 min de 9 h à 16 h, sonnerie, cendres, journal d'Inès, fin).
+// Marqué PROPOSITION : ce que le brief laissait à définir, à valider par l'équipe.
+//
+// Repère : 1 unité = 1 m, sol à y = 0. Couloir : x -2,6 → 2,6, z 0 → -30 (horloge au fond, z = -30).
+//          Salle de classe : x -3,3 → -10,9, z -3,6 → -11,4 (tableau au mur x = -10,9).
 
 window.QUETES = {
-  // Écran d'ouverture (brief de l'équipe).
   histoire: {
     titre: "Sam & Inès et la Boucle Temporelle",
     lignes: [
       "Un incendie a ravagé entièrement le lycée.",
       "Sam et Inès se retrouvent dans l’établissement, désormais peuplé de fantômes, prisonniers d’une boucle temporelle.",
       "Cette boucle leur offre une seconde chance : revenir à la vie et retrouver le monde humain.",
-      "Chaque boucle dure 10 minutes : l’horloge du lycée avance de 9 h à 16 h. Explorez les lieux et réussissez les défis.",
+      "Chaque boucle dure 10 minutes. L’horloge avance de 9 h à 16 h, puis tout recommence.",
     ],
   },
 
-  // La boucle : 10 minutes réelles, de 9 h à 16 h.
   boucle: { debut: "09:00", fin: "16:00", minutesReelles: 10 },
 
-  missions: [
+  // ------------------------------------------------------------ INDICES : ce qu'on examine dans le décor (R)
+  // cible: "spectre" suit l'élève fantôme ; sinon position [x, y, z]. revele : pistes ouvertes par l'indice.
+  indices: [
     {
-      id: "salle_de_classe",
-      titre: "La salle de classe",
+      id: "eleve_fantome", titre: "L’élève fantôme", lieu: "Couloir", monde: "fantome", cible: "spectre", rayon: 1.9,
+      texte: "Une élève fantôme, immobile au milieu du couloir. Elle ne quitte pas des yeux l’horloge, tout au fond.",
+      revele: ["p_horloge"],
+    },
+    {
+      id: "horloge_arretee", titre: "L’horloge arrêtée", lieu: "Couloir, au fond", monde: "fantome", position: [0, 1.6, -29.2], rayon: 2.2,
+      texte: "Chez les fantômes, l’horloge du couloir ne bouge plus : elle est bloquée sur 16 h, l’heure où tout recommence.",
+      revele: ["p_16h"],
+    },
+    {
+      id: "page_brulee", titre: "La page brûlée", lieu: "Salle de classe", monde: "fantome", position: [-5.4, 0.25, -5.2], rayon: 1.5,
+      texte: "Dans les cendres, un coin de page à moitié brûlé. Un trait de crayon, et l’écriture d’Inès.",
+      revele: ["p_journal"],
+    },
+  ],
+
+  // ------------------------------------------------------------ PISTES : ce que Sam et Inès en déduisent (carnet)
+  pistes: {
+    p_horloge: { texte: "Les fantômes regardent l’horloge du fond du couloir.", vers: "Aller voir l’horloge" },
+    p_16h: { texte: "16 h, l’heure où tout recommence. Si la boucle peut se briser, c’est à ce moment-là, sous l’horloge.", vers: "Être sous l’horloge juste avant 16 h" },
+    p_journal: { texte: "Inès écrivait dans cette salle. Son journal ne doit pas être loin.", vers: "Fouiller les pupitres (avec Sam)" },
+    p_reponse: { texte: "Inès a dessiné Sam. Il sait maintenant ce qu’elle ressent. À lui de répondre, avant que la boucle n’efface tout.", vers: "Le tableau noir" },
+    p_ensemble: { texte: "Sam et Inès ressentent la même chose. Il leur reste à se retrouver au bon endroit, au bon moment.", vers: "Se retrouver" },
+  },
+
+  // ------------------------------------------------------------ DÉFIS
+  // revelePar : la piste qui fait apparaître le défi dans le carnet. requiert : défis à réussir avant.
+  // Étapes : zone, interaction, perso, piste (connaître une piste), ensemble (Sam et Inès réunis), a_definir.
+  defis: [
+    {
+      id: "salle_de_classe", titre: "La salle de classe", mission: true,
       description: "Une porte du couloir donne sur la salle de classe.",
       etapes: [
-        { id: "trouver_porte", texte: "Trouver la porte de la salle de classe", type: "zone", zone: "porte_classe" },
-        { id: "ouvrir_porte", texte: "Ouvrir la porte (R)", type: "interaction", cible: "porte_classe" },
+        { id: "porte", texte: "Trouver la porte de la salle de classe", type: "zone", zone: "porte_classe" },
+        { id: "ouvrir", texte: "Ouvrir la porte", type: "interaction", cible: "porte_classe" },
         { id: "entrer", texte: "Entrer dans la salle de classe", type: "zone", zone: "salle_classe" },
       ],
-      recompense: { debloque: "salle_classe" },
     },
     {
-      id: "journal_ines",
-      defi: true,
-      titre: "Défi de Sam : le journal d’Inès",
+      id: "journal_ines", defi: true, revelePar: "p_journal", requiert: ["salle_de_classe"],
+      titre: "Le journal d’Inès", qui: "Défi de Sam",
       description: "Dans une salle de classe, Sam découvre le journal intime d’Inès.",
-      requiert: ["salle_de_classe"],
       etapes: [
-        { id: "jouer_sam", texte: "Jouer Sam (C pour changer de personnage)", type: "perso", perso: "Sam" },
-        { id: "ouvrir_journal", texte: "Trouver et ouvrir le journal intime d’Inès dans la salle de classe", type: "interaction", cible: "journal_ines" },
+        { id: "ouvrir", texte: "Avec Sam, trouver le journal sur un pupitre et l’ouvrir", type: "interaction", cible: "journal_ines", perso: "Sam" },
       ],
+      revele: ["p_reponse"],
     },
-    // Proposition (à valider par l'équipe) : le miroir du défi de Sam. Inès l'a dessiné en secret ; Sam répond en la
-    // dessinant à la craie, en grand, au tableau. Le défi utilise la boucle : à 16 h, le tableau est effacé avec le reste,
-    // donc Sam dessine et Inès voit le dessin dans une même boucle de 10 minutes.
+    // PROPOSITION — miroir du défi de Sam : Inès l'a dessiné en secret, il répond en la dessinant à la craie au tableau.
+    // Il se sert de la boucle : à 16 h le tableau s'efface, donc Sam dessine et Inès voit le dessin dans une même boucle.
     {
-      id: "defi_ines",
-      defi: true,
-      titre: "Défi d’Inès : le dessin au tableau",
-      description: "Sam répond au dessin du journal : il dessine Inès à la craie au tableau. Inès doit le voir avant 16 h, sinon le tableau est effacé.",
-      requiert: ["journal_ines"],
+      id: "defi_ines", defi: true, revelePar: "p_reponse", requiert: ["journal_ines"],
+      titre: "Le dessin au tableau", qui: "Défi d’Inès",
+      description: "Sam répond au dessin du journal. Inès doit le voir avant 16 h : à chaque boucle, le tableau est effacé.",
       etapes: [
-        { id: "dessiner", texte: "Avec Sam, dessiner Inès au tableau noir (R)", type: "interaction", cible: "tableau", perso: "Sam", parBoucle: true },
-        { id: "jouer_ines", texte: "Jouer Inès (C)", type: "perso", perso: "Inès", parBoucle: true },
-        { id: "voir", texte: "Avec Inès, regarder le tableau avant 16 h (R)", type: "interaction", cible: "tableau", perso: "Inès", parBoucle: true },
+        { id: "dessiner", texte: "Avec Sam, dessiner Inès au tableau noir", type: "interaction", cible: "tableau", perso: "Sam", parBoucle: true },
+        { id: "voir", texte: "Avec Inès (C), regarder le tableau avant 16 h", type: "interaction", cible: "tableau", perso: "Inès", parBoucle: true },
       ],
+      revele: ["p_ensemble"],
     },
-    // Proposition (à valider) : le couple se forme sous l'horloge du couloir, à la fin de la boucle. C'est à 16 h que tout
-    // recommence : s'ils sont ensemble à ce moment-là, la boucle ne recommence pas.
+    // PROPOSITION — le couple se forme sous l'horloge, à l'heure où tout recommence : à 16 h, la boucle ne recommence pas.
     {
-      id: "couple",
-      titre: "Sam et Inès se mettent en couple",
-      description: "Les deux défis réussis, Sam et Inès se retrouvent sous l’horloge du couloir entre 15 h 30 et 16 h. À 16 h, la boucle ne recommence pas.",
-      requiert: ["journal_ines", "defi_ines"],
-      annonce: ["ENSEMBLE", "Restez sous l’horloge jusqu’à 16 h"],
+      id: "couple", defi: true, revelePar: "p_ensemble", requiert: ["journal_ines", "defi_ines"],
+      titre: "Ensemble", qui: "Sam et Inès",
+      description: "Pour arrêter la boucle, tous les défis réussis, Sam et Inès doivent se mettre en couple.",
+      annonce: ["Ensemble", "Restez sous l’horloge jusqu’à 16 h"],
       etapes: [
-        { id: "ensemble", texte: "Réunir Sam et Inès sous l’horloge du couloir, entre 15 h 30 et 16 h (C pour aller chercher l’autre)", type: "ensemble", zone: "horloge", heures: ["15:30", "16:00"], parBoucle: true },
-        { id: "main", texte: "Lui prendre la main (R)", type: "interaction", cible: "main", parBoucle: true },
+        { id: "ou", texte: "Comprendre où et quand se retrouver (une piste manque)", type: "piste", piste: "p_16h" },
+        { id: "reunis", texte: "Réunir Sam et Inès sous l’horloge, entre 15 h 30 et 16 h (C pour aller chercher l’autre)", type: "ensemble", zone: "horloge", heures: ["15:30", "16:00"], parBoucle: true },
+        { id: "main", texte: "Se prendre la main", type: "interaction", cible: "main", parBoucle: true },
       ],
     },
   ],
 
-  // Pour arrêter la boucle : tous les défis réussis ET Sam et Inès en couple. La fin arrive à 16 h, au lieu du retour à 9 h.
   fin: {
     requiert: ["journal_ines", "defi_ines", "couple"],
-    titre: "LA BOUCLE EST BRISÉE",
+    titre: "La boucle est brisée",
     texte: "Le lycée retrouve son état d’avant l’incendie. Tout le monde revient à la vie et retrouve le monde humain.",
   },
 
-  // Objets avec lesquels on interagit (R).
+  // ------------------------------------------------------------ objets et décor
   objets: [
     {
-      id: "journal_ines",
-      nom: "le journal intime d’Inès",
-      position: [-6.15, 0.83, -8.95],          // sur un pupitre de la rangée du milieu, près de l'allée
-      monde: "fantome",
-      perso: "Sam",                            // seul Sam peut l'ouvrir
+      id: "journal_ines", nom: "le journal intime d’Inès", position: [-6.15, 0.83, -8.95], monde: "fantome", perso: "Sam",
       page: { image: "dessin_sam.png", texte: "Un dessin de Sam. En le voyant, Sam comprend les sentiments d’Inès à son égard." },
     },
   ],
-
-  // Le dessin de Sam au tableau (défi d'Inès) : il s'efface à chaque boucle.
   tableau: { image: "dessin_ines.png", texte: "Sam a répondu à son dessin : il l’a dessinée au tableau." },
-
-  // Traces de l'incendie : cendres au sol dans certaines salles (monde fantôme).
   cendres: [
-    { piece: "salle_classe", position: [-5.4, -5.2], taille: 2.2 },
-    { piece: "salle_classe", position: [-8.6, -10.3], taille: 2.8 },
-    { piece: "salle_classe", position: [-9.6, -6.4], taille: 1.6 },
-    { piece: "salle_classe", position: [-4.3, -10.6], taille: 1.4 },
+    { position: [-5.4, -5.2], taille: 2.2 },
+    { position: [-8.6, -10.3], taille: 2.8 },
+    { position: [-9.6, -6.4], taille: 1.6 },
+    { position: [-4.3, -10.6], taille: 1.4 },
   ],
-
-  // Les indices que l'équipe place dans le décor. Vide tant que rien n'est fourni.
-  // {
-  //   id: "id_unique",
-  //   titre: "Titre court",
-  //   texte: "Ce que le joueur lit quand il le trouve.",
-  //   piece: "couloir" | "salle_classe",
-  //   position: [x, y, z],                      // voir le repère plus haut
-  //   monde: "humain" | "fantome" | "les deux",
-  //   heures: ["09:00", "16:00"],               // facultatif : visible seulement dans ce créneau de la boucle
-  //   support: "objet" | "tableau",             // « tableau » : le texte s'écrit à la craie sur le tableau noir
-  // }
-  indices: [],
-
-  // Verrous : une porte reste fermée tant que les indices listés n'ont pas été trouvés. Liste vide = porte libre.
-  verrous: {
-    porte_classe: { indices: [], message: "La porte est fermée." },
-  },
 };
