@@ -21,6 +21,11 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 - **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
 - **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
 
+### Point jaune de proximité, crédits
+
+- **Le point jaune revient, mais seulement de près** : une petite lueur sur les indices et les objets, qui naît à 3,4 m, est pleine à 2 m et se renforce à portée d'interaction. Elle n'apparaît que dans la pièce où l'on se trouve et passe devant son support (elle était jusque-là noyée dans le mur ou le meuble).
+- **Crédits** : « Developed by Juste1MecChill » au centre, avec son avatar, au-dessus du reste.
+
 ### Musique, carnet, crédits
 
 - **Deux morceaux fournis par l'équipe**, en fondu enchaîné : « Mysterious Melody Loop » (ncone) en fond pendant l'exploration, « Funny Comedy Sneaky Music » (mfcc) quand un défi se joue (à moins de 6 m de ce que demande l'étape en cours d'un défi, ou carnet ouvert sur une question à trancher — PROPOSITION). Ils se taisent en pause et à la fin. Le motif synthétisé ne revient qu'à la fin, en majeur. Licence des deux fichiers à confirmer par l'équipe.

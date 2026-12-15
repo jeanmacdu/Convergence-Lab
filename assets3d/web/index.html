@@ -218,10 +218,12 @@
   #menuTitre .texte p b { font: 600 10px/1.9 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os); white-space: nowrap; }
   #menuTitre .texte p.seul { display: block; border: 0; font: 400 13px/1.65 var(--serif); color: var(--os3); text-align: center; padding-top: 10px; }
   #menuTitre .texte h5 { margin: 0 0 12px; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--braise); text-align: center; }
-  #menuTitre .dev { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 14px; }
-  #titre #menuTitre .dev img { display: block; flex: none; width: 54px; height: 54px; margin: 0; animation: none; border-radius: 50%; object-fit: cover; border: 1px solid var(--braise); }
-  #menuTitre .dev span { text-align: left; font: 600 17px/1.2 var(--serif); letter-spacing: .04em; color: var(--os); }
-  #menuTitre .dev small { display: block; font: 600 9px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); margin-bottom: 4px; }
+  #menuTitre .dev { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 4px 0 20px; text-align: center; }
+  #titre #menuTitre .dev img { display: block; width: 104px; height: 104px; margin: 0 0 14px; animation: none; border-radius: 50%; object-fit: cover; border: 1px solid var(--braise); box-shadow: 0 0 0 5px rgba(224, 102, 46, .12), 0 0 34px rgba(224, 102, 46, .28); }
+  #menuTitre .dev small { display: block; font: 600 9.5px var(--sans); letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: var(--braise); margin-bottom: 7px; }
+  #menuTitre .dev span { font: 800 clamp(22px, 2.4vw, 30px)/1.1 var(--serif); letter-spacing: .08em; color: var(--os); text-shadow: var(--echo); }
+  #menuTitre .dev::after { content: ""; width: 120px; height: 1px; margin-top: 18px; background: linear-gradient(90deg, transparent, rgba(239, 233, 220, .35), transparent); }
+  #intro.credits #titre > img { width: min(300px, 34vw); margin-top: -2vh; } #intro.credits .sousTitre { display: none; }
   #intro.large #menuTitre { width: min(470px, 88vw); }
   #carnet h4.vif { color: var(--braise2); }
   .question.ouverte { border: 1px solid rgba(224, 102, 46, .5); background: rgba(224, 102, 46, .07); padding: 15px 17px 17px; margin: 0 0 14px; }
@@ -936,9 +938,9 @@ function lignesTitre() {
        : ecranTitre === "options" ? [["son", "Son", sonActif ? "activé" : "coupé"], ["camera", "Caméra", SENSIB[sensib][0]], ["retour", "Retour"]] : [["retour", "Retour"]];
 }
 function dessinerTitre() {
-  document.getElementById("intro").classList.remove("large");
+  document.getElementById("intro").classList.toggle("credits", ecranTitre === "credits");
   const texte = ecranTitre === "commandes" ? COMMANDES.map((c) => "<p><b>" + c[0] + "</b>" + c[1] + "</p>").join("")
-    : ecranTitre === "credits" ? ((C) => '<h5>' + C.cadre + '</h5>' + (C.dev ? '<div class="dev"><img src="' + C.dev.avatar + '" alt=""><span><small>' + C.dev.par + "</small>" + C.dev.nom + "</span></div>" : "") +
+    : ecranTitre === "credits" ? ((C) => '' + (C.dev ? '<div class="dev"><img src="' + C.dev.avatar + '" alt=""><small>' + C.dev.par + "</small><span>" + C.dev.nom + "</span></div>" : "") + '<h5>' + C.cadre + '</h5>' +
         C.lignes.map((l) => "<p><b>" + l[0] + "</b>" + l[1] + "</p>").join("") + '<p class="seul">Le jeu ne collecte aucune donnée.</p>')(window.QUETES.credits) : "";
   document.getElementById("menuTitre").innerHTML = (texte ? '<div class="texte">' + texte + "</div>" : "") +
     lignesTitre().map(([id, t, info], k) => '<button data-m="' + id + '" class="' + (k === choixTitre ? "choisi" : "") + '">' + t + (info ? "<small>" + info + "</small>" : "") + "</button>").join("");
@@ -1352,10 +1354,23 @@ function majHalos() {
 // ---------------------------------------------------------------- indices dans le décor : une lueur discrète, R pour examiner
 const matIndice = new BABYLON.StandardMaterial("indice", scene);
 matIndice.emissiveColor = new BABYLON.Color3(1.0, 0.86, 0.55); matIndice.disableLighting = true; matIndice.alpha = 0.8;
+// Le point jaune : une petite lueur, visible seulement quand on s'approche (elle naît à 3,4 m, pleine à 2 m). Elle ne se voit pas de loin.
+const PROCHE = 3.4;
+function pointJaune(nom) {
+  const h = BABYLON.MeshBuilder.CreatePlane(nom, { size: 0.34 }, scene); h.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL; h.isPickable = false;
+  h.material = matHalo(nom, texLueur); h.material.emissiveColor = new BABYLON.Color3(1, 0.85, 0.4); h.setEnabled(false);
+  h.material.depthFunction = BABYLON.Engine.ALWAYS;        // l'indice est souvent posé contre un mur ou dans un meuble : la lueur passe devant
+  return h;
+}
+function force(d, pos) {                                    // pas à travers les murs : seulement dans la pièce où l'on se trouve
+  if (pos) { const a = pieceA(pos), b = pieceActuelle(); if (a && b && a !== b) return 0; }
+  return Math.max(0, Math.min(1, (PROCHE - d) / 1.4));
+}
 const reperes = Q.indices.filter((i) => i.position).map((i) => {
   const s = BABYLON.MeshBuilder.CreateSphere("indice_" + i.id, { diameter: 0.07, segments: 10 }, scene);
   s.position = V3.FromArray(i.position); s.material = matIndice; s.isPickable = false;
-  return { i, s };
+  const h = pointJaune("indiceHalo_" + i.id); h.parent = s;
+  return { i, s, h };
 });
 function regard(i) { return i[joueur.nom === "Sam" ? "sam" : "ines"]; }
 function indicePresent(i) {
@@ -1524,7 +1539,8 @@ const objets = (Q.objets || []).map((d) => {
   }
   m.position = V3.FromArray(d.position); m.material = mat; m.isPickable = false;
   if (m.isVisible) ombres.addShadowCaster(m);
-  return { d, m, mat, base: mat.diffuseColor.scale(0.35) };
+  const h = pointJaune("objetHalo_" + d.id); h.position.copyFrom(m.position); h.position.y += 0.1;
+  return { d, m, mat, h, base: mat.diffuseColor.scale(0.35) };
 });
 function objetVisible(d) {
   if (d.monde && d.monde !== "les deux" && d.monde !== courant) return false;
@@ -1948,14 +1964,16 @@ function majJeu(dt) {
   const pc = pieceActuelle();
   if (pc !== majJeu.piece) { majJeu.piece = pc; const el = document.getElementById("nomPiece"); if (el) el.textContent = (Q.pieces || {})[pc] || pc; }
   reperes.forEach((r) => {
-    const vu = indicePresent(r.i) && dH(corps.position, r.s.position) < (r.i.rayon || 1.3);   // seulement à portée : c'est une enquête, on cherche
-    r.s.setEnabled(vu); if (vu) r.s.scaling.setAll(0.8 + 0.35 * Math.sin(t * 2.4) ** 2);
+    const dj = dH(corps.position, r.s.position), k = indicePresent(r.i) ? force(dj, r.s.position) : 0, porte = dj < (r.i.rayon || 1.3);   // seulement de près : c'est une enquête, on cherche
+    r.s.setEnabled(k > 0); r.h.setEnabled(k > 0);
+    if (k > 0) { const p = Math.sin(t * 2.4) ** 2; r.s.scaling.setAll(0.9 + 0.4 * p); r.h.material.alpha = k * (porte ? 0.95 : 0.6) * (0.7 + 0.3 * p); r.h.scaling.setAll((porte ? 1.25 : 1) / r.s.scaling.x * (0.9 + 0.2 * p)); }
   });
   if (!enReset && !enPause && !boucleBrisee) { majTuto(dt); verifierEtapes(); majQuestions(); if (!menuOuvert && !carnetOuvert) majAide(dt); }
   if (dialogue && (enReset || boucleBrisee || dH(corps.position, dialogue.n.pivot.position) > 2.6)) fermerDialogue();   // s'éloigner referme le dialogue
   objets.forEach((o) => {                                  // un objet ne pulse que lorsqu'on est à portée de le prendre
     o.m.setEnabled(objetVisible(o.d));
-    const pres = dH(corps.position, o.m.position) < (o.d.portee || 1.4);
+    const dj = dH(corps.position, o.m.position), pres = dj < (o.d.portee || 1.4), k = o.m.isEnabled() ? force(dj, o.m.position) : 0;
+    o.h.setEnabled(k > 0); if (k > 0) { o.h.material.alpha = k * (pres ? 0.8 : 0.45) * (0.75 + 0.25 * Math.sin(t * 2.4) ** 2); o.h.scaling.setAll(pres ? 1.2 : 0.95); }
     o.mat.emissiveColor.copyFrom(o.base).scaleInPlace(pres ? 1 + 0.5 * Math.sin(t * 2.5) : 0.45);
   });
   majFeu(dt);
