@@ -1,0 +1,13 @@
+services:
+  front:
+    image: frontend-convergence-lab
+    build:
+      context: ./frontend
+      target: dev
+      dockerfile: dockerfile
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"

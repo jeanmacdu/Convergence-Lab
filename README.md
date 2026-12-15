@@ -41,3 +41,10 @@ Puis ouvrir http://localhost:8770. Touches : ZQSD ou flèches, Maj pour courir, 
 ## Outils et droits
 
 Blender (GPL), Phaser 4 (MIT), MPFB (GPL pour le code), contenus MakeHuman (CC0), ffmpeg. Aucune image générée ni modèle repris d'une œuvre existante. Produit avec l'assistant Claude : à noter au journal d'IA demandé par le guide des studios.
+
+
+## Lancer le frontend
+
+```shell
+docker compose up --build
+```
