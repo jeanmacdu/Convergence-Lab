@@ -517,7 +517,7 @@ window.QUETES = {
     { position: [-6.2, -17.4], taille: 2.4, piece: "bibliotheque" },
     { position: [-11.2, -22.4], taille: 2.6, piece: "bibliotheque" },
     { position: [-11.8, -15.0], taille: 1.8, piece: "bibliotheque" },
-    { position: [-0.8, -24.0], taille: 2.0, piece: "couloir", foyer: true },   // le seul tas où il reste des flammes : vers l'horloge
+    { position: [-0.8, -24.0], taille: 2.0, piece: "couloir", foyer: true },   // le tas le plus chaud (braises plus vives, sans flamme) : vers l'horloge
     { position: [1.2, -11.5], taille: 1.6, piece: "couloir" },
   ],
 };

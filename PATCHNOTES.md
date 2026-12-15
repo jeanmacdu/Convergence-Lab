@@ -25,7 +25,8 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 
 - **Cartons d'ouverture** pendant le chargement, comme dans les jeux indépendants : « Efrei Bordeaux · Convergence Lab présente », puis le cadre (un jeu réalisé en une semaine, du 14 au 18 décembre 2026), puis l'avertissement (le sujet, casque conseillé, aucune donnée collectée). Une touche ou un clic passe au suivant. Textes dans `quetes.js` (`ouverture`), PROPOSITION à relire par l'équipe.
 - **Apprentissage en jeu** : une seule consigne à la fois en bas de l'écran pendant la première boucle (marcher, courir, examiner, changer d'élève, carnet, parler). Chacune s'efface dès qu'on l'a faite ; rien ne dit où aller.
-- **Feux calmés** : un seul tas garde de petites flammes, celui du couloir vers l'horloge. Les autres ne font que rougeoyer avec quelques étincelles. Coût : 2,8 ms par image, 135 particules.
+- **Plus aucune flamme dans le monde fantôme** : seulement des cendres et des braises qui rougeoient, avec quelques étincelles et un filet de fumée. Le tas du couloir, vers l'horloge, est le plus chaud. Les flammes restent réservées au prologue.
+- **Correctif** : le dernier carton d'ouverture restait affiché par-dessus l'écran titre. Il s'efface maintenant complètement avant l'arrivée du logo.
 
 ### L'incendie se voit et s'observe
 
