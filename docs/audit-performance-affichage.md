@@ -229,3 +229,46 @@ Mesure dans le navigateur intégré, images lancées à la main (le volet est ma
 - Les végétaux sont des images 2D d'environ 450 px de haut : nettement moins définis que le décor 4K quand on s'en approche, et plats vus de près.
 - Le hall fantôme reste chaud à l'œil : ses lanternes éclairent en orangé un décor pourtant désaturé.
 - Les PNJ n'évitent pas les nouveaux casiers du couloir (ils traversent le mobilier, comme avant).
+
+## Blocages, garde-fous, consommation, caméra, interface (15/12, soir)
+
+Mesures dans le navigateur intégré, images lancées à la main avec attente de la carte graphique (`gl.finish`), fenêtre 1280 × 720 rendue en 2560 × 1440. Contrôle de cadence réelle dans Chrome, 3024 × 1654.
+
+### Micro-blocages
+
+| Déclencheur | Avant | Après | Cause et correction |
+|---|---|---|---|
+| Seuil de la salle de classe, première fois | 242 ms | 6 ms | Le jeu allumait et éteignait des lumières en changeant de pièce : les shaders des personnages étaient recompilés. Cinq lumières fixes, déplacées d'une pièce à l'autre. |
+| Première apparition des PNJ redevenus humains | 165 ms | 4 ms | Matériaux compilés à la première vue. Tout est précompilé au chargement, puis derrière le voile blanc de la fin (170 ms, invisibles). |
+| Ouverture des portes, indice, fiche, carnet, changement de personnage, saut, fin de boucle | 5 à 13 ms | inchangé | Aucun blocage mesuré. |
+| Première image après le chargement | 65 à 73 ms | inchangé | Elle est rendue sous l'écran titre. |
+
+Dans Chrome, marche réelle hall → couloir → porte : aucune image au-dessus de 33 ms (maximum 29,7 ms).
+
+### Collisions et garde-fous
+
+- Au sol, les murs et les fenêtres arrêtaient déjà le joueur. Le défaut était ailleurs : collé à un mur en l'air, le joueur était compté « au sol » et pouvait ressauter, donc grimper (jusqu'à 2,5 m). Le sol est maintenant vérifié par un rayon vers le bas.
+- On ne monte plus sur le mobilier : les boîtes de collision de plus de 50 cm montent à 2,4 m.
+- Zones autorisées (pièces, embrasures, cour) mesurées en jeu : au bord, le joueur glisse ; hors zone, perché ou tombé, il revient à sa dernière position sûre.
+- La caméra ne sort plus par une fenêtre : elle se rapproche tant qu'elle est hors des zones, et se rapproche d'un coup devant un mur.
+- L'escalier du hall n'a jamais porté le joueur (on s'enfonçait de 35 cm dans les marches). Il est fermé par une paroi invisible : c'est un décor.
+- Robot (marche, course, sauts au hasard) : 7 200 images dans les quatre pièces, 3 300 dans la cour : 0 sortie, 0 rappel. Les 9 indices restent accessibles ; la quête principale se rejoue jusqu'à la boucle brisée.
+
+### Consommation
+
+- Plafond d'environ 60 images/s (72 sur un écran 144 Hz) ; 20 sur l'écran titre et la page du journal ; 12 en pause (mesuré : 12,1).
+- Jamais plus de pixels qu'une image 4K, même sur un écran 5K.
+- Une image coûte 3 à 6 ms en monde fantôme : le jeu n'utilise qu'une fraction de la carte graphique à 60 images/s.
+- Mesuré dans Chrome avec un plafond à 60 : 53 à 58 images/s (une image sautée de temps en temps). Le plafond a été porté à 75 pour l'éviter ; ce dernier réglage n'a pas été remesuré.
+
+### Textures
+
+38 fichiers, tous lisibles, aux tailles prévues (4096, 2048, 1024, 512). Aucune coordonnée de texture hors image dans les 13 GLB. 126 textures chargées, toutes prêtes. Les grandes zones noires des atlas sont des faces cachées (dos des meubles, extérieur des murs). Contrôle visuel fait dans la salle de classe, la bibliothèque et le couloir du monde fantôme, tas de cendres compris ; pas refait pour le hall ni le monde humain après cette cuisson.
+
+### Caméra
+
+Angle limité (ni plongée ni sous l'horizon), rotation verticale plus lente que l'horizontale, élan réduit (0,72), retour derrière le personnage après 1,8 s, suivi vertical amorti (un saut de 0,85 m ne déplace la vue que de 0,56 m). Réglages faits sur mesures et lecture du code : le ressenti à la souris n'a pas été essayé à la main.
+
+### Non vérifié
+
+Partie jouée à la main sur dix minutes, autre ordinateur, téléphone, écran 4K physique, Safari et Firefox.

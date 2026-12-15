@@ -196,6 +196,9 @@ else:
         bougie_allumee(tx, ty, 0.81, 14, 0.12)
 
 # ------------------------------------------------------------------ cendres (monde fantôme) : au sol, sur les tables et le comptoir
+amas(6.2, 17.4, 0.95)
+amas(11.2, 22.4, 1.05)
+amas(11.8, 15.0, 0.75)
 cendres_piece(X0, X1, Y0, Y1, 8, dessus=[(TABLES[0][0] - 1.2, TABLES[0][1] + 0.3, 0.81), (TABLES[1][0] + 1.1, TABLES[1][1] - 0.35, 0.81), (DX - 0.35, DY + 0.1, 1.147)])
 
 # ------------------------------------------------------------------ lumière : le jour entre par les ogives est

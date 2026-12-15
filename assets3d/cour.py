@@ -240,21 +240,263 @@ for sx in (-1, 1):                                       # piliers du portail
         box("grilleLisse", (sx * GX / 2, YS, z), (GX - 0.36, 0.045, 0.045), M_IRON, 0)
 
 # ------------------------------------------------------------------ arbres d'automne, bancs, réverbères
-# Dans le jeu, les arbres et les massifs sont ceux, peints, du pack « Végétation + sols » : des images dressées face au
-# joueur (web/vegetation), dont la liste part avec les collisions. Ici, des volumes « ombreSeule » tiennent leur place pour
-# que la cuisson dessine leur ombre au sol ; export_glb.py ne les cuit pas et ne les exporte pas.
-# VEGETATION : [image, x, y, hauteur en m, genre (face : tourné vers le joueur ; fixe : plan orienté), angle].
-ESSENCES = ["erable", "chene", "bouleau", "erable", "sorbier", "chene"]
-VEGETATION = []
-for (ax, ay, s), essence in zip(ARBRES, ESSENCES):
-    h = (8.6 if essence == "chene" else 7.6) * s
-    VEGETATION.append([essence, ax, ay, round(h, 2), "face"])
-    cone("ombreSeuleTronc", (ax, ay, h * 0.22), 0.3 * s, 0.2 * s, h * 0.44, M_ECORCE, 8)
-    cone("troncPied", (ax, ay, 0.12), 0.75 * s, 0.7 * s, 0.24, M_PIERRE_S, 12)
-    for k in range(9):                                   # le houppier, pour l'ombre portée seulement
-        a, d = random.uniform(0, 2 * math.pi), random.uniform(0.2, 0.3 * h)
-        sphere("ombreSeuleFeuillage", (ax + math.cos(a) * d, ay + math.sin(a) * d, h * random.uniform(0.5, 0.85)),
-               random.uniform(0.11, 0.17) * h, M_FEUILLE[0], (1, 1, 0.8), seg=8)
+# Arbres et massifs modélisés ici, en volume : tronc et branches ramifiés, masses de feuillage bosselées et feuilles
+# une à une en surface. Les essences et la palette reprennent celles du pack « Végétation + sols » (érable, chêne,
+# bouleau, sorbier), dont les images peintes ont servi de référence, pas de texture. Tout objet « vegetal… » est cuit
+# dans sa propre texture (export_glb.py) pour ne pas réduire celle du mobilier.
+def _mat_feuilles(nom, couleurs):
+    return [mat(f"feuillage_{nom}{i}", c, 0.65, bump=0.5, bump_scale=14, var=0.35, feu=0.9) for i, c in enumerate(couleurs)]
+
+
+M_ECORCE_CLAIRE = mat("ecorceBouleau", (0.78, 0.76, 0.7) if HUM else (0.3, 0.3, 0.3), 0.8, bump=0.5, bump_scale=6, var=0.45)
+F_ERABLE = _mat_feuilles("erable", [(0.78, 0.26, 0.04), (0.86, 0.4, 0.05), (0.62, 0.14, 0.03)])
+F_CHENE = _mat_feuilles("chene", [(0.55, 0.16, 0.05), (0.68, 0.27, 0.06), (0.42, 0.1, 0.04)])
+F_BOULEAU = _mat_feuilles("bouleau", [(0.9, 0.62, 0.08), (0.82, 0.5, 0.06), (0.93, 0.72, 0.16)])
+F_SORBIER = _mat_feuilles("sorbier", [(0.8, 0.33, 0.05), (0.7, 0.2, 0.05), (0.85, 0.5, 0.1)])
+F_VERT = _mat_feuilles("vert", [(0.1, 0.2, 0.05), (0.15, 0.27, 0.07), (0.07, 0.15, 0.04)])
+F_DORE = _mat_feuilles("dore", [(0.75, 0.55, 0.1), (0.62, 0.42, 0.07), (0.82, 0.66, 0.2)])
+F_POURPRE = _mat_feuilles("pourpre", [(0.45, 0.07, 0.08), (0.58, 0.12, 0.07), (0.33, 0.05, 0.08)])
+F_FOUGERE = _mat_feuilles("fougere", [(0.2, 0.3, 0.07), (0.3, 0.33, 0.08), (0.45, 0.33, 0.08)])
+F_HERBE = _mat_feuilles("herbe", [(0.3, 0.33, 0.1), (0.45, 0.4, 0.14), (0.22, 0.28, 0.08)])
+M_ROCHE = mat("roche", (0.17, 0.165, 0.155) if HUM else (0.16, 0.17, 0.19), 0.9, bump=0.7, bump_scale=7, var=0.4)
+ESSENCES = {   # hauteur de base, rayon du tronc, part du tronc nu, ouverture des branches, rayon des masses, matières
+    "erable": (7.6, 0.31, 0.36, 0.8, 0.95, M_ECORCE, F_ERABLE),
+    "chene": (8.6, 0.5, 0.3, 1.0, 1.15, M_ECORCE, F_CHENE),
+    "bouleau": (8.2, 0.19, 0.42, 0.5, 0.7, M_ECORCE_CLAIRE, F_BOULEAU),
+    "sorbier": (6.2, 0.23, 0.38, 0.75, 0.8, M_ECORCE, F_SORBIER),
+}
+
+
+def _objet(bm, nom, mats, lisse=True):
+    me = bpy.data.meshes.new(nom)
+    bm.to_mesh(me)
+    bm.free()
+    for m in mats:
+        me.materials.append(m)
+    ob = bpy.data.objects.new(nom, me)
+    col.objects.link(ob)
+    if lisse:
+        for p in me.polygons:
+            p.use_smooth = True
+    return ob
+
+
+def _rameau(bm, pts, rayons, cotes=7, mi=0):
+    """Tube à section ronde le long de pts, rayon donné à chaque point."""
+    anneaux = []
+    for i, p in enumerate(pts):
+        axe = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        u = axe.orthogonal().normalized()
+        v = axe.cross(u)
+        anneaux.append([bm.verts.new(p + (u * math.cos(k * 2 * math.pi / cotes) + v * math.sin(k * 2 * math.pi / cotes)) * rayons[i]) for k in range(cotes)])
+    for a, b in zip(anneaux, anneaux[1:]):
+        for k in range(cotes):
+            f = bm.faces.new((a[k], a[(k + 1) % cotes], b[(k + 1) % cotes], b[k]))
+            f.material_index = mi
+    bm.faces.new(anneaux[-1]).material_index = mi
+
+
+def _masse(bm, c, r, mi, aplati=0.78, sub=2):
+    """Masse de feuillage : une boule bosselée, pour le volume et l'ombre."""
+    g = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    for v in g["verts"]:
+        v.co *= 1 + random.uniform(-0.11, 0.09)
+        v.co.z *= aplati
+        v.co += c
+        for f in v.link_faces:
+            f.material_index = mi
+
+
+def _feuilles(bm, c, r, n, nmat, taille=0.2, aplati=0.78, mi0=0):
+    """Feuilles posées une à une à la surface d'une masse : elles cassent la silhouette."""
+    for k in range(n):
+        d = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized()
+        p = c + Vector((d.x, d.y, d.z * aplati)) * r * random.uniform(0.92, 1.18)
+        n_ = (d + Vector((random.uniform(-0.6, 0.6), random.uniform(-0.6, 0.6), random.uniform(-0.6, 0.3)))).normalized()
+        u = n_.orthogonal().normalized()
+        w = n_.cross(u)
+        t = taille * random.uniform(0.7, 1.3)
+        f = bm.faces.new([bm.verts.new(p + u * t * 0.5), bm.verts.new(p + w * t * 0.32), bm.verts.new(p - u * t * 0.5), bm.verts.new(p - w * t * 0.32)])
+        f.material_index = mi0 + random.randrange(nmat)
+
+
+def arbre(x, y, essence, s=1.0):
+    h0, rt, nu, ouv, rm, ecorce, feuil = ESSENCES[essence]
+    h = h0 * s
+    rt *= s
+    base = Vector((x, y, 0))
+    # tronc : jusqu'aux premières charpentières ; il a son propre objet, pour une collision à sa mesure
+    bm = bmesh.new()
+    haut = base + Vector((random.uniform(-0.15, 0.15), random.uniform(-0.15, 0.15), h * nu))
+    pts = [base + Vector((0, 0, -0.05)), base + Vector((0, 0, 0.25)), base.lerp(haut, 0.5) + Vector((random.uniform(-0.08, 0.08), random.uniform(-0.08, 0.08), 0)), haut]
+    _rameau(bm, pts, [rt * 1.55, rt * 1.05, rt * 0.92, rt * 0.82], 10)
+    for k in range(5):                                   # empattement des racines
+        a = k * 1.26 + random.uniform(-0.3, 0.3)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        _rameau(bm, [base + d * rt * 0.6 + Vector((0, 0, 0.5)), base + d * rt * 1.5 + Vector((0, 0, 0.12)), base + d * rt * 2.3 + Vector((0, 0, -0.06))], [rt * 0.42, rt * 0.3, rt * 0.12], 6)
+    _objet(bm, "vegetalTronc", [ecorce])
+    # houppier : charpentières, branches, rameaux, masses de feuillage et feuilles
+    bm = bmesh.new()
+    masses = []
+
+    def pousser(p0, d, longueur, r, niveau):
+        n = 3
+        pts, rs, p = [p0], [r], p0.copy()
+        for i in range(n):
+            d = (d + Vector((random.uniform(-0.22, 0.22), random.uniform(-0.22, 0.22), 0.1 if essence != "bouleau" or niveau < 2 else -0.12))).normalized()
+            p = p + d * longueur / n
+            pts.append(p.copy())
+            rs.append(r * (1 - 0.42 * (i + 1) / n))
+        _rameau(bm, pts, rs, 7 if niveau == 0 else 5)
+        if niveau >= 1:
+            masses.append((pts[2 if niveau == 1 else 3].copy(), rm * s * (1.0 if niveau == 2 else 0.85) * random.uniform(0.85, 1.15)))
+        if niveau < 2:
+            for k in range(3 if niveau == 0 else 2):
+                a = random.uniform(0, 6.28)
+                lat = d.orthogonal().normalized()
+                lat = (lat * math.cos(a) + d.cross(lat) * math.sin(a))
+                pousser(pts[-1 if k else -2], (d * math.cos(ouv * 0.8) + lat * math.sin(ouv * 0.8)).normalized(), longueur * 0.72, rs[-1] * 0.8, niveau + 1)
+
+    nb = 4 if essence == "chene" else 3
+    for k in range(nb):
+        a = k * 2 * math.pi / nb + random.uniform(-0.4, 0.4)
+        d = Vector((math.cos(a) * math.sin(ouv), math.sin(a) * math.sin(ouv), math.cos(ouv))).normalized()
+        pousser(haut - Vector((0, 0, 0.25 * k * rt)), d, h * (1 - nu) * 0.48, rt * 0.62, 0)
+    pousser(haut, Vector((0, 0, 1)), h * (1 - nu) * 0.5, rt * 0.7, 0)        # flèche
+    for c, r in masses:
+        _masse(bm, c, r, 1 if random.random() < 0.7 else 2)      # une teinte dominante par arbre, pas un damier
+        _feuilles(bm, c, r, 85, len(feuil), 0.2 * s, mi0=1)
+    _objet(bm, "vegetalHouppier", [ecorce] + feuil)
+    cone("troncPied", (x, y, 0.12), 0.75 * s + rt, 0.7 * s + rt, 0.24, M_PIERRE_S, 12)   # entourage de pierre
+    return h
+
+
+def massif(x, y, h, feuil, large=1.0, nom="vegetalMassif"):
+    """Arbuste : quelques masses bosselées qui se recouvrent, feuilles en surface."""
+    bm = bmesh.new()
+    for k in range(6):
+        a, d = random.uniform(0, 6.28), random.uniform(0, 0.28) * h * large
+        r = h * random.uniform(0.3, 0.42)
+        c = Vector((x + math.cos(a) * d, y + math.sin(a) * d, r * 0.8 + random.uniform(0, h - 2 * r * 0.8) * 0.9))
+        _masse(bm, c, r, 0, 0.9, 2)
+        _feuilles(bm, c, r, 110, len(feuil), 0.085, 0.9)
+    _objet(bm, nom, feuil)
+
+
+def haie(x, y, longueur, h=1.25, ep=0.75):
+    """Haie taillée : un volume droit, aux faces bosselées, hérissé de petites feuilles."""
+    bm = bmesh.new()
+    g = bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5)
+    bmesh.ops.delete(bm, geom=g["verts"], context="VERTS")
+    g = bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(ep, longueur, h), verts=g["verts"])
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+    for v in bm.verts:
+        if v.co.z > -h / 2 + 0.02:
+            v.co += Vector((random.uniform(-0.035, 0.035), random.uniform(-0.035, 0.035), random.uniform(-0.03, 0.03)))
+        v.co += Vector((x, y, h / 2))
+    for k in range(int(longueur * 300)):
+        face = random.choice(("x-", "x+", "z"))
+        py = y + random.uniform(-longueur / 2, longueur / 2)
+        if face == "z":
+            p, d = Vector((x + random.uniform(-ep / 2, ep / 2), py, h)), Vector((0, 0, 1))
+        else:
+            sg = -1 if face == "x-" else 1
+            p, d = Vector((x + sg * ep / 2, py, random.uniform(0.08, h))), Vector((sg, 0, 0))
+        n_ = (d + Vector((random.uniform(-0.7, 0.7), random.uniform(-0.7, 0.7), random.uniform(-0.5, 0.7)))).normalized()
+        u = n_.orthogonal().normalized()
+        w = n_.cross(u)
+        f = bm.faces.new([bm.verts.new(p + d * 0.02 + u * 0.05), bm.verts.new(p + d * 0.02 + w * 0.032), bm.verts.new(p + d * 0.02 - u * 0.05), bm.verts.new(p + d * 0.02 - w * 0.032)])
+        f.material_index = random.randrange(len(F_VERT))
+    _objet(bm, "vegetalHaie", F_VERT, lisse=False)
+
+
+def touffe(x, y, h, feuil, genre):
+    """Fougère (frondes arquées, pennes de part et d'autre) ou herbes (brins fins en gerbe)."""
+    bm = bmesh.new()
+    base = Vector((x, y, 0.0))
+    if genre == "fougere":
+        for k in range(11):
+            a = k * 0.571 + random.uniform(-0.2, 0.2)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            lat = Vector((-d.y, d.x, 0))
+            L = h * random.uniform(1.0, 1.45)
+            mi = random.randrange(len(feuil))
+            prec = None
+            for i in range(8):
+                t = i / 7
+                c = base + d * L * t * 0.85 + Vector((0, 0, h * (1.9 * t - 1.55 * t * t)))
+                lg = 0.16 * h * math.sin(math.pi * (0.12 + 0.88 * t)) + 0.01
+                g, dr = bm.verts.new(c - lat * lg + Vector((0, 0, -0.25 * lg))), bm.verts.new(c + lat * lg + Vector((0, 0, -0.25 * lg)))
+                m_ = bm.verts.new(c)
+                if prec:
+                    bm.faces.new((prec[0], prec[1], m_, g)).material_index = mi
+                    bm.faces.new((prec[1], prec[2], dr, m_)).material_index = mi
+                prec = (g, m_, dr)
+    else:
+        for k in range(46 if genre == "herbes" else 70):
+            a = random.uniform(0, 6.28)
+            d = Vector((math.cos(a), math.sin(a), 0))
+            lat = Vector((-d.y, d.x, 0))
+            p0 = base + d * random.uniform(0, 0.12) + lat * random.uniform(-0.05, 0.05)
+            L = h * random.uniform(0.6, 1.15)
+            pench = random.uniform(0.15, 0.6) if genre == "herbes" else random.uniform(0.3, 0.9)
+            w = 0.012 if genre == "herbes" else 0.009
+            p1 = p0 + d * L * pench * 0.45 + Vector((0, 0, L * 0.6))
+            p2 = p0 + d * L * pench + Vector((0, 0, L * (1.0 - 0.35 * pench)))
+            mi = random.randrange(len(feuil))
+            a0, b0, a1, b1, c2 = bm.verts.new(p0 - lat * w), bm.verts.new(p0 + lat * w), bm.verts.new(p1 - lat * w * 0.7), bm.verts.new(p1 + lat * w * 0.7), bm.verts.new(p2)
+            bm.faces.new((a0, b0, b1, a1)).material_index = mi
+            bm.faces.new((a1, b1, c2)).material_index = mi
+    _objet(bm, "vegetalHerbe", feuil, lisse=False)
+
+
+def rochers(x, y, h):
+    bm = bmesh.new()
+    for dx, dy, k in ((0, 0, 1.0), (0.55, 0.2, 0.6), (-0.35, 0.45, 0.45)):
+        g = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=h * 0.62 * k)
+        dirs = [Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized() for _ in range(7)]
+        for v in g["verts"]:                             # pans coupés : on rabote la boule selon quelques plans
+            n_ = v.co.normalized()
+            v.co *= min(1.0, *[0.78 / max(0.78, n_.dot(d_) + 0.15) for d_ in dirs]) * (1 + random.uniform(-0.03, 0.03))
+            v.co.z = max(v.co.z * 0.8, -h * 0.2 * k)
+            v.co += Vector((x + dx * h, y + dy * h, h * 0.36 * k))
+    _objet(bm, "vegetalRocher", [M_ROCHE])
+
+
+def tas_feuilles(x, y, r, feuil):
+    """Tas de feuilles mortes : un dôme bas, couvert de feuilles posées à plat."""
+    bm = bmesh.new()
+    _masse(bm, Vector((x, y, 0.0)), r, 0, 0.2, 2)
+    for k in range(70):
+        a, d = random.uniform(0, 6.28), r * math.sqrt(random.random()) * 1.25
+        p = Vector((x + math.cos(a) * d, y + math.sin(a) * d, max(0.012, 0.2 * r * (1 - (d / r) ** 2)) + 0.012))
+        ang = random.uniform(0, 6.28)
+        u = Vector((math.cos(ang), math.sin(ang), random.uniform(-0.2, 0.2)))
+        w = Vector((-math.sin(ang), math.cos(ang), random.uniform(-0.2, 0.2)))
+        f = bm.faces.new([bm.verts.new(p + u * 0.07), bm.verts.new(p + w * 0.045), bm.verts.new(p - u * 0.07), bm.verts.new(p - w * 0.045)])
+        f.material_index = random.randrange(len(feuil))
+    _objet(bm, "vegetalFeuilles", feuil)
+
+
+def lierre(x, y, large, haut_):
+    """Lierre au pied de la façade : feuilles une à une, plaquées au mur, plus denses vers le bas."""
+    bm = bmesh.new()
+    for k in range(int(large * haut_ * 260)):
+        z = haut_ * random.random() ** 1.8
+        lx = x + random.uniform(-large / 2, large / 2) * (1 - 0.55 * z / haut_)
+        p = Vector((lx, y - random.uniform(0.015, 0.05), z + 0.03))
+        ang = random.uniform(0, 6.28)
+        u = Vector((math.cos(ang), random.uniform(-0.25, 0.1), math.sin(ang)))
+        w = Vector((-math.sin(ang), random.uniform(-0.25, 0.1), math.cos(ang)))
+        t = random.uniform(0.05, 0.085)
+        f = bm.faces.new([bm.verts.new(p + u * t), bm.verts.new(p + w * t * 0.8), bm.verts.new(p - u * t * 0.6), bm.verts.new(p - w * t * 0.8)])
+        f.material_index = random.randrange(len(F_VERT))
+    _objet(bm, "vegetalLierre", F_VERT, lisse=False)
+
+
+for (ax, ay, s), essence in zip(ARBRES, ["erable", "chene", "bouleau", "erable", "sorbier", "chene"]):
+    arbre(ax, ay, essence, s)
     for k in range(46 if HUM else 70):                   # feuilles tombées autour du pied
         a, d = random.uniform(0, 2 * math.pi), random.uniform(0.5, 4.2) * s
         x, y = ax + math.cos(a) * d, ay + math.sin(a) * d
@@ -290,23 +532,24 @@ for sx, ly in ((-1, -21.0), (1, -21.0), (-1, -27.0), (1, -27.0), (-1, -33.0), (1
     lo.location = (lx, ly, 3.12)
 
 # massifs : haies le long des murets, buis et lierre au pied de la façade, fougères et herbes au pied des arbres
-MASSIFS = [("buis", -5.7, FA - 0.9, 1.1), ("buis", 5.7, FA - 0.9, 1.1), ("lierre", -6.9, FA - 0.45, 0.7), ("lierre", 6.9, FA - 0.45, 0.7),
-           ("arbuste-dore", -13.6, -19.6, 1.3), ("berberis", 13.4, -19.9, 1.1), ("rochers", -13.2, -26.8, 0.8), ("rochers", 12.6, -28.6, 0.7),
-           ("berberis", -8.4, YS + 1.3, 1.1), ("arbuste-dore", 8.8, YS + 1.3, 1.3), ("graminee", -4.2, YS + 1.2, 1.0), ("graminee", 4.4, YS + 1.2, 1.0),
-           ("feuilles", -7.6, -24.6, 0.4), ("feuilles", 8.2, -26.4, 0.4), ("feuilles", -9.8, -33.6, 0.4), ("feuilles", 4.6, -31.6, 0.4)]
+for sx in (-1, 1):
+    massif(sx * 5.7, FA - 0.95, 1.1, F_VERT)                                  # buis
+    lierre(sx * 6.9, FA, 2.2, 1.9)
+    haie(sx * (X1 - 0.95), -27.9, 17.4)
+massif(-13.4, -19.6, 1.3, F_DORE, 1.2)
+massif(13.2, -19.9, 1.1, F_POURPRE, 1.3)
+massif(-8.4, YS + 1.4, 1.1, F_POURPRE, 1.3)
+massif(8.8, YS + 1.4, 1.3, F_DORE, 1.2)
+rochers(-13.0, -26.6, 0.8)
+rochers(12.4, -28.6, 0.7)
+for gx in (-4.2, 4.4):
+    touffe(gx, YS + 1.2, 1.0, F_HERBE, "graminee")
+for tx, ty in ((-7.6, -24.6), (8.2, -26.4), (-9.8, -33.6), (4.6, -31.6)):
+    tas_feuilles(tx, ty, 0.75, F_ERABLE + F_BOULEAU)
 for (ax, ay, s), plantes in zip(ARBRES, (("fougere", "herbes"), ("herbes", "fougere"), ("fougere", "graminee"), ("herbes",), ("fougere",), ("herbes", "fougere"))):
     for k, pl in enumerate(plantes):
         a = 0.9 + k * 2.6 + ax
-        MASSIFS.append((pl, ax + math.cos(a) * 1.7 * s, ay + math.sin(a) * 1.7 * s, 0.75 if pl == "fougere" else 0.6))
-for nom, x, y, h in MASSIFS:
-    VEGETATION.append([nom, round(x, 2), round(y, 2), h, "face"])
-    if nom != "feuilles":
-        sphere("ombreSeuleMassif", (x, y, h * 0.45), h * 0.5, M_FEUILLE[0], (1.2, 1.2, 0.9), seg=8)
-for sx in (-1, 1):                                       # haies taillées, parallèles aux murets latéraux
-    for k in range(7):
-        y = -20.4 - k * 2.5
-        VEGETATION.append(["haie", sx * (X1 - 1.0), y, 1.25, "fixe", 90])
-        box("ombreSeuleHaie", (sx * (X1 - 0.9), y, 0.6), (0.7, 2.4, 1.2), M_FEUILLE[0], 0)
+        touffe(ax + math.cos(a) * 1.9 * s, ay + math.sin(a) * 1.9 * s, 0.7 if pl == "fougere" else 0.55, F_FOUGERE if pl == "fougere" else F_HERBE, pl)
 
 # ------------------------------------------------------------------ lumière : fin d'après-midi d'automne (humain), lune (fantôme)
 world = bpy.data.worlds.new("monde")

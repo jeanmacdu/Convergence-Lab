@@ -466,6 +466,34 @@ def cendre(x, y, z=0.0, r=0.14):
         e.rotation_euler = (0, 0, random.uniform(0, 6.28))
 
 
+def amas(x, y, r, z=0.0):
+    """Grand amas de cendre, là où le feu a le plus pris : dôme bas, éclats et débris calcinés. Ces amas sont ceux
+    que le jeu fait disparaître quand la pièce est réparée (tout objet « cendre… » part dans un maillage à part)."""
+    if HUM:
+        return
+    bm = bmesh.new()
+    g = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r)
+    for v in g["verts"]:
+        k = 1 + random.uniform(-0.16, 0.16)
+        v.co.x *= k
+        v.co.y *= k * 0.85
+        v.co.z = max(0.0, v.co.z) * 0.16 * (1 + random.uniform(-0.3, 0.3))
+    me = bpy.data.meshes.new("cendreAmas")
+    bm.to_mesh(me)
+    bm.free()
+    ob = add(me, "cendreAmas", M_CENDRE, smooth=True)
+    ob.location = (x, y, z + 0.004)
+    ob.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    for k in range(int(26 * r) + 8):                      # éclats projetés autour
+        a, d = random.uniform(0, 6.28), r * random.uniform(0.9, 1.9)
+        e = box("cendreEclat", (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.005), (random.uniform(0.03, 0.09), random.uniform(0.02, 0.06), 0.01), M_CENDRE, 0)
+        e.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    for k in range(3):                                    # morceaux de bois calciné pris dans le tas
+        a, d = random.uniform(0, 6.28), r * random.uniform(0.1, 0.6)
+        e = box("cendreDebris", (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.05), (random.uniform(0.18, 0.4), 0.05, 0.04), M_DARK, 0.004)
+        e.rotation_euler = (random.uniform(-0.2, 0.2), random.uniform(-0.25, 0.25), random.uniform(0, 6.28))
+
+
 def cendres_piece(x0, x1, y0, y1, n, dessus=()):
     """n dépôts au sol, le long des murs et dans les angles, plus ceux posés sur des meubles : (x, y, z)."""
     if HUM:
@@ -753,6 +781,8 @@ else:
     cyl("encrier", (SX, by - 0.26, SILL + 0.025), 0.028, 0.05, M_DARK)
 
 # ------------------------------------------------------------------ cendres : de plus en plus vers l'horloge, où le feu a pris
+amas(0.8, 24.0, 0.8)
+amas(-1.2, 11.5, 0.65)
 cendres_piece(XL, XR, 1.0, 22.0, 5)
 cendres_piece(XL, XR, 22.0, 29.6, 11)
 for k in range(5):

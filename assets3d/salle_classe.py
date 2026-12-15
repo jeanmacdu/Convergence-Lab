@@ -248,6 +248,10 @@ if not HUM:
     cadre.location.z -= 0.05
 
 # ------------------------------------------------------------------ cendres (monde fantôme) : au sol, sur le bureau et l'estrade
+amas(5.4, 5.2, 0.9)            # celui où l'on trouve la page brûlée
+amas(8.1, 10.6, 1.1)
+amas(9.6, 6.4, 0.65, 0.18)     # sur l'estrade
+amas(4.3, 10.6, 0.6)
 cendres_piece(X0, X1, Y0, Y1, 6, dessus=[(BX - 0.1, BY - 0.55, BZ + 0.785), (EX0 + 0.5, YC - 2.2, 0.18), (EX0 + 1.3, YC + 2.4, 0.18)])
 
 # ------------------------------------------------------------------ lumière : le jour entre par les fenêtres nord

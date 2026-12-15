@@ -108,7 +108,7 @@ Tant qu'aucun indice n'a ouvert un défi, rien ne brille en dehors des indices e
 
 ### Décor du monde fantôme (demande du 15/12)
 
-Tous les matériaux du monde fantôme passent par un même traitement dans Blender (`fantomiser`, `couloir.py`) : saturation ramenée à un tiers, teinte refroidie vers le bleu, voile de suie large et léger, plaques carbonisées nettes et locales. Le papier et le bois brûlent plus que la pierre et le fer. La suie se densifie vers l'horloge du fond du couloir, où le feu a pris. Des dépôts de cendre sont posés au sol le long des murs et sur quelques meubles (bureau, tables, comptoir, banc). Des casiers noircis, portes faussées, restent debout dans le couloir. Trois éléments gardent volontairement un reste de couleur pour rester repérables : le casier d'Inès, le registre des prêts et les objets de quête.
+Tous les matériaux du monde fantôme passent par un même traitement dans Blender (`fantomiser`, `couloir.py`) : saturation ramenée à un tiers, teinte refroidie vers le bleu, voile de suie large et léger, plaques carbonisées nettes et locales. Le papier et le bois brûlent plus que la pierre et le fer. La suie se densifie vers l'horloge du fond du couloir, où le feu a pris. Des dépôts de cendre sont posés au sol le long des murs et sur quelques meubles (bureau, tables, comptoir, banc). Les grands tas de cendre des pièces à réparer sont modélisés eux aussi (`amas`, `couloir.py`) : un monticule, des éclats, des débris calcinés, cuits avec la lumière. Ils remplacent les taches plates dessinées par le jeu, et s'effacent quand la pièce est réparée. Des casiers noircis, portes faussées, restent debout dans le couloir. Trois éléments gardent volontairement un reste de couleur pour rester repérables : le casier d'Inès, le registre des prêts et les objets de quête.
 
 ## 5. Ce qui rend le jeu ludique
 
@@ -118,10 +118,21 @@ Tous les matériaux du monde fantôme passent par un même traitement dans Blend
 - **Jouer à deux.** Avec C, on passe de Sam à Inès. L'autre reste là où on l'a laissé, et certaines actions demandent l'un ou l'autre.
 - **Le bilan de fin.** Nombre de boucles, d'indices trouvés et temps total.
 
-## 6. Interface (glassmorphism)
+## 6. Interface : la direction « Echoes of Love » (demande du 15/12)
 
-- Verre dépoli : flou de 18 px, liseré clair, reflet en haut. Les polices sont celles du système : Iowan Old Style et Palatino pour le récit, Avenir pour les étiquettes.
-- Horloge de la boucle en haut à gauche : cadran à aiguilles et anneau de progression, qui passe en braise à partir de 15 h 45.
+L'interface reprend l'écran titre de l'équipe (logo fait dans PhotoCraft). Elle tient en une palette et quatre signes, répétés partout.
+
+- **Palette.** Nuit bleue `#070b14`, ivoire `#efe9dc`, braise `#e0662e` (le seul accent), braise claire `#ffb46a`, bleu spectre `#86a8ff` (réservé à l'écho et aux pièces réparées). Ce sont les couleurs du script du logo.
+- **L'écho.** Les grands mots (titre, annonces, heure, carnet, pause) sont doublés d'un fantôme bleu décalé à gauche, comme « ECHOES » dans le logo.
+- **Les filets.** Un mot en capitales espacées entre deux traits fins, comme « OF LOVE ». Les panneaux n'ont pas de cadre : un filet en haut, un en bas, qui s'effacent vers les bords. Angles vifs, pas de cartes arrondies.
+- **L'horloge.** Le O du logo : anneau ivoire épais, graduations, aiguille des heures en braise. Elle flotte sur l'image, sans boîte. L'arc de progression est en braise.
+- **Les braises.** Des étincelles montent sur l'écran titre, le prologue, la pause et les annonces. Rien n'est dessiné pendant le jeu.
+- **Verre fumé.** Les panneaux gardent le flou de la scène (16 px), teinté de nuit. Une vignette assombrit les bords de l'image.
+- **Polices.** Shippori Mincho (titres et récit) et Montserrat (libellés), les deux sous licence OFL, livrées avec le jeu et réduites aux caractères latins (17 Ko par graisse, 44 Ko pour Montserrat).
+- **Écran titre.** Le logo de l'équipe sur le hall du jeu, flouté, avec la lueur de l'incendie par le bas. Une touche : le prologue. Une touche : la sonnerie, 9 h.
+
+PROPOSITION (à valider par l'équipe) : les libellés en capitales très espacées et les listes sans boîte, pour que l'interface ressemble au logo plutôt qu'à un tableau de bord. Le logo n'est pas modifié : il est recadré et réduit à 2000 px.
+
 - Défi ou piste en cours en haut à droite.
 - Notifications sur le côté (nouvelle piste, nouveau défi, pièce réparée).
 - Fiche d'indice et invite d'action en bas : « R · Examiner ».
@@ -158,8 +169,8 @@ Le pack contient quatre matières de sol (pavés humides, gravier, pelouse, sous
 | Élément du pack | Usage dans le jeu |
 |---|---|
 | Textures de sol | Matières de la cour dans Blender : allée et parvis en pavés, bandes de gravier sous les bancs, pelouse, sous-bois au pied des arbres. Cuites avec la lumière. |
-| Arbres et massifs (PNG) | Images dressées dans la cour : six arbres (érable, chêne, bouleau, sorbier), haies le long des murets, buis, lierre, fougères, herbes, graminées, rochers, tas de feuilles. |
+| Arbres et massifs (PNG) | Référence seulement (essences, teintes, silhouettes). Dans le jeu, tout est modélisé dans Blender (`cour.py`) : six arbres (érable, chêne, bouleau, sorbier) avec tronc, branches et feuilles, haies le long des murets, buis, lierre, fougères, herbes, graminées, rochers, tas de feuilles. |
 | Dalles isométriques, atlas 2D, arbres de nuit | Non utilisés : le jeu est en 3D, et la cour n'existe que de jour, une fois la boucle brisée. |
 | Scripts `export.cjs`, `surfaces.cjs` | Non exécutés, non copiés. |
 
-Limite à connaître : les végétaux du pack sont des peintures 2D, pas des modèles. Ils se tournent vers le joueur autour de la verticale ; de près, on voit qu'ils sont plats, et leur définition (environ 450 px de haut pour un arbre de 7 m) est en dessous du reste du décor. Leur ombre au sol est cuite à partir de volumes simples placés au même endroit dans Blender.
+Limite à connaître : la végétation est stylisée. Les feuilles sont de petites facettes, environ 70 000 en tout, qui se partagent une seule texture de 4096 px : de très près, le feuillage est doux, moins net que la pierre. La cour pèse 17,5 Mo et 138 850 triangles.

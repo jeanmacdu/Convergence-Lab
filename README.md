@@ -27,7 +27,7 @@ Références de game design (des principes, pas des reprises) :
 - *Eternal Threads* : un incendie, et des pièces qui changent à mesure qu'on répare le passé.
 - *Return of the Obra Dinn* : le carnet comme outil de déduction.
 
-L'interface est en verre dépoli (glassmorphism, CSS `backdrop-filter`) avec les polices du système, sans téléchargement. Les panneaux cachés ne floutent rien, sinon le jeu ralentit fortement.
+L'interface suit la direction artistique du logo « Echoes of Love » : nuit bleue, ivoire, braise orange pour seul accent, verre fumé (CSS `backdrop-filter`). Le jeu s'ouvre sur l'écran titre, puis le prologue. Les polices Shippori Mincho et Montserrat sont dans `assets3d/web/polices/` (licence OFL, réduites aux caractères latins) ; le logo vient des sources PhotoCraft de l'équipe (`assets3d/web/interface/`). Le détail est dans `docs/conception-jeu.md`, § 6. Les panneaux cachés ne floutent rien, sinon le jeu ralentit fortement.
 
 ## Ce que contient la branche
 
@@ -36,7 +36,7 @@ L'interface est en verre dépoli (glassmorphism, CSS `backdrop-filter`) avec les
 | `assets3d/web/` | Le jeu (Babylon.js) : hall, couloir, salle de classe et bibliothèque, deux mondes, deux élèves jouables (fantômes tant que la boucle tient), cinq PNJ à horaires fixes (décrits dans `quetes.js`), trois quêtes facultatives (photo de classe, casier d'Inès, origine de l'incendie), halos lumineux sur la cible de l'étape en cours, horloge de la boucle, carnet. Les `*_collisions.json` sont les volumes de collision du mobilier. |
 | `assets3d/web/quetes.js` | **Indices, pistes, défis et fin**, en données. C'est le seul fichier à modifier pour placer un indice ou ajouter un défi ; le mode d'emploi est en tête du fichier. |
 | `assets3d/ecole/` | Mobilier du pack « École de quartier » fourni par l'équipe (radiateurs, panneau d'affichage, plantes, corbeilles, console, manuels, lampe, cartables), placé dans Blender et cuit avec le reste. |
-| `assets3d/exterieur/` | Textures de sol du pack « Végétation + sols » fourni par l'équipe (pavés, gravier, pelouse, sous-bois), utilisées par `cour.py`. Les végétaux peints du même pack sont dans `assets3d/web/vegetation/`. |
+| `assets3d/exterieur/` | Textures de sol du pack « Végétation + sols » fourni par l'équipe (pavés, gravier, pelouse, sous-bois), utilisées par `cour.py`. Les végétaux peints du même pack ont servi de référence d'essences et de teintes : dans le jeu, arbres, haies, lierre, herbes et rochers sont modélisés dans `cour.py`. |
 | `assets3d/` | Les scripts Blender : `hall.py` (le hall d'entrée), `couloir.py` (le couloir), `salle_classe.py` (la salle de classe), `bibliotheque.py` (la bibliothèque), `cour.py` (la cour et la façade, monde humain), `audit_scene.py` (contrôle des placements : objets hors pièce, meubles dans un mur), `collisions.py` (boîtes de collision du mobilier), `dessin_sam.py` (le dessin de Sam du journal d'Inès, rendu au trait depuis son modèle 3D), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web, lumière cuite dans les textures). Rendus 4K, plan de film et bande webtoon. |
 | `assets/` | Premières planches 2D (DA, assets). |
 | `one-pager-sam-ines.md` | Ce qui est établi pour l'IP, avec la source de chaque élément. |
@@ -71,4 +71,4 @@ Aperçu rapide d'une pièce, sans export : `$B -b -P hall.py -- apercu.png fanto
 
 ## Outils et droits
 
-Blender (GPL), Babylon.js (Apache 2.0), pack « École de quartier » fourni par l'équipe (voir `assets3d/ecole/Lire-moi.txt`), pack « Végétation + sols » fourni par l'équipe (voir `assets3d/exterieur/Lire-moi.txt`), MPFB (GPL pour le code), contenus MakeHuman (CC0), ffmpeg. La sonnerie est synthétisée dans le navigateur (Web Audio) : aucun fichier son, aucun droit à gérer. Le jeu ne collecte aucune donnée personnelle et ne sauvegarde rien. Produit avec l'assistant Claude : à noter au journal d'IA demandé par le guide des studios.
+Blender (GPL), Babylon.js (Apache 2.0), pack « École de quartier » fourni par l'équipe (voir `assets3d/ecole/Lire-moi.txt`), pack « Végétation + sols » fourni par l'équipe (voir `assets3d/exterieur/Lire-moi.txt`), polices Shippori Mincho et Montserrat (SIL Open Font License, textes dans `assets3d/web/polices/`), logo et icône de l'équipe exportés avec PhotoCraft, MPFB (GPL pour le code), contenus MakeHuman (CC0), ffmpeg. La sonnerie est synthétisée dans le navigateur (Web Audio) : aucun fichier son, aucun droit à gérer. Le jeu ne collecte aucune donnée personnelle et ne sauvegarde rien. Produit avec l'assistant Claude : à noter au journal d'IA demandé par le guide des studios.

@@ -3,186 +3,236 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sam & Inès et la Boucle Temporelle — prototype (Babylon.js)</title>
+<title>Echoes of Love — Sam & Inès · La Boucle Temporelle</title>
+<link rel="icon" href="interface/icone.png">
 <style>
-  /* Interface en verre dépoli (glassmorphism) : panneaux translucides, flou de la scène derrière, liseré clair.
-     Polices du système (aucun téléchargement, aucune licence à gérer). */
+  /* Direction artistique « Echoes of Love » (logo de l'équipe, fait dans PhotoCraft) :
+     nuit bleue, ivoire usé, une seule couleur d'accent (la braise), l'horloge arrêtée sur 16 h.
+     Quatre signes reviennent partout : l'ÉCHO (le mot doublé d'un fantôme bleu), les FILETS (deux traits fins qui
+     encadrent un mot), l'HORLOGE (anneau ivoire, aiguille braise) et les BRAISES qui montent.
+     Les panneaux restent en verre dépoli, mais fumé et à angles vifs : pas de cartes arrondies.
+     Polices : Shippori Mincho (titres, récit) et Montserrat (libellés), licence OFL, dans polices/. */
+  @font-face { font-family: "Shippori Mincho"; src: url("polices/ShipporiMincho-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Shippori Mincho"; src: url("polices/ShipporiMincho-SemiBold.woff") format("woff"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Shippori Mincho"; src: url("polices/ShipporiMincho-ExtraBold.woff") format("woff"); font-weight: 800; font-display: swap; }
+  @font-face { font-family: "Montserrat"; src: url("polices/Montserrat.woff") format("woff"); font-weight: 100 900; font-display: swap; }
   :root {
-    --os: #f1e8d6; --os2: rgba(241, 232, 214, .72); --os3: rgba(241, 232, 214, .45);
-    --braise: #f0a06a; --spectre: #b7cbf5; --or: #f3d58f;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-    --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+    --nuit: #070b14; --encre: 9, 13, 24;
+    --os: #efe9dc; --os2: rgba(239, 233, 220, .74); --os3: rgba(239, 233, 220, .46); --filet: rgba(239, 233, 220, .3);
+    --braise: #e0662e; --braise2: #ffb46a; --spectre: #86a8ff; --or: var(--braise2);
+    --serif: "Shippori Mincho", "Iowan Old Style", Palatino, Georgia, serif;
+    --sans: "Montserrat", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    --echo: -5px 0 0 rgba(134, 168, 255, .26), -11px 0 1px rgba(134, 168, 255, .12), 0 0 22px rgba(239, 233, 220, .28);
   }
-  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; font-family: var(--sans); color: var(--os); }
-  canvas { width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
-  .verre {
-    background: linear-gradient(140deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .07));
-    background-color: rgba(14, 16, 24, .32);
-    -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, .17); border-radius: 16px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(255, 255, 255, .04);
-  }
-  .etiq { font: 600 10.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); }
-  kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 6px;
-        font: 600 11px var(--sans); color: var(--os); background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
-  #voile { position: fixed; inset: 0; background: #c9b3ff; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; }
+  html, body { margin: 0; height: 100%; background: var(--nuit); overflow: hidden; font-family: var(--sans); color: var(--os); }
+  canvas#c { width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
 
-  /* horloge de la boucle */
-  #horloge { position: fixed; left: 20px; top: 20px; display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px; }
-  #horloge svg { width: 76px; height: 76px; flex: none; }
-  #horloge .piste-arc { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 5; }
-  #horloge #arc { fill: none; stroke: var(--os); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 339.3; transition: stroke .6s; transform: rotate(-90deg); transform-origin: 60px 60px; }
-  #horloge .cadran { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.22); stroke-width: 1; }
-  #horloge .graduation { stroke: var(--os2); stroke-width: 2; }
+  /* verre fumé : flou de la scène, teinte de nuit, un filet en haut et en bas qui s'efface vers les bords */
+  .verre {
+    position: relative; background: linear-gradient(180deg, rgba(var(--encre), .62), rgba(var(--encre), .46));
+    -webkit-backdrop-filter: blur(16px) saturate(120%); backdrop-filter: blur(16px) saturate(120%);
+    border: 0; border-radius: 2px; box-shadow: 0 14px 44px rgba(0, 0, 0, .42);
+  }
+  .verre::before, .verre::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--filet) 14%, var(--filet) 86%, transparent); }
+  .verre::before { top: 0; } .verre::after { bottom: 0; }
+  .etiq { font: 600 10px/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--os3); }
+  /* les filets : un mot entre deux traits, comme « OF LOVE » sous le titre */
+  .filets { display: flex; align-items: center; justify-content: center; gap: 18px; font: 600 11px/1 var(--sans); letter-spacing: .42em; text-transform: uppercase; color: var(--braise); }
+  .filets::before, .filets::after { content: ""; flex: 0 1 90px; height: 1px; background: var(--filet); }
+  .echo { text-shadow: var(--echo); }
+  kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 1px;
+        font: 600 10.5px var(--sans); letter-spacing: .04em; color: var(--os); background: rgba(239, 233, 220, .07); border: 1px solid var(--filet); }
+  #voile { position: fixed; inset: 0; background: #9db8ff; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; }
+  /* vignette : la nuit mange les bords de l'image, comme sur l'écran titre */
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(4, 7, 14, .5) 100%); }
+  #braises { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+
+  /* horloge de la boucle : le O du logo. Pas de boîte : elle flotte sur l'image. */
+  #horloge { position: fixed; left: 26px; top: 24px; display: flex; align-items: center; gap: 16px; filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .7)); }
+  #horloge svg { width: 84px; height: 84px; flex: none; overflow: visible; }
+  #horloge .piste-arc { fill: none; stroke: rgba(239, 233, 220, .16); stroke-width: 2; }
+  #horloge #arc { fill: none; stroke: var(--braise); stroke-width: 2.5; stroke-linecap: butt; stroke-dasharray: 339.3; transition: stroke .6s; transform: rotate(-90deg); transform-origin: 60px 60px; }
+  #horloge .cadran { fill: rgba(var(--encre), .5); stroke: var(--os); stroke-width: 6; }
+  #horloge .graduation { stroke: var(--os); stroke-width: 2; stroke-linecap: round; }
   #horloge .aiguille { stroke: var(--os); stroke-linecap: round; }
-  #heure { font: 500 30px/1 var(--serif); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-  #nboucle { font: 600 11px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--os2); margin-top: 7px; }
-  #lieu { font: 13px/1.4 var(--serif); font-style: italic; color: var(--os3); margin-top: 7px; }
-  #horloge.fin #arc { stroke: var(--braise); }
-  #horloge.fin #heure { color: var(--braise); animation: pouls 1.1s ease-in-out infinite; }
-  @keyframes pouls { 50% { opacity: .5; } }
+  #horloge #aigH { stroke: var(--braise); }
+  #horloge .axe { fill: var(--braise); }
+  #heure { font: 600 34px/1.15 var(--serif); letter-spacing: .06em; font-variant-numeric: tabular-nums lining-nums; text-shadow: -4px 0 0 rgba(134, 168, 255, .22), 0 0 18px rgba(239, 233, 220, .2); }
+  #nboucle { font: 600 10px/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--braise); margin-top: 13px; }
+  #lieu { font: 500 11px/1.6 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--os2); margin-top: 8px; }
+  #horloge.fin #arc { stroke: var(--braise2); }
+  #horloge.fin #heure { color: var(--braise2); animation: pouls 1.1s ease-in-out infinite; }
+  @keyframes pouls { 50% { opacity: .45; } }
 
   /* piste ou défi en cours */
-  #piste { position: fixed; right: 20px; top: 20px; width: 300px; padding: 14px 18px 15px; }
-  #piste b { display: block; font: 600 10.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--or); margin-bottom: 8px; }
-  #piste span { display: block; font: 17px/1.3 var(--serif); }
-  #piste em { display: block; font: 13px/1.45 var(--sans); font-style: normal; color: var(--os2); margin-top: 7px; }
+  #piste { position: fixed; right: 26px; top: 26px; width: 310px; padding: 16px 20px 17px; }
+  #piste b { display: flex; align-items: center; gap: 12px; font: 600 10px/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--braise); margin-bottom: 11px; }
+  #piste b::after { content: ""; flex: 1; height: 1px; background: var(--filet); }
+  #piste span { display: block; font: 600 19px/1.3 var(--serif); letter-spacing: .02em; }
+  #piste em { display: block; font: 400 12.5px/1.55 var(--sans); font-style: normal; color: var(--os2); margin-top: 8px; }
 
-  /* invite d'interaction */
-  #invite { position: fixed; left: 50%; bottom: 17%; transform: translate(-50%, 8px); display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 10px;
-            border-radius: 999px; font: 15px var(--serif); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  /* invite d'interaction : la touche, un filet, le geste */
+  #invite { position: fixed; left: 50%; bottom: 17%; transform: translate(-50%, 8px); display: flex; align-items: center; gap: 12px; padding: 9px 20px 9px 12px;
+            font: 600 11.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
+  #invite kbd { border-color: var(--braise); color: var(--braise2); }
   #invite.vu { opacity: 1; transform: translate(-50%, 0); }
 
   /* fiche d'indice */
-  #fiche { position: fixed; left: 50%; bottom: 25%; width: min(440px, 80vw); transform: translate(-50%, 10px); padding: 16px 20px 18px; opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; }
+  #fiche { z-index: 1; position: fixed; left: 50%; bottom: 25%; width: min(470px, 82vw); transform: translate(-50%, 10px); padding: 18px 24px 20px; opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; }
   #fiche.vu { opacity: 1; transform: translate(-50%, 0); }
-  #fiche small { font: 600 10.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); }
-  #fiche b { display: block; font: 21px/1.2 var(--serif); margin: 6px 0 6px; }
-  #fiche p { margin: 0; font: 15px/1.5 var(--serif); color: var(--os2); }
+  #fiche small { font: 600 10px var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--braise); }
+  #fiche b { display: block; font: 600 23px/1.2 var(--serif); letter-spacing: .03em; margin: 8px 0 8px; }
+  #fiche p { margin: 0; font: 400 15.5px/1.6 var(--serif); color: var(--os2); }
 
-  /* notifications */
-  #toasts { position: fixed; right: 20px; top: 150px; width: 300px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
-  .toast { padding: 11px 16px 12px; opacity: 0; transform: translateX(14px); transition: opacity .45s, transform .45s; border-left: 3px solid var(--os2); }
+  /* notifications : un trait de braise, pas de boîte pleine */
+  #toasts { position: fixed; right: 26px; top: 160px; width: 310px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast { padding: 11px 18px 12px 20px; opacity: 0; transform: translateX(14px); transition: opacity .45s, transform .45s; }
+  .toast::before { left: 0; right: auto; top: 0; bottom: 0; width: 2px; height: auto; background: var(--os2); }
+  .toast::after { display: none; }
   .toast.vu { opacity: 1; transform: none; }
-  .toast.piste { border-left-color: var(--or); } .toast.defi { border-left-color: var(--braise); } .toast.repare { border-left-color: #9ccfae; }
-  .toast b { display: block; font: 600 10.5px var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--os2); margin-bottom: 5px; }
-  .toast span { font: 14px/1.4 var(--serif); }
+  .toast.piste::before { background: var(--braise2); } .toast.defi::before { background: var(--braise); } .toast.repare::before { background: var(--spectre); }
+  .toast b { display: block; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); margin-bottom: 6px; }
+  .toast span { font: 400 14.5px/1.45 var(--serif); }
 
-  /* annonces plein écran */
-  #annonce { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s; text-shadow: 0 2px 24px rgba(0,0,0,.55); z-index: 2; }
-  #annonce big { font: 400 58px/1.1 var(--serif); letter-spacing: .04em; }
-  #annonce span { font: 600 12px var(--sans); letter-spacing: .26em; text-transform: uppercase; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.35); max-width: 640px; line-height: 1.7; }
+  /* annonces plein écran : le mot et son écho, un filet, la consigne */
+  #annonce { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .7s; z-index: 2;
+             background: radial-gradient(ellipse at 50% 50%, rgba(4, 7, 14, .55) 0%, transparent 60%); }
+  #annonce big { font: 800 76px/1.05 var(--serif); letter-spacing: .14em; text-transform: uppercase; text-shadow: -9px 0 0 rgba(134, 168, 255, .25), -19px 0 2px rgba(134, 168, 255, .11), 0 0 34px rgba(239, 233, 220, .35); font-variant-numeric: lining-nums; padding-left: .14em; }
+  #annonce span { display: flex; align-items: center; gap: 18px; font: 600 11.5px var(--sans); letter-spacing: .4em; text-transform: uppercase; color: var(--braise); margin-top: 22px; max-width: 760px; line-height: 1.8; }
+  #annonce span::before, #annonce span::after { content: ""; flex: none; width: 70px; height: 1px; background: var(--filet); }
+  #annonce span:empty { display: none; }
 
   /* aide (H) */
-  #aide { position: fixed; left: 20px; bottom: 20px; padding: 14px 18px; font-size: 13px; line-height: 1; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+  #aide { position: fixed; left: 26px; bottom: 24px; max-width: 330px; box-sizing: border-box; padding: 16px 20px; font-size: 12.5px; line-height: 1; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
   #aide.vu { opacity: 1; transform: none; pointer-events: auto; }
-  #aide .etiq { margin-bottom: 12px; }
-  #aide ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+  #aide .etiq { margin-bottom: 14px; color: var(--braise); }
+  #aide ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; gap: 9px 14px; align-items: center; color: var(--os2); }
   #aide li { display: contents; }
-  #aide li span:first-child { display: flex; gap: 4px; }
-  #aide button { margin-top: 12px; }
-  #rappel { position: fixed; left: 20px; bottom: 20px; display: flex; gap: 14px; font-size: 12px; color: var(--os2); align-items: center; padding: 8px 14px; border-radius: 999px; transition: opacity .3s; }
+  #aide li > span:first-child { display: flex; gap: 4px; }
+  #aide li > span:last-child { line-height: 1.9; }
+  #rappel { position: fixed; left: 26px; bottom: 24px; display: flex; gap: 18px; font: 600 9.5px var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--os2); align-items: center; transition: opacity .3s; filter: drop-shadow(0 1px 8px rgba(0, 0, 0, .8)); }
   #aide.vu ~ #rappel { opacity: 0; }
-  #rappel span { display: flex; gap: 6px; align-items: center; }
+  #rappel span { display: flex; gap: 8px; align-items: center; }
 
-  button { font: 600 12px var(--sans); letter-spacing: .08em; padding: 8px 14px; color: var(--os); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; cursor: pointer; }
-  button:hover { background: rgba(255,255,255,.2); }
+  /* boutons : une ligne de texte entre deux filets, la braise au survol */
+  button { font: 600 11.5px var(--sans); letter-spacing: .24em; text-transform: uppercase; padding: 12px 4px; color: var(--os2); background: none; border: 0; border-bottom: 1px solid rgba(239, 233, 220, .14); border-radius: 0; cursor: pointer; transition: color .2s, padding .2s, border-color .2s; }
+  button:hover, button:focus-visible { color: var(--os); padding-left: 14px; border-bottom-color: var(--braise); outline: none; }
 
-  /* carnet (J) */
-  #carnet { position: fixed; left: 50%; top: 50%; width: min(980px, 90vw); height: min(640px, 84vh); transform: translate(-50%, -48%) scale(.98); opacity: 0; pointer-events: none;
-            transition: opacity .3s, transform .3s; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 0 28px; padding: 24px 30px 18px; box-sizing: border-box; z-index: 4;
-            background-color: rgba(12, 14, 22, .55); }
+  /* carnet (J) : deux pages sur le verre fumé */
+  #carnet { position: fixed; left: 50%; top: 50%; width: min(1040px, 92vw); height: min(680px, 86vh); transform: translate(-50%, -48%) scale(.98); opacity: 0; pointer-events: none;
+            transition: opacity .3s, transform .3s; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 0 44px; padding: 30px 40px 20px; box-sizing: border-box; z-index: 4;
+            background: linear-gradient(180deg, rgba(var(--encre), .8), rgba(var(--encre), .68)); }
   #carnet.vu { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
-  #carnet header { grid-column: 1 / 3; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.14); }
-  #carnet header b { font: 400 26px var(--serif); } #carnet header span { font: 600 11px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os2); }
-  #carnet section { overflow: auto; padding-right: 6px; }
-  #carnet h3 { font: 600 11px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--os2); margin: 0 0 12px; display: flex; justify-content: space-between; }
-  #carnet h4 { font: 600 10.5px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); margin: 18px 0 10px; }
-  #carnet footer { grid-column: 1 / 3; font-size: 12px; color: var(--os3); padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); margin-top: 12px; }
-  .carte, .indice { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 12px 14px 13px; margin-bottom: 10px; }
-  .carte small, .indice small { display: flex; justify-content: space-between; font: 600 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); }
-  .carte b, .indice b { display: block; font: 18px/1.25 var(--serif); margin: 5px 0 4px; }
-  .carte p, .indice p { margin: 0 0 6px; font: 13.5px/1.5 var(--serif); color: var(--os2); }
-  .carte ul { list-style: none; margin: 8px 0 0; padding: 0; }
-  .carte li { display: flex; gap: 9px; font-size: 13px; line-height: 1.45; padding: 3px 0; color: var(--os); }
-  .carte li i { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); font: 700 10px/15px var(--sans); text-align: center; font-style: normal; margin-top: 2px; }
-  .carte li.ok { color: var(--os3); } .carte li.ok i { background: var(--os); color: #111; border-color: var(--os); }
-  .carte li em { font-style: normal; font-size: 11px; color: var(--braise); white-space: nowrap; }
-  .carte .etat { font-style: normal; color: var(--or); }
-  .carte.fini { opacity: .62; } .carte.fini .etat { color: var(--os2); }
-  .carte.cachee { border-style: dashed; background: transparent; } .carte.cachee b { letter-spacing: .3em; color: var(--os3); }
-  .indice .lien { font: 13px/1.45 var(--serif); color: var(--or); margin-top: 4px; }
-  .rien { font: italic 14px/1.5 var(--serif); color: var(--os3); }
-  .compte { color: var(--os); letter-spacing: .1em; }
+  #carnet header { grid-column: 1 / 3; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--filet); }
+  #carnet header b { font: 800 26px var(--serif); letter-spacing: .16em; text-transform: uppercase; text-shadow: var(--echo); }
+  #carnet header span { font: 600 10px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os2); }
+  #carnet section { overflow: auto; padding-right: 10px; scrollbar-width: thin; scrollbar-color: var(--filet) transparent; }
+  #carnet h3 { font: 600 10.5px var(--sans); letter-spacing: .4em; text-transform: uppercase; color: var(--braise); margin: 0 0 6px; display: flex; justify-content: space-between; }
+  #carnet h4 { font: 600 10px var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--os3); margin: 22px 0 2px; }
+  #carnet footer { grid-column: 1 / 3; font: 500 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); padding-top: 14px; border-top: 1px solid var(--filet); margin-top: 14px; text-align: center; }
+  .carte, .indice { padding: 15px 0 14px; border-bottom: 1px solid rgba(239, 233, 220, .12); }
+  .carte small, .indice small { display: flex; justify-content: space-between; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); }
+  .carte b, .indice b { display: block; font: 600 19px/1.25 var(--serif); letter-spacing: .02em; margin: 7px 0 5px; }
+  .carte p, .indice p { margin: 0 0 6px; font: 400 14px/1.55 var(--serif); color: var(--os2); }
+  .carte ul { list-style: none; margin: 10px 0 0; padding: 0; }
+  .carte li { display: flex; gap: 11px; font: 400 12.5px/1.5 var(--sans); padding: 3px 0; color: var(--os); }
+  .carte li i { flex: none; width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--os2); font-size: 0; margin: 5px 2px 0 3px; }   /* un losange : vide, puis braise */
+  .carte li.ok { color: var(--os3); text-decoration: line-through; text-decoration-color: rgba(239, 233, 220, .25); } .carte li.ok i { background: var(--braise); border-color: var(--braise); }
+  .carte li em { font-style: normal; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--braise2); white-space: nowrap; align-self: center; }
+  .carte .etat { font-style: normal; color: var(--braise2); }
+  .carte.fini { opacity: .55; } .carte.fini .etat { color: var(--os2); }
+  .carte.cachee b { letter-spacing: .5em; color: var(--os3); } .carte.cachee p { font-style: italic; }
+  .indice .lien { font: 500 12px/1.5 var(--sans); color: var(--braise2); margin-top: 6px; }
+  .rien { font: italic 14px/1.6 var(--serif); color: var(--os3); padding-top: 12px; }
+  .compte { color: var(--os); letter-spacing: .2em; }
 
   /* Le flou coûte cher : un panneau caché ne floute rien (sinon le jeu tombe à quelques images par seconde). */
   #menu:not(.vu) { display: none; }
   #carnet:not(.vu), #fiche:not(.vu), #invite:not(.vu), #aide:not(.vu), .toast:not(.vu) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  /* menu pause (Échap) et fin */
-  #menu { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(6, 7, 12, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  /* menu pause (Échap) et fin : la scène floutée derrière la nuit, le titre et son écho, une liste */
+  #menu { position: fixed; inset: 0; display: grid; place-items: center; -webkit-backdrop-filter: blur(14px) saturate(90%); backdrop-filter: blur(14px) saturate(90%);
+          background: radial-gradient(ellipse at 50% 105%, rgba(150, 62, 22, .42) 0%, transparent 52%), rgba(var(--encre), .7);
           opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 6; }
   #menu.vu { opacity: 1; pointer-events: auto; }
-  #menu .verre { width: 340px; padding: 26px 26px 22px; text-align: center; }
-  #menu h2 { font: 400 30px/1.1 var(--serif); margin: 4px 0 6px; }
-  #menu .sous { font: 13px var(--serif); font-style: italic; color: var(--os2); margin-bottom: 20px; }
-  #menu button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 13px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
-  #menu button.principal { background: rgba(241,232,214,.9); color: #15131a; border-color: transparent; }
-  #menu button.principal:hover { background: #fff; }
-  #menu button small { font: 11px var(--sans); color: inherit; opacity: .6; letter-spacing: 0; }
-  #menu .confirmer { color: var(--braise); }
+  #menu .verre { width: min(470px, 88vw); padding: 0; text-align: center; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  #menu .verre::before, #menu .verre::after { display: none; }
+  #menu .etiq { color: var(--braise); letter-spacing: .5em; }
+  #menu h2 { font: 800 40px/1.1 var(--serif); letter-spacing: .14em; text-transform: uppercase; margin: 18px 0 16px; text-shadow: var(--echo); }
+  #menu .sous { display: flex; align-items: center; justify-content: center; gap: 16px; font: 600 10px var(--sans); letter-spacing: .28em; text-transform: uppercase; color: var(--os2); margin-bottom: 26px; }
+  #menu .sous::before, #menu .sous::after { content: ""; flex: 0 1 44px; height: 1px; background: var(--filet); }
+  #menu button { display: flex; width: 100%; margin: 0; padding: 14px 4px; justify-content: space-between; align-items: center; text-align: left; }
+  #menu button:hover, #menu button:focus-visible { padding-left: 16px; }
+  #menu button.principal { color: var(--os); border-bottom-color: var(--braise); }
+  #menu button small { white-space: nowrap; font: 500 9.5px var(--sans); color: var(--os3); letter-spacing: .2em; }
+  #menu .confirmer { color: var(--braise2); }
 
-  body.accueil #horloge, body.accueil #piste, body.accueil #rappel, body.accueil #aide { opacity: 0; }
+  body.accueil :is(#horloge, #piste, #rappel, #aide, #vignette) { opacity: 0; }
   #horloge, #piste { transition: opacity .6s; }
-  body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts), body:has(#menu.vu) :is(#rappel, #invite) { opacity: 0; }
-  /* écran d'ouverture */
-  #intro { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 90%, rgba(120,44,14,.55) 0%, rgba(20,10,8,.55) 45%, rgba(6,6,10,.82) 85%); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); display: grid; place-items: center; cursor: pointer; transition: opacity .8s; z-index: 7; }
-  #intro .verre { width: min(620px, 82vw); padding: 36px 42px 30px; text-align: center; background-color: rgba(12, 10, 12, .25); }
-  #intro h1 { font: 400 38px/1.15 var(--serif); margin: 6px 0 24px; }
-  #intro p { font: 17px/1.6 var(--serif); margin: 8px 0; color: var(--os2); }
-  #intro p:first-of-type { color: var(--os); }
-  #intro small { display: block; margin-top: 28px; font: 600 11px var(--sans); letter-spacing: .24em; color: var(--os3); animation: pouls 2.2s ease-in-out infinite; }
+  body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts), body:has(#menu.vu) :is(#rappel, #invite, #horloge, #piste) { opacity: 0; }
 
-  /* page du journal d'Inès : papier (objet du décor), sur fond de verre */
-  #page { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 6, 10, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); z-index: 5; }
-  #page .feuille { background: #efe5cf; color: #3a2e25; width: min(460px, 80vw); padding: 26px 30px 22px; border-radius: 3px; box-shadow: 0 18px 60px rgba(0,0,0,.6); background-image: repeating-linear-gradient(transparent 0 27px, rgba(80,110,160,.18) 27px 28px); font-family: var(--serif); }
+  /* écran titre et prologue : le lycée flouté dans la nuit, la lueur de l'incendie par en dessous */
+  #intro { position: fixed; inset: 0; display: grid; place-items: center; cursor: pointer; transition: opacity 1s; z-index: 7;
+           -webkit-backdrop-filter: blur(26px) saturate(80%) brightness(.8); backdrop-filter: blur(26px) saturate(80%) brightness(.8);
+           background: radial-gradient(ellipse 70% 46% at 50% 108%, rgba(190, 84, 40, .62) 0%, rgba(120, 50, 40, .22) 52%, transparent 100%),
+                       radial-gradient(ellipse at 50% 42%, rgba(12, 20, 44, .5) 0%, rgba(5, 8, 16, .86) 78%), rgba(var(--encre), .5); }
+  #intro .ecran { grid-area: 1 / 1; width: min(900px, 88vw); text-align: center; transition: opacity .8s, transform .8s; }
+  #intro .ecran.cache { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  #titre img { display: block; width: min(900px, 72vw, 150vh); height: auto; margin: -4vh auto 0; animation: souffle 7s ease-in-out infinite; }
+  @keyframes souffle { 50% { filter: brightness(1.09) drop-shadow(0 0 26px rgba(134, 168, 255, .16)); } }
+  #intro .appel { position: absolute; left: 0; right: 0; bottom: 8vh; font: 500 12px var(--sans); letter-spacing: .58em; text-transform: uppercase; color: var(--os2); text-align: center; padding-left: .58em; }
+  #intro .appel.pret { animation: pouls 2.4s ease-in-out infinite; }
+  #prologue h1 { font: 800 clamp(30px, 4.4vw, 54px)/1.1 var(--serif); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 20px; text-shadow: var(--echo); }
+  #prologue .filets { margin-bottom: 34px; }
+  #prologue { margin-top: -5vh; }
+  #prologue p { font: 400 clamp(14.5px, 1.35vw, 18px)/1.7 var(--serif); margin: 8px auto; max-width: 640px; color: var(--os2); }
+  #prologue p:first-of-type { color: var(--os); }
+
+  /* page du journal d'Inès : papier (objet du décor), sur fond de nuit */
+  #page { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(var(--encre), .6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); z-index: 5; }
+  #page .feuille { background: #efe5cf; color: #3a2e25; width: min(460px, 80vw); padding: 26px 30px 22px; border-radius: 2px; box-shadow: 0 18px 60px rgba(0,0,0,.6); background-image: repeating-linear-gradient(transparent 0 27px, rgba(80,110,160,.18) 27px 28px); font-family: var(--serif); }
   #page img { display: block; width: 100%; mix-blend-mode: multiply; }
-  #page p { font-size: 16px; line-height: 1.5; margin: 12px 0 4px; }
-  #page small { font: 12px var(--sans); opacity: .6; }
+  #page p { font-size: 16px; line-height: 1.55; margin: 12px 0 4px; }
+  #page small { font: 600 9.5px var(--sans); letter-spacing: .24em; text-transform: uppercase; opacity: .55; }
   #page .ardoise { background: #1d2a24; color: #e8e6dc; background-image: none; }
   #page .ardoise img { mix-blend-mode: normal; }
   /* écran tactile : le jeu se joue au clavier */
-  #tactile { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(420px, 86vw); padding: 10px 16px; font: 13px/1.45 var(--serif); text-align: center; z-index: 2; }
+  #tactile { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(420px, 86vw); padding: 12px 18px; font: 400 13px/1.5 var(--serif); text-align: center; z-index: 2; }
   @media (pointer: coarse) { #tactile { display: block; } #rappel { display: none; } }
-  /* petits écrans (audit : horloge cachée par la piste, carnet trop étroit, libellés qui se chevauchent) */
+  @media (prefers-reduced-motion: reduce) { #titre img, #intro .appel.pret, #horloge.fin #heure { animation: none; } }
+  /* petits écrans */
   @media (max-width: 700px) {
-    #horloge { left: 10px; top: 10px; gap: 10px; padding: 8px 14px 8px 8px; }
-    #horloge svg { width: 54px; height: 54px; }
-    #heure { font-size: 22px; } #nboucle { font-size: 10px; margin-top: 5px; } #lieu { font-size: 11.5px; margin-top: 5px; }
-    #piste { left: 10px; right: 10px; top: 96px; width: auto; padding: 10px 14px 11px; }
-    #piste span { font-size: 15px; } #piste em { font-size: 12px; }
-    #toasts { left: 10px; right: 10px; width: auto; top: auto; bottom: 120px; }
-    #carnet { width: 94vw; height: 88vh; grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; overflow: auto; padding: 16px 16px 12px; }
-    #carnet header, #carnet footer { grid-column: 1; flex-wrap: wrap; gap: 6px; }
-    #carnet section { overflow: visible; margin-bottom: 14px; }
+    #horloge { left: 12px; top: 12px; gap: 11px; }
+    #horloge svg { width: 56px; height: 56px; }
+    #heure { font-size: 24px; } #nboucle { font-size: 9px; margin-top: 9px; } #lieu { font-size: 9.5px; margin-top: 5px; }
+    #piste { left: 12px; right: 12px; top: 104px; width: auto; padding: 11px 15px 12px; }
+    #piste span { font-size: 16px; } #piste em { font-size: 12px; }
+    #toasts { left: 12px; right: 12px; width: auto; top: auto; bottom: 120px; }
+    #carnet { width: 96vw; height: 90vh; grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; overflow: auto; padding: 18px 18px 12px; }
+    #carnet header, #carnet footer { grid-column: 1; flex-wrap: wrap; gap: 8px; }
+    #carnet header b { font-size: 20px; }
+    #carnet section { overflow: visible; margin-bottom: 18px; }
     .carte small, .indice small { flex-wrap: wrap; gap: 4px 10px; }
-    #fiche { bottom: 30%; } #invite { bottom: 22%; }
-    #intro .verre { padding: 24px 20px 20px; } #intro h1 { font-size: 27px; }
-    #menu .verre { width: 86vw; }
+    #fiche { bottom: 30%; } #invite { bottom: 22%; letter-spacing: .12em; }
+    #annonce big { font-size: 42px; } #annonce span::before, #annonce span::after { width: 24px; } #annonce span { letter-spacing: .22em; font-size: 10px; }
+    #menu h2 { font-size: 28px; }
+    #intro .appel { letter-spacing: .3em; font-size: 10.5px; }
   }
 </style>
 </head>
 <body class="accueil">
 <canvas id="c" tabindex="0"></canvas>
+<div id="vignette"></div>
 <div id="voile"></div>
-<div id="horloge" class="verre">
+<div id="horloge">
   <svg viewBox="0 0 120 120" aria-hidden="true">
     <circle class="piste-arc" cx="60" cy="60" r="54"/>
     <circle id="arc" cx="60" cy="60" r="54"/>
     <circle class="cadran" cx="60" cy="60" r="42"/>
     <g id="graduations"></g>
-    <line id="aigH" class="aiguille" x1="60" y1="60" x2="60" y2="38" stroke-width="4"/>
+    <line id="aigH" class="aiguille" x1="60" y1="60" x2="60" y2="38" stroke-width="5"/>
     <line id="aigM" class="aiguille" x1="60" y1="60" x2="60" y2="27" stroke-width="2.5"/>
-    <circle cx="60" cy="60" r="3.2" fill="#f1e8d6"/>
+    <circle class="axe" cx="60" cy="60" r="4"/>
   </svg>
   <div><div id="heure">09:00</div><div id="nboucle">Boucle 1</div><div id="lieu"><span id="nomPerso">Sam</span> · <span id="nomPiece">Hall d’entrée</span><br><span id="monde">Chargement…</span></div></div>
 </div>
@@ -203,11 +253,16 @@
   </ul>
 </div>
 <div id="tactile" class="verre">Clavier conseillé : ZQSD ou flèches pour marcher, R pour examiner, J pour le carnet.</div>
-<div id="rappel" class="verre"><span><kbd>H</kbd> commandes</span><span><kbd>J</kbd> carnet</span><span><kbd>Échap</kbd> pause</span></div>
+<div id="rappel"><span><kbd>H</kbd> commandes</span><span><kbd>J</kbd> carnet</span><span><kbd>Échap</kbd> pause</span></div>
 <div id="carnet" class="verre"></div>
 <div id="menu"><div class="verre" id="menuBoite"></div></div>
 <div id="page"><div class="feuille"><img alt=""><p></p><small>R ou Échap : refermer</small></div></div>
-<div id="intro"><div class="verre"><div class="etiq">Chargement</div><h1>Sam &amp; Inès et la Boucle Temporelle</h1><small id="etatIntro">CHARGEMENT DU LYCÉE…</small></div></div>
+<div id="intro">
+  <div class="ecran" id="titre"><img src="interface/logo-echoes-of-love.webp" alt="Echoes of Love — Sam &amp; Inès · La Boucle Temporelle" width="2000" height="909"></div>
+  <div class="ecran cache" id="prologue"></div>
+  <div class="appel" id="etatIntro">Chargement du lycée…</div>
+</div>
+<canvas id="braises"></canvas>
 <!-- Test local : Babylon.js (Apache 2.0) chargé depuis son CDN officiel. En production : npm install @babylonjs/core @babylonjs/loaders. -->
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
@@ -221,8 +276,17 @@ const engine = new BABYLON.Engine(canvas, true);
 // Netteté : rendu à la densité de l'écran (plafonnée à 2). Si le jeu passe sous 50 images/s pendant 3 s,
 // on abaisse la définition par paliers de 0,25 jusqu'à 1 pixel par point (audit : canvas rendu à 1x sur écran Retina).
 const DPR_MAX = Math.min(2, window.devicePixelRatio || 1);
-let echelle = 1 / DPR_MAX, tropLent = 0;
+// Plafond : jamais plus de pixels qu'une image 4K (3840 × 2160), même sur un écran 5K ou 6K.
+const echelleMin = () => Math.max(1 / DPR_MAX, Math.sqrt(innerWidth * innerHeight / 8.3e6));
+let echelle = echelleMin(), tropLent = 0;
 engine.setHardwareScalingLevel(echelle);
+window.addEventListener("resize", () => { if (echelle < echelleMin()) { echelle = echelleMin(); engine.setHardwareScalingLevel(echelle); } });
+// Consommation : environ 60 images par seconde au plus (un écran 120 Hz doublerait le travail pour rien), et beaucoup moins
+// quand l'image est figée derrière un panneau : écran titre, pause, page du journal.
+// Le plafond est réglé à 75 et non 60 : à 60 pile, un écran 60 Hz perdrait une image sur deux au moindre retard.
+// Effet : 60 images/s sur un écran 60 ou 120 Hz, 72 sur un écran 144 Hz.
+engine.maxFPS = 75;
+function cadence() { engine.maxFPS = menuOuvert ? 12 : enPause || pageOuverte ? 20 : 75; }
 function adapterDefinition(dt) {
   if (echelle >= 1 || document.hidden) return;
   tropLent = engine.getFps() < 50 ? tropLent + dt : 0;
@@ -232,10 +296,13 @@ const scene = new BABYLON.Scene(engine);
 scene.collisionsEnabled = true;
 
 // ---------------------------------------------------------------- caméra à la 3e personne
-const cam = new BABYLON.ArcRotateCamera("cam", Math.PI / 2, 1.38, 3.4, new V3(1.0, 1.35, 8.0), scene);
+const cam = new BABYLON.ArcRotateCamera("cam", Math.PI / 2, 1.3, 3.4, new V3(1.0, 1.35, 8.0), scene);
 cam.minZ = 0.05; cam.fov = 0.95;
-cam.lowerBetaLimit = 0.55; cam.upperBetaLimit = 1.6;
-cam.panningSensibility = 0; cam.angularSensibilityX = cam.angularSensibilityY = 700;
+// Réglages de confort (révision du 15/12). Angle : on ne passe ni en vue plongeante ni sous l'horizon.
+// Vitesse : la rotation verticale est plus lente que l'horizontale ; l'élan après le geste est court (0,72 au lieu de 0,9),
+// la vue s'arrête presque où l'on relâche la souris au lieu de continuer à glisser.
+cam.lowerBetaLimit = 0.8; cam.upperBetaLimit = 1.54;
+cam.panningSensibility = 0; cam.angularSensibilityX = 850; cam.angularSensibilityY = 1150; cam.inertia = 0.72;
 cam.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
 cam.inputs.removeByType("ArcRotateCameraMouseWheelInput");
 cam.attachControl(canvas, true);
@@ -265,12 +332,22 @@ const LUMIERES = {
   hall: [[0, 3.76, 13], [0, 3.76, 9.35], [0, 3.76, 5.7], [-3.4, 2.43, 9.6], [3.4, 2.43, 9.6]],
   bibliotheque: [[-8.4, 1.05, -16.7], [-8.4, 1.05, -20.7], [-5.55, 1.6, -14.0]],
 };
-const bougies = [];
-for (const piece in LUMIERES) LUMIERES[piece].forEach((p, i) => {
-  const l = new BABYLON.PointLight("bougie_" + piece + i, V3.FromArray(p), scene);
-  l.diffuse = new BABYLON.Color3(1.0, 0.5, 0.16); l.specular = l.diffuse; l.range = piece === "hall" ? 8 : 6; l.intensity = piece === "hall" ? 11 : 9;
-  l.piece = piece; bougies.push(l);
+// Cinq lumières, toujours allumées, que l'on déplace d'une pièce à l'autre : le nombre de lumières ne change jamais.
+// (Mesure du 15/12 : allumer et éteindre des lumières au changement de pièce recompilait les shaders des personnages,
+// 242 ms d'arrêt sur le seuil de la salle de classe. Une lumière en trop est posée à intensité nulle.)
+const bougies = Array.from({ length: 5 }, (_, i) => {
+  const l = new BABYLON.PointLight("bougie" + i, new V3(0, 3, 0), scene);
+  l.diffuse = new BABYLON.Color3(1.0, 0.5, 0.16); l.specular = l.diffuse; l.intensity = 0;
+  return l;
 });
+function poserBougies(piece) {
+  const pts = (MONDES[courant].bougies && LUMIERES[piece]) || [];
+  bougies.forEach((l, i) => {
+    const pt = pts[i];
+    if (pt) { l.position.set(pt[0], pt[1], pt[2]); l.range = piece === "hall" ? 8 : 6; l.intensity = piece === "hall" ? 11 : 9; }
+    else l.intensity = 0;
+  });
+}
 let pieceLumieres = null;
 function majLumieres(forcer) {
   const p = typeof pieceActuelle === "function" && joueur ? pieceActuelle() : "hall";
@@ -278,7 +355,7 @@ function majLumieres(forcer) {
   pieceLumieres = p;
   const m = MONDES[courant], f = p === "cour" ? [0.66, 0.74, 0.92] : m.fond;       // dehors : le ciel de fin d'après-midi
   scene.clearColor = new BABYLON.Color4(...f, 1); scene.fogColor = new BABYLON.Color3(...f); scene.fogDensity = p === "cour" ? 0.006 : m.brume;
-  bougies.forEach((l) => l.setEnabled(MONDES[courant].bougies && l.piece === p));
+  poserBougies(p);
 }
 
 // ---------------------------------------------------------------- rendu : bloom, grain, vignette (pipeline natif)
@@ -364,6 +441,17 @@ function jouer(p, nom, vitesse = 1) {
   if (p.anim !== nom) { for (const k in p.anims) p.anims[k].stop(); p.anims[nom].start(true, vitesse); p.anim = nom; }
   p.anims[nom].speedRatio = vitesse;
 }
+// Précompilation : chaque matériau est compilé avant d'être vu, pendant le chargement ou derrière le voile de fin.
+// (Mesure du 15/12 : sans cela, la première apparition des PNJ redevenus humains arrêtait l'image 165 ms.)
+function prechauffer() {
+  const taches = [];
+  scene.meshes.forEach((m) => {
+    if (!m.material || !m.getTotalVertices || m.getTotalVertices() === 0) return;
+    taches.push(m.material.forceCompilationAsync(m).catch(() => {}));
+  });
+  taches.push(ombres.forceCompilationAsync().catch(() => {}));
+  return Promise.race([Promise.all(taches), new Promise((r) => setTimeout(r, 4000))]);   // jamais bloquant
+}
 // Forme fantôme : le même personnage, translucide et bleuté, sans ombre portée. On garde les réglages d'origine pour revenir.
 function formeFantome(p, oui) {
   p.fantome = oui;
@@ -412,7 +500,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => { touches[e.code] = false; });
 window.addEventListener("blur", () => { for (const k in touches) touches[k] = false; });
 let sourisActive = 0;
-canvas.addEventListener("pointermove", (e) => { if (e.buttons) sourisActive = 1.2; });
+canvas.addEventListener("pointermove", (e) => { if (e.buttons) sourisActive = 1.8; });   // la vue attend 1,8 s avant de revenir derrière le personnage
 
 // Réglages du déplacement, en mètres et en secondes.
 const R = { marche: 1.9, course: 4.2, accel: 14, frein: 18, accelAir: 4, virage: 9, gravite: 20, saut: 6.0 };
@@ -427,11 +515,47 @@ let cap = Math.PI;                    // direction regardée (0 = vers +Z) ; au 
 const vit = new V3(0, 0, 0);          // vitesse horizontale
 let vy = 0, auSol = true, sautDemande = 0, penche = 0;
 
+// Garde-fous. Les murs arrêtent déjà le joueur ; ces zones sont la ceinture de sécurité : si un saut, un angle de mur
+// ou une image trop longue le poussent ailleurs, il revient à sa dernière position sûre. Mesurées en jeu le 15/12
+// (centre du joueur, mobilier ôté), puis resserrées de 2 à 4 cm pour qu'un saut ne pose pas le joueur sur un appui
+// de fenêtre ou un soubassement. [x min, x max, z min, z max, monde ou null]
+const ZONES = [
+  [-2.25, 2.29, -29.71, 2.6, null],        // couloir
+  [-6.71, 6.71, 2.2, 15.91, null],         // hall
+  [-10.55, -2.84, -11.09, -3.95, null],    // salle de classe
+  [-12.81, -2.84, -24.51, -12.89, null],   // bibliothèque
+  [-2.9, -2.2, -7.9, -7.1, null],          // embrasure de la salle de classe
+  [-2.9, -2.2, -18.6, -17.8, null],        // embrasure de la bibliothèque
+  [-1.27, 1.27, 15.85, 17.35, "humain"],   // grande porte, ouverte une fois la boucle brisée
+  [-14.3, 14.3, 17.28, 37.44, "humain"],   // cour
+];
+function dansZones(x, z, marge = 0) {
+  for (const [x0, x1, z0, z1, monde] of ZONES) if ((!monde || monde === courant) && x >= x0 - marge && x <= x1 + marge && z >= z0 - marge && z <= z1 + marge) return true;
+  return false;
+}
+const sur = new V3(1.0, 0.83, 8.0);                      // dernière position sûre, au sol
+let retours = 0, bords = 0, tPerche = 0, tSuspendu = 0, xAv = 1.0, zAv = 8.0;   // rappels et arrêts au bord (pour les essais) ; temps passé perché
+function garder(dt) {
+  const p = corps.position;
+  const fini = Number.isFinite(p.x + p.y + p.z);
+  // au bord d'une zone (un mur un peu plus mince à hauteur de saut) : on reste où l'on était, sans à-coup
+  if (fini && !dansZones(p.x, p.z) && dansZones(xAv, zAv)) {
+    if (dansZones(p.x, zAv)) p.z = zAv; else if (dansZones(xAv, p.z)) p.x = xAv; else { p.x = xAv; p.z = zAv; }   // on glisse le long du bord
+    bords++;
+  }
+  tPerche = auSol && p.y > 1.45 ? tPerche + dt : 0;      // posé à plus de 60 cm du sol : meuble, appui de fenêtre
+  if (!fini || !dansZones(p.x, p.z) || p.y < -1.5 || p.y > 4 || tPerche > 0.3 || tSuspendu > 0.6) {
+    garder.cause = !fini ? "nombre" : tPerche > 0.3 ? "perché" : tSuspendu > 0.6 ? "suspendu" : !dansZones(p.x, p.z) ? "hors zone" : "hauteur";
+    p.copyFrom(sur); vit.set(0, 0, 0); vy = 0; auSol = true; tPerche = 0; tSuspendu = 0; retours++;
+  } else if (auSol && p.y < 1.0) sur.copyFrom(p);
+  xAv = p.x; zAv = p.z;
+}
 function ecart(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 function tournerVers(actuel, voulu, k) { return actuel + ecart(actuel, voulu) * k; }
 
 scene.onBeforeRenderObservable.add(() => {
   if (!joueur) return;
+  cadence();
   const dt = Math.max(0.001, Math.min(engine.getDeltaTime() / 1000, 0.05));   // jamais nul : une division par zéro effacerait le personnage
   t += dt; sourisActive = Math.max(0, sourisActive - dt); sautDemande = Math.max(0, sautDemande - dt);
 
@@ -457,9 +581,19 @@ scene.onBeforeRenderObservable.add(() => {
   vy -= R.gravite * dt;
   const yAvant = corps.position.y;
   corps.moveWithCollisions(new V3(vit.x * dt, vy * dt, vit.z * dt));
-  const tombe = vy < 0 && corps.position.y - yAvant > vy * dt * 0.5;
+  // Au sol : la chute est arrêtée ET il y a bien un sol sous les pieds. Sans le second test, frotter un mur en l'air
+  // comptait comme un atterrissage et redonnait un saut : on grimpait aux murs (essai du robot, 15/12).
+  const stoppe = vy < 0 && corps.position.y - yAvant > vy * dt * 0.5;
+  let tombe = stoppe;
+  if (stoppe && !auSol) {
+    const dessous = scene.pickWithRay(new BABYLON.Ray(corps.position, V3.Down(), 1.4), (m) => m.checkCollisions && m.isVisible && m.isEnabled());
+    tombe = !!(dessous && dessous.hit);
+  }
+  tSuspendu = stoppe && !tombe ? tSuspendu + dt : 0;       // arrêté en l'air, sans sol dessous
   if (tombe) { auSol = true; vy = -1.5; } else if (vy < -3) auSol = false;
+  if (vy < -25) vy = -25;
   if (vy > 0 && corps.position.y - yAvant < vy * dt * 0.5) vy = 0;                 // tête contre une poutre
+  garder(dt);
 
   // 4. le corps se tourne vers là où il va, à vitesse de virage limitée, et s'incline dans le virage
   let tourne = 0;
@@ -481,16 +615,22 @@ scene.onBeforeRenderObservable.add(() => {
 
   // 6. caméra : suit le personnage, revient doucement derrière lui, évite les murs
   const viser = new V3(corps.position.x, corps.position.y + 0.52, corps.position.z);
-  cam.target = V3.Lerp(cam.target, viser, Math.min(1, dt * 7));
+  // suivi : vif à l'horizontale, amorti à la verticale (un saut ne secoue pas l'image)
+  const kh = Math.min(1, dt * 9), kv = Math.min(1, dt * 3.5);
+  cam.target.set(cam.target.x + (viser.x - cam.target.x) * kh, cam.target.y + (viser.y - cam.target.y) * kv, cam.target.z + (viser.z - cam.target.z) * kh);
   if (allure > 0.5 && sourisActive === 0) {
     const derriere = Math.atan2(-vit.z, -vit.x);
     const e = ecart(cam.alpha, derriere);
-    cam.alpha += e * Math.abs(Math.sin(e)) * dt * 0.9;       // rien si on court vers la caméra : pas de demi-tour brutal
+    cam.alpha += e * Math.abs(Math.sin(e)) * dt * 1.1;       // rien si on court vers la caméra : pas de demi-tour brutal
   }
-  const vers = cam.position.subtract(cam.target).normalize();
+  const sb = Math.sin(cam.beta);                           // direction calculée, et non lue sur l'image précédente
+  const vers = new V3(Math.cos(cam.alpha) * sb, Math.cos(cam.beta), Math.sin(cam.alpha) * sb);
   const touche = scene.pickWithRay(new BABYLON.Ray(cam.target, vers, rayonVoulu + 0.3), (m) => m.checkCollisions && m.isVisible && m.isEnabled());
-  const r = touche && touche.hit ? Math.max(0.7, touche.distance - 0.25) : rayonVoulu;
-  cam.radius += (Math.min(r, rayonVoulu) - cam.radius) * Math.min(1, dt * 10);
+  let r = touche && touche.hit ? Math.max(0.7, touche.distance - 0.25) : rayonVoulu;
+  // la caméra ne sort ni par une fenêtre ni par une porte fermée : on la rapproche tant qu'elle est hors des zones
+  for (let k = 0; k < 6 && r > 0.7 && !dansZones(cam.target.x + vers.x * r, cam.target.z + vers.z * r, 0.22); k++) r = Math.max(0.7, r - 0.45);
+  const rc = Math.min(r, rayonVoulu);                      // elle se rapproche d'un coup (jamais derrière un mur), s'éloigne en douceur
+  cam.radius = rc < cam.radius ? rc : cam.radius + (rc - cam.radius) * Math.min(1, dt * 10);
 
   // 7. boucle, porte, quêtes
   majJeu(dt);
@@ -547,20 +687,54 @@ function sonnerie(duree = 2.8) {
 }
 
 // Écran d'ouverture : l'incendie, la boucle. La boucle démarre (avec la sonnerie) quand on le quitte.
+// Deux temps : l'écran titre (le logo), puis le prologue. La boucle démarre (avec la sonnerie) quand on quitte le prologue.
+let etapeIntro = "titre";
 function ouvrirIntro() {
   const h = (window.QUETES && window.QUETES.histoire) || { titre: "", lignes: [] };
-  const el = document.getElementById("intro");
-  el.querySelector(".verre").innerHTML = '<div class="etiq">Prologue</div><h1>' + h.titre + "</h1>" + h.lignes.map((l) => "<p>" + l + "</p>").join("") + "<small>CLIQUER OU APPUYER SUR UNE TOUCHE</small>";
+  const el = document.getElementById("intro"), appel = document.getElementById("etatIntro");
+  document.getElementById("prologue").innerHTML = '<h1>' + h.titre + '</h1><div class="filets">Prologue</div>' + h.lignes.map((l) => "<p>" + l + "</p>").join("");
+  appel.textContent = "Appuyer sur une touche"; appel.classList.add("pret");
   el.onclick = fermerIntro;
 }
 function fermerIntro() {
   const el = document.getElementById("intro");
   if (!enPause || !joueur) return;
-  el.style.opacity = 0; setTimeout(() => (el.style.display = "none"), 800);
+  if (etapeIntro === "titre") {                              // du logo au prologue
+    etapeIntro = "prologue";
+    document.getElementById("titre").classList.add("cache"); document.getElementById("prologue").classList.remove("cache");
+    return;
+  }
+  etapeIntro = "jeu";
+  el.style.opacity = 0; setTimeout(() => (el.style.display = "none"), 1000);
   enPause = false; departBoucle();
   document.body.classList.remove("accueil");
   setTimeout(() => basculerAide(true), 2600); setTimeout(() => basculerAide(false), 11000);
 }
+// Braises : de petites étincelles qui montent, sur l'écran titre, le menu et les annonces. Rien n'est dessiné en jeu.
+(() => {
+  const cv = document.getElementById("braises"), g = cv.getContext("2d"); let P = [], avant = 0;
+  const actif = () => (document.getElementById("intro").style.display !== "none" && document.getElementById("intro").style.opacity !== "0") ||
+                      document.getElementById("menu").classList.contains("vu") || +document.getElementById("annonce").style.opacity > 0.5;
+  function pas(t) {
+    requestAnimationFrame(pas);
+    const dt = Math.min(0.05, (t - avant) / 1000 || 0); avant = t;
+    const on = actif() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!on && !P.length) { if (cv.width) { cv.width = 0; } return; }
+    const w = innerWidth, h = innerHeight;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.clearRect(0, 0, w, h);
+    if (on && P.length < 110 && Math.random() < 0.55) P.push({ x: w * (0.18 + 0.64 * Math.random()), y: h * (0.62 + 0.42 * Math.random()), v: 14 + 38 * Math.random(), d: Math.random() * 6.28, r: 0.6 + 1.5 * Math.random(), vie: 0, duree: 3 + 4 * Math.random(), clair: Math.random() < 0.25 });
+    g.globalCompositeOperation = "lighter";
+    P = P.filter((p) => (p.vie += dt) < p.duree);
+    for (const p of P) {
+      p.y -= p.v * dt; p.d += dt * 1.3; p.x += Math.sin(p.d) * 9 * dt;
+      const k = p.vie / p.duree, a = Math.sin(Math.PI * k) * (p.clair ? 0.95 : 0.7);
+      g.fillStyle = p.clair ? "rgba(255,196,130," + a + ")" : "rgba(232,116,52," + a + ")";
+      g.beginPath(); g.arc(p.x, p.y, p.r * (1 - 0.5 * k), 0, 6.283); g.fill();
+    }
+  }
+  requestAnimationFrame(pas);
+})();
 // Calques plein écran : ils prennent le clavier tant qu'ils sont ouverts.
 function calque(e) {
   if (menuOuvert) { if (e.code === "Escape" && !boucleBrisee) fermerMenu(); e.preventDefault(); return true; }
@@ -584,7 +758,7 @@ function finBoucle() {
     dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
     corps.position.copyFrom(DEPART); cap = Math.PI; vit.set(0, 0, 0); vy = 0;
     ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.set(0, CAP_AMI, 0); jouer(ami, "Repos");
-    cam.alpha = Math.PI / 2; cam.beta = 1.38;
+    cam.alpha = Math.PI / 2; cam.beta = 1.3;
     v.style.opacity = 0;
     setTimeout(() => { v.style.transition = "opacity .25s"; enReset = false; departBoucle(); }, 1200);
   }, 1500);
@@ -964,34 +1138,8 @@ function fichePret() {
 }
 function fermerPage() { document.getElementById("page").style.display = "none"; pageOuverte = false; }
 
-// Traces de l'incendie : cendres au sol (monde fantôme)
-function texCendre(graine) {
-  const tx = new BABYLON.DynamicTexture("cendre" + graine, { width: 512, height: 512 }, scene, true);
-  const c = tx.getContext(); let x = graine * 9301 + 49297;
-  const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
-  c.clearRect(0, 0, 512, 512);
-  for (let i = 0; i < 1400; i++) {
-    const a = rnd() * Math.PI * 2, r = Math.pow(rnd(), 0.7) * 230, px = 256 + Math.cos(a) * r, py = 256 + Math.sin(a) * r * (0.7 + 0.3 * rnd());
-    const g = 10 + rnd() * 30, t0 = (1 - r / 240);
-    c.fillStyle = "rgba(" + [g, g * 0.95, g * 0.9].map(Math.round).join(",") + "," + (0.05 + 0.25 * t0 * rnd()).toFixed(3) + ")";
-    c.beginPath(); c.arc(px, py, 2 + rnd() * 26 * t0, 0, Math.PI * 2); c.fill();
-  }
-  for (let i = 0; i < 260; i++) {
-    const a = rnd() * Math.PI * 2, r = Math.pow(rnd(), 0.9) * 200;
-    c.fillStyle = "rgba(150,145,138," + (0.08 + 0.2 * rnd()).toFixed(3) + ")";
-    c.fillRect(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 1 + rnd() * 4, 1 + rnd() * 3);
-  }
-  tx.hasAlpha = true; tx.update(); return tx;
-}
-const cendres = [];
-(Q.cendres || []).forEach((cd, i) => {
-  const p = BABYLON.MeshBuilder.CreateGround("cendres" + i, { width: cd.taille, height: cd.taille }, scene);
-  p.position.set(cd.position[0], 0.016 + i * 0.001, cd.position[1]); p.rotation.y = i * 1.3; p.isPickable = false;
-  const m = new BABYLON.StandardMaterial("cendres" + i, scene);
-  m.diffuseTexture = texCendre(i + 1); m.useAlphaFromDiffuseTexture = true; m.specularColor = BABYLON.Color3.Black();
-  p.material = m; p.receiveShadows = true;
-  cendres.push({ p, piece: cd.piece, vis: 1 });
-});
+// Traces de l'incendie : les cendres sont modélisées et cuites avec chaque pièce (maillage « …_fantome_cendres »).
+const cendres = [];                                       // { p: maillage, piece, vis } ; rempli au chargement
 // Une pièce est réparée quand le défi qui la répare est réussi : ses cendres disparaissent, et ne reviennent pas.
 function pieceReparee(piece) { const d = Q.defis.find((x) => x.repare === piece); return !!d && defiFini(d); }
 function majCendres(net, dt) {
@@ -1012,9 +1160,11 @@ function finJeu() {
   v.style.transition = "opacity 2s"; v.style.background = "#fff2dc"; v.style.opacity = 1;
   setTimeout(() => {
     montrer("humain");
-    v.style.opacity = 0; annoncer(Q.fin.titre, Q.fin.texte, 9000);
     majPiste();
-    setTimeout(() => ouvrirMenu(true), 9500);
+    prechauffer().then(() => {                               // l'écran est encore blanc : la compilation ne se voit pas
+      v.style.opacity = 0; annoncer(Q.fin.titre, Q.fin.texte, 9000);
+      setTimeout(() => ouvrirMenu(true), 9500);
+    });
   }, 2200);
 }
 
@@ -1211,10 +1361,10 @@ function majJeu(dt) {
 // ---------------------------------------------------------------- chargement
 // Une erreur ne doit pas laisser le joueur devant un écran figé : on l'affiche.
 function erreurIntro(msg) {
-  const el = document.getElementById("etatIntro") || document.querySelector("#intro .verre").appendChild(document.createElement("small"));
-  el.id = "etatIntro"; el.style.animation = "none"; el.style.color = "#ffb38a"; el.style.letterSpacing = "0";
+  const el = document.getElementById("etatIntro");
+  el.classList.remove("pret"); el.style.color = "#ffb46a"; el.style.letterSpacing = ".08em"; el.style.textTransform = "none";
   el.textContent = "Erreur : " + msg + " — recharger la page (Cmd+Maj+R).";
-  document.getElementById("intro").style.display = "flex"; document.getElementById("intro").style.opacity = 1;
+  document.getElementById("intro").style.display = "grid"; document.getElementById("intro").style.opacity = 1;
 }
 window.addEventListener("error", (e) => erreurIntro(e.message));
 window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.reason.message) || String(e.reason)));
@@ -1231,7 +1381,8 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
     racines[k].push(r.meshes[0]);
     r.meshes.forEach((m) => {
       // murs, sols, plafonds : collisions sur le maillage ; mobilier : sur des boîtes (audit : 2,5 ms → 0,2 ms par pas)
-      m.checkCollisions = !/_(mobilier|pack)$/.test(m.name);
+      m.checkCollisions = !/_(mobilier|pack|vegetal|cendres)$/.test(m.name);
+      if (m.name.endsWith("_fantome_cendres")) cendres.push({ p: m, piece, vis: 1 });
       const pt = PORTES.find((p) => m.name.endsWith("_porte" + p.nom));
       if (pt) pt.battants.push(m); else m.freezeWorldMatrix();
       // la grande porte du hall : close chez les fantômes, ouverte sur la cour dans le monde humain
@@ -1239,39 +1390,24 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
     });
     const groupe = new BABYLON.TransformNode("collisions_" + piece + "_" + k, scene);
     col.boites.forEach(([x, y, z, w, h, d], i) => {
+      // On ne grimpe pas sur le mobilier : une boîte qui dépasse 50 cm monte jusqu'à 2,4 m (invisible). Ce qui est
+      // accroché en hauteur reste tel quel.
+      const bas = y - h / 2, haut = y + h / 2;
+      if (haut > 0.5 && haut < 2.4 && bas < 1.2) { h = 2.4 - bas; y = bas + h / 2; }
       const b = BABYLON.MeshBuilder.CreateBox("boite", { width: w, height: h, depth: d }, scene);
       b.position.set(x, y, z); b.parent = groupe; b.isVisible = false; b.isPickable = false; b.checkCollisions = true; b.material = matBoite;
       b.freezeWorldMatrix(); b.doNotSyncBoundingInfo = true;
     });
     racines[k].push(groupe);
-    // végétaux peints du pack (cour) : une image dressée, tournée vers le joueur autour de la verticale, ou fixe (haies)
-    if (col.vegetation) {
-      const vegetation = new BABYLON.TransformNode("vegetation_" + piece + "_" + k, scene), mats = {};
-      col.vegetation.forEach(([img, x, z, h, genre, angle], i) => {
-        if (!mats[img]) {
-          const tx = new BABYLON.Texture("vegetation/" + img + ".png", scene, false, true, BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
-          tx.hasAlpha = true; tx.wrapU = tx.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
-          const m = mats[img] = new BABYLON.StandardMaterial("vegetal_" + img, scene);
-          m.emissiveTexture = tx; m.diffuseTexture = tx; m.useAlphaFromDiffuseTexture = true; m.disableLighting = true;   // sans quoi la découpe compare un alpha de 1 et ne retire rien
-          m.backFaceCulling = false;
-          m.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST; m.alphaCutOff = 0.45;      // découpe nette : pas de tri de transparence
-          m.proportion = 1; tx.onLoadObservable.addOnce(() => { const t = tx.getSize(); m.proportion = t.width / t.height; m.plans.forEach((pl) => { pl.scaling.x = pl.hauteur * m.proportion; pl.freezeWorldMatrix(); }); });
-          m.plans = [];
-        }
-        const pl = BABYLON.MeshBuilder.CreatePlane("vegetal_" + img + i, { size: 1 }, scene);
-        pl.material = mats[img]; pl.hauteur = h; pl.scaling.set(h * mats[img].proportion, h, 1); pl.position.set(x, h / 2 - 0.03, z);
-        if (genre === "fixe") pl.rotation.y = angle * Math.PI / 180; else pl.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
-        pl.isPickable = false; pl.parent = vegetation; mats[img].plans.push(pl);
-      });
-      racines[k].push(vegetation);
-    }
     charges++; const e = document.getElementById("etatIntro"); if (e && !e.textContent.startsWith("Erreur")) e.textContent = "CHARGEMENT DU LYCÉE · " + Math.round(charges / total * 100) + " %";
   })));
   PORTES.forEach((p) => p.battants.forEach((m) => m.setParent(p.charniere)));   // gardent leur place, tournent autour de la charnière
-  // l'escalier du hall : une rampe invisible sous les marches, et un muret côté nef
-  const rampe = BABYLON.MeshBuilder.CreateRibbon("rampe", { pathArray: [[new V3(6.8, 0, 14.95), new V3(4.5, 0, 14.95)], [new V3(6.8, 3.6, 8.82), new V3(4.5, 3.6, 8.82)], [new V3(6.8, 3.6, 8.3), new V3(4.5, 3.6, 8.3)]], sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene);
-  const muret = BABYLON.MeshBuilder.CreateBox("muretEscalier", { width: 0.06, height: 1.1, depth: 6.5 }, scene);
-  muret.position.set(4.52, 0.55, 11.7);
+  // L'escalier du hall est un décor : rien ne se joue à l'étage, et ses marches n'ont jamais porté le joueur
+  // (mesure du 15/12 : on s'enfonçait de 35 cm dans les premières marches). Une paroi invisible le ferme au pied et sur le côté.
+  const rampe = BABYLON.MeshBuilder.CreateBox("piedEscalier", { width: 2.6, height: 4, depth: 0.1 }, scene);
+  rampe.position.set(5.65, 2, 15.0);
+  const muret = BABYLON.MeshBuilder.CreateBox("muretEscalier", { width: 0.06, height: 4, depth: 6.9 }, scene);
+  muret.position.set(4.42, 2, 11.6);
   // la cour : on ne franchit ni la grille ni les murets
   const clos = [[32.4, 0.3, 0, 38.0], [0.3, 21.4, -15.9, 27.3], [0.3, 21.4, 15.9, 27.3]].map(([w, d, x, z]) => {
     const b = BABYLON.MeshBuilder.CreateBox("closCour", { width: w, height: 5, depth: d }, scene); b.position.set(x, 2.5, z); return b;
@@ -1296,14 +1432,16 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
     pnjs.push(n);
   }
   montrer(courant); legende();
+  document.getElementById("etatIntro").textContent = "Préparation des matières…";
+  await prechauffer();
   majPiste(); ouvrirIntro();
   if (new URLSearchParams(location.search).has("sansintro")) { document.getElementById("intro").style.display = "none"; enPause = false; document.body.classList.remove("accueil"); departBoucle(); }
-  window.ETAT = () => ({ sac: [...sac], halos: halos.filter((h) => h.racine.isEnabled()).map((h) => [+h.racine.position.x.toFixed(1), +h.racine.position.z.toFixed(1)]), pnj: pnjs.map((n) => [n.d.id, +n.pivot.position.x.toFixed(1), +n.pivot.position.z.toFixed(1), n.pivot.isEnabled(), !!n.fantome]), pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+  window.ETAT = () => ({ retours, bords, sac: [...sac], halos: halos.filter((h) => h.racine.isEnabled()).map((h) => [+h.racine.position.x.toFixed(1), +h.racine.position.z.toFixed(1)]), pnj: pnjs.map((n) => [n.d.id, +n.pivot.position.x.toFixed(1), +n.pivot.position.z.toFixed(1), n.pivot.isEnabled(), !!n.fantome]), pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
   window.PRET = true;
 })();
 
 document.getElementById("graduations").innerHTML = Array.from({ length: 12 }, (_, i) => {
-  const a = i * Math.PI / 6, r1 = i % 3 ? 37 : 34, r2 = 40;
+  const a = i * Math.PI / 6, r1 = i % 3 ? 32 : 28, r2 = 35;
   return '<line class="graduation" x1="' + (60 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (60 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (60 + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (60 - r2 * Math.cos(a)).toFixed(1) + '"/>';
 }).join("");
 engine.runRenderLoop(() => scene.render());

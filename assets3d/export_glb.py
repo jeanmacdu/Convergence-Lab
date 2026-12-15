@@ -23,9 +23,7 @@ STRUCT = ("sol", "plafond", "mur", "plinthe", "ligneSol") if PEINT else ("sol", 
 bpy.data.objects.remove(vol, do_unlink=True)
 bpy.context.view_layer.update()
 
-# « ombreSeule… » : volumes qui ne servent qu'à projeter leur ombre pendant la cuisson (arbres de la cour, remplacés
-# dans le jeu par les végétaux peints du pack) ; ils restent dans la scène mais ne sont ni cuits ni exportés.
-meshes = [o for o in sc.objects if o.type == "MESH" and o not in (sky, cutter) and not o.name.startswith("ombreSeule")]
+meshes = [o for o in sc.objects if o.type == "MESH" and o not in (sky, cutter)]
 for o in meshes:                                   # biseaux plus légers pour le temps réel
     for md in o.modifiers:
         if md.type == "BEVEL":
@@ -47,6 +45,10 @@ for o in meshes:
         groups.setdefault(cle, []).append(o)
     elif o.name.startswith("ecole_"):          # modèles du pack : très découpés, ils ont leur propre texture
         groups.setdefault("pack", []).append(o)   # (mêlés au mobilier, ils réduisaient sa texture à 0,4 % de surface utile)
+    elif o.name.startswith("cendre"):          # cendres : un maillage à part, que le jeu efface quand la pièce est réparée
+        groups.setdefault("cendres", []).append(o)
+    elif o.name.startswith("vegetal"):         # arbres et massifs : des milliers de feuilles, donc leur propre texture
+        groups.setdefault("vegetal", []).append(o)
     else:
         groups["structure" if o.name.startswith(STRUCT) else "mobilier"].append(o)
 groups = {k: v for k, v in groups.items() if v}
@@ -71,6 +73,8 @@ for gname, ob in joined.items():
     size = TEX if not gname.startswith("porte") else max(256, TEX // (4 if "Entree" in gname else 8))
     if gname == "pack":
         size = TEX // 2
+    if gname == "cendres":
+        size = TEX // 4
     for o in sc.objects:
         o.select_set(False)
     ob.select_set(True)
@@ -78,7 +82,7 @@ for gname, ob in joined.items():
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     # marge entre îlots : mesurée sur le hall, 0,003 n'utilisait que 32 % de la texture du mobilier, 0,001 près du double
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0001 if gname == "pack" else 0.001)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0001 if gname in ("pack", "vegetal") else 0.001)
     bpy.ops.object.mode_set(mode="OBJECT")
     img = bpy.data.images.new(f"bake_{gname}", size, size, float_buffer=True, alpha=False)
     for i, m in enumerate(ob.data.materials):
