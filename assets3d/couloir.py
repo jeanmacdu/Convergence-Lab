@@ -1,8 +1,13 @@
 """Couloir de l'école — une seule géométrie, deux époques (Cycles).
 Usage : Blender -b -P couloir.py -- out.png <fantome|humain> W H SAMPLES
 """
-import bpy, bmesh, math, sys, random
+import bpy, bmesh, math, sys, random, os
 from mathutils import Vector
+
+# Pour le jeu : l'horloge est animée par le moteur (boucle 9 h – 16 h), on ne cuit pas ses aiguilles.
+AIGUILLES = os.environ.get("AIGUILLES", "1") == "1"
+# Porte de la salle de classe (mur droit, y = 7.5) : percée dans le mur, battant séparé pour pouvoir l'ouvrir dans le jeu.
+PORTE_CLASSE_Y = 7.5
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, WORLD, W, Hh, SAMPLES = argv[0], argv[1], int(argv[2]), int(argv[3]), int(argv[4])
@@ -237,6 +242,69 @@ def ring(name, pts2d, plane, pos, depth, thick, m):
     return add(me, name, m)
 
 
+# ------------------------------------------------------------------ détails (tous tirés du moodboard)
+M_CUIR = [mat(f"cuir{i}", c, 0.55, bump=0.15, bump_scale=60, var=0.3)
+          for i, c in enumerate([(0.28, 0.05, 0.04), (0.05, 0.14, 0.09), (0.16, 0.09, 0.04), (0.05, 0.07, 0.16)])]
+M_PAGE = mat("page", (0.82, 0.76, 0.6), 0.8, var=0.12)
+M_SAC = [mat("sacVert", (0.05, 0.2, 0.13), 0.7, bump=0.2, bump_scale=200), mat("sacNoir", (0.02, 0.02, 0.025), 0.7, bump=0.2, bump_scale=200)]
+
+
+def sphere(name, c, r, m, scale=(1, 1, 1), seg=16):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = add(me, name, m, smooth=True)
+    ob.location = c
+    ob.scale = scale
+    return ob
+
+
+def bougie_allumee(x, y, z, energie, h=0.14):
+    cyl("bougie", (x, y, z + h / 2), 0.014, h, M_WAX)
+    sphere("flamme", (x, y, z + h + 0.03), 0.012, M_FLAME, (1, 1, 2.4))
+    if energie:
+        ld = bpy.data.lights.new("bougieL", "POINT")
+        ld.energy = energie
+        ld.color = (1.0, 0.45, 0.12)
+        ld.shadow_soft_size = 0.04
+        lo = bpy.data.objects.new("bougieL", ld)
+        col.objects.link(lo)
+        lo.location = (x + 0.06, y, z + h + 0.05)
+
+
+def chandelier(x, y, z):
+    cyl("candPied", (x, y, z + 0.008), 0.075, 0.016, M_BRASS)
+    cyl("candPied2", (x, y, z + 0.03), 0.04, 0.03, M_BRASS)
+    cyl("candTige", (x, y, z + 0.19), 0.011, 0.3, M_BRASS)
+    sphere("candNoeud", (x, y, z + 0.2), 0.024, M_BRASS)
+    box("candBras", (x, y, z + 0.3), (0.018, 0.3, 0.014), M_BRASS, 0.004)
+    for dy, dz, e in ((-0.14, 0.31, 0), (0.0, 0.35, 14), (0.14, 0.31, 0)):
+        cyl("candCoupe", (x, y + dy, z + dz), 0.03, 0.012, M_BRASS)
+        bougie_allumee(x, y + dy, z + dz + 0.006, e)
+
+
+def pile(x, y, z, n, mats, s=(0.2, 0.28, 0.045)):
+    for i in range(n):
+        k = random.uniform(0.85, 1.0)
+        h = s[2] * random.uniform(0.8, 1.3)
+        rz = random.uniform(-0.35, 0.35)
+        loc = (x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), z + h / 2)
+        b = box("livre", (0, 0, 0), (s[0] * k, s[1] * k, h), random.choice(mats), 0.004)
+        t = box("tranche", (0.012, 0, 0), (s[0] * k * 0.96, s[1] * k * 0.96, h * 0.7), M_PAGE, 0)
+        for o in (b, t):
+            o.location = loc
+            o.rotation_euler = (0, 0, rz)
+        z += h
+    return z
+
+def sac(x, y, z, m):
+    box("sacCorps", (x, y, z + 0.21), (0.17, 0.30, 0.42), m, 0.05)
+    box("sacPoche", (x - 0.1, y, z + 0.14), (0.06, 0.22, 0.2), m, 0.025)
+    box("sacPoignee", (x, y, z + 0.435), (0.03, 0.09, 0.03), M_DARK, 0.008)
+
+
 # dimensions
 CW, CH, L = 5.2, 4.7, 30.0          # largeur, hauteur, longueur
 XL, XR = -CW / 2, CW / 2
@@ -290,12 +358,29 @@ for y in WIN_Y:
     box("appui", (XL + 0.06, y, SILL - 0.04), (0.22, WIN_W + 0.3, 0.08), M_STONE, 0.015)
 
 # mur droit et mur du fond
-box("murD", (XR + WT / 2, L / 2, CH / 2), (WT, L + 4, CH), M_PLASTER, 0)
+murD = box("murD", (XR + WT / 2, L / 2, CH / 2), (WT, L + 4, CH), M_PLASTER, 0)
+# baie de la porte de classe, traversant tout le mur (même profil que le battant)
+baie = prism("baie", [(u + PORTE_CLASSE_Y, z) for u, z in arch_pts(1.25, -0.1, 2.05)], "YZ", XR - 0.3, WT + 0.6, None)
+bb = murD.modifiers.new("baie", "BOOLEAN")
+bb.object = baie
+bb.solver = "EXACT"
+with bpy.context.temp_override(object=murD, active_object=murD):
+    bpy.ops.object.modifier_apply(modifier="baie")
+bpy.data.objects.remove(baie, do_unlink=True)
 box("murFond", (0, L + WT / 2, CH / 2), (CW + 2 * WT, WT, CH), M_PLASTER, 0)
 box("murDos", (0, -2.2, CH / 2), (CW + 2 * WT, 0.4, CH), M_PLASTER, 0)
+
+
+def le_long(nom, x, z, ep, h, m, bev, marge=0.8):
+    """Élément courant le long du mur droit, interrompu devant la porte de classe."""
+    a, b = PORTE_CLASSE_Y - marge, PORTE_CLASSE_Y + marge
+    for y0, y1 in ((0.0, a), (b, L)):
+        box(nom, (x, (y0 + y1) / 2, z), (ep, y1 - y0, h), m, bev)
+
+
 # plinthes et cimaise
-for x in (XL + 0.03, XR - 0.03):
-    box("plinthe", (x, L / 2, 0.11), (0.06, L, 0.22), M_WOOD, 0.01)
+box("plinthe", (XL + 0.03, L / 2, 0.11), (0.06, L, 0.22), M_WOOD, 0.01)
+le_long("plinthe", XR - 0.03, 0.11, 0.06, 0.22, M_WOOD, 0.01)
 box("cimaise", (XR - 0.03, L / 2, 3.25), (0.06, L, 0.07), M_WOOD, 0.01)
 
 # porte du fond + horloge à 15 h 59
@@ -308,7 +393,7 @@ for x in (-0.12, 0.12):
 ckz = 4.0
 cyl("horlogeBord", (0, L - 0.08, ckz), 0.36, 0.12, M_BRASS, "Y", 48)
 cyl("horlogeCadran", (0, L - 0.145, ckz), 0.31, 0.01, M_FACE, "Y", 48)
-for ang, ln, wd in (((3 + 59 / 60) * 30, 0.17, 0.045), (59 * 6, 0.27, 0.028)):
+for ang, ln, wd in (((3 + 59 / 60) * 30, 0.17, 0.045), (59 * 6, 0.27, 0.028)) if AIGUILLES else ():
     h = box("aiguille", (0, 0, ln / 2), (wd, 0.008, ln), M_DARK, 0)
     e = bpy.data.objects.new("pivot", None)
     col.objects.link(e)
@@ -320,9 +405,11 @@ for ang, ln, wd in (((3 + 59 / 60) * 30, 0.17, 0.045), (59 * 6, 0.27, 0.028)):
 DOOR_Y = [7.5, 18.2]
 for y in DOOR_Y:
     p = [(u + y, z) for u, z in arch_pts(1.25, 0.0, 2.05)]
-    prism("porteClasse", p, "YZ", XR - 0.07, 0.07, M_DOOR, 0.008)
+    # le battant de la salle de classe porte le préfixe « battant » : l'export le garde à part, le jeu l'ouvre
+    nom = "battantClasse" if y == PORTE_CLASSE_Y else "porteClasse"
+    prism(nom, p, "YZ", XR - 0.07, 0.07, M_DOOR, 0.008)
     ring("cadreClasse", [(u + y, z) for u, z in arch_pts(1.5, -0.05, 2.05)], "YZ", XR - 0.13, 0.13, 0.14, M_WOOD)
-    cyl("poigneeC", (XR - 0.1, y - 0.45, 1.05), 0.028, 0.06, M_BRASS, "X")
+    cyl("battantPoignee" if y == PORTE_CLASSE_Y else "poigneeC", (XR - 0.1, y - 0.45, 1.05), 0.028, 0.06, M_BRASS, "X")
 
 if HUM:
     # casiers
@@ -367,8 +454,8 @@ if HUM:
         box("bancPied", (XL + 0.42, y, 0.21), (0.36, 0.06, 0.42), M_IRON, 0.006)
 else:
     # lambris
-    box("lambris", (XR - 0.03, L / 2, 0.85), (0.06, L, 1.5), M_WOOD, 0.01)
-    box("lambrisCouv", (XR - 0.05, L / 2, 1.62), (0.1, L, 0.06), M_WOOD, 0.01)
+    le_long("lambris", XR - 0.03, 0.85, 0.06, 1.5, M_WOOD, 0.01)
+    le_long("lambrisCouv", XR - 0.05, 1.62, 0.1, 0.06, M_WOOD, 0.01)
     y = 0.6
     while y < L - 1:
         if all(abs(y + 0.45 - d) > 1.3 for d in DOOR_Y):
@@ -413,70 +500,10 @@ else:
 
 
 # ------------------------------------------------------------------ détails (tous tirés du moodboard)
-M_CUIR = [mat(f"cuir{i}", c, 0.55, bump=0.15, bump_scale=60, var=0.3)
-          for i, c in enumerate([(0.28, 0.05, 0.04), (0.05, 0.14, 0.09), (0.16, 0.09, 0.04), (0.05, 0.07, 0.16)])]
-M_PAGE = mat("page", (0.82, 0.76, 0.6), 0.8, var=0.12)
-M_SAC = [mat("sacVert", (0.05, 0.2, 0.13), 0.7, bump=0.2, bump_scale=200), mat("sacNoir", (0.02, 0.02, 0.025), 0.7, bump=0.2, bump_scale=200)]
 SX = XL - 0.03                      # milieu de l'appui de fenêtre
-
-
-def sphere(name, c, r, m, scale=(1, 1, 1), seg=16):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r)
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    ob = add(me, name, m, smooth=True)
-    ob.location = c
-    ob.scale = scale
-    return ob
-
-
-def bougie_allumee(x, y, z, energie, h=0.14):
-    cyl("bougie", (x, y, z + h / 2), 0.014, h, M_WAX)
-    sphere("flamme", (x, y, z + h + 0.03), 0.012, M_FLAME, (1, 1, 2.4))
-    if energie:
-        ld = bpy.data.lights.new("bougieL", "POINT")
-        ld.energy = energie
-        ld.color = (1.0, 0.45, 0.12)
-        ld.shadow_soft_size = 0.04
-        lo = bpy.data.objects.new("bougieL", ld)
-        col.objects.link(lo)
-        lo.location = (x + 0.06, y, z + h + 0.05)
-
-
-def chandelier(x, y, z):
-    cyl("candPied", (x, y, z + 0.008), 0.075, 0.016, M_BRASS)
-    cyl("candPied2", (x, y, z + 0.03), 0.04, 0.03, M_BRASS)
-    cyl("candTige", (x, y, z + 0.19), 0.011, 0.3, M_BRASS)
-    sphere("candNoeud", (x, y, z + 0.2), 0.024, M_BRASS)
-    box("candBras", (x, y, z + 0.3), (0.018, 0.3, 0.014), M_BRASS, 0.004)
-    for dy, dz, e in ((-0.14, 0.31, 0), (0.0, 0.35, 14), (0.14, 0.31, 0)):
-        cyl("candCoupe", (x, y + dy, z + dz), 0.03, 0.012, M_BRASS)
-        bougie_allumee(x, y + dy, z + dz + 0.006, e)
-
-
-def pile(x, y, z, n, mats, s=(0.2, 0.28, 0.045)):
-    for i in range(n):
-        k = random.uniform(0.85, 1.0)
-        h = s[2] * random.uniform(0.8, 1.3)
-        rz = random.uniform(-0.35, 0.35)
-        loc = (x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), z + h / 2)
-        b = box("livre", (0, 0, 0), (s[0] * k, s[1] * k, h), random.choice(mats), 0.004)
-        t = box("tranche", (0.012, 0, 0), (s[0] * k * 0.96, s[1] * k * 0.96, h * 0.7), M_PAGE, 0)
-        for o in (b, t):
-            o.location = loc
-            o.rotation_euler = (0, 0, rz)
-        z += h
-    return z
-
 
 if HUM:
     # sacs à dos au pied des casiers et sur le banc
-    def sac(x, y, z, m):
-        box("sacCorps", (x, y, z + 0.21), (0.17, 0.30, 0.42), m, 0.05)
-        box("sacPoche", (x - 0.1, y, z + 0.14), (0.06, 0.22, 0.2), m, 0.025)
-        box("sacPoignee", (x, y, z + 0.435), (0.03, 0.09, 0.03), M_DARK, 0.008)
     sac(XR - 0.66, 4.1, 0, M_SAC[0])
     sac(XR - 0.66, 14.3, 0, M_SAC[1])
     sac(XL + 0.42, 10.2, 0.48, M_SAC[0])

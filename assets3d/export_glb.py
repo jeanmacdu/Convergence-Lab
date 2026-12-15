@@ -6,7 +6,7 @@ import bpy, sys, os, math
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCENE = os.environ.get("SCENE", "couloir.py")        # couloir.py (ancienne direction) ou lycee.py (illustration peinte)
+SCENE = os.environ.get("SCENE", "couloir.py")        # couloir.py, salle_classe.py, ou lycee.py (illustration peinte)
 PEINT = SCENE == "lycee.py"
 PREFIXE = SCENE[:-3]
 src = open(os.path.join(HERE, SCENE)).read().split("bpy.ops.render.render")[0]
@@ -37,9 +37,13 @@ with bpy.context.temp_override(active_object=meshes[0], selected_objects=meshes,
     bpy.ops.object.convert(target="MESH")
 if cutter: bpy.data.objects.remove(cutter, do_unlink=True)
 
-groups = {"structure": [], "mobilier": []}
+groups = {"structure": [], "mobilier": [], "porte": []}
 for o in meshes:
-    groups["structure" if o.name.startswith(STRUCT) else "mobilier"].append(o)
+    if o.name.startswith("battant"):          # battant de porte que le jeu ouvre : maillage et texture à part
+        groups["porte"].append(o)
+    else:
+        groups["structure" if o.name.startswith(STRUCT) else "mobilier"].append(o)
+groups = {k: v for k, v in groups.items() if v}
 
 joined = {}
 for gname, obs in groups.items():
@@ -58,7 +62,7 @@ def linear_to_srgb(x):
 
 final = {}
 for gname, ob in joined.items():
-    size = TEX
+    size = TEX if gname != "porte" else max(256, TEX // 8)
     for o in sc.objects:
         o.select_set(False)
     ob.select_set(True)
