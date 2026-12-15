@@ -1,0 +1,5 @@
+services:
+  front:
+    image: ghcr.io/jeanmacdu/convergence-lab/frontend-convergence-lab:latest
+    ports:
+      - "3000:3000"
