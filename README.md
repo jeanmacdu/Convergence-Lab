@@ -1,18 +1,17 @@
-# Sam & Inès et la Boucle Temporelle — v1 « Poudlard »
+# Sam & Inès et la Boucle Temporelle — v2 3D
 
 Travail de la semaine Convergence Lab (14–18 décembre 2026) : une même IP déclinée en webtoon, film d'animation et jeu vidéo.
 
-Cette branche garde la **première direction** : un couloir d'école gothique, en 3D temps réel (Babylon.js). Elle a été abandonnée ensuite pour un lycée d'aujourd'hui en illustration peinte (branches `v2-3d` et `phaser-4`).
+Cette branche abandonne le couloir gothique de la v1 pour un **lycée d'aujourd'hui en illustration peinte**, toujours en 3D temps réel (Babylon.js). La branche `phaser-4` reprend ensuite ces décors en 2D.
 
 ## Ce que contient la branche
 
 | Dossier | Contenu |
 |---|---|
-| `assets3d/web/` | La version jouable en 3D (Babylon.js) : couloir gothique, deux mondes, deux élèves jouables, forme fantôme. |
-| `assets3d/` | Les scripts Blender : `couloir.py` (le couloir, deux mondes), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web). Rendus 4K, plan de film et bande webtoon. |
-| `assets/` | Premières planches 2D (DA, assets). |
+| `assets3d/web/` | La version jouable en 3D : `index.html` (le lycée peint), `index_couloir_v1.html` (l'ancien couloir, pour comparer). |
+| `assets3d/` | Les scripts Blender : `lycee.py` (le couloir du lycée, deux mondes), `peint.py` (rendu en illustration peinte), `couloir.py` (v1), `gen_personnages.py`, `export_glb.py`. |
 | `one-pager-sam-ines.md` | Ce qui est établi pour l'IP, avec la source de chaque élément. |
-| `dossier-assets-sam-ines.pdf` | Dossier des assets de cette direction. |
+| `dossier-assets-sam-ines.pdf` | Dossier de la v1 (couloir gothique). |
 
 ## Lancer la version 3D
 
@@ -20,7 +19,21 @@ Cette branche garde la **première direction** : un couloir d'école gothique, e
 python3 -m http.server 8765 --directory assets3d/web
 ```
 
-Puis ouvrir http://localhost:8765. Touches : ZQSD ou flèches, Maj pour courir, E ou Tab pour changer de monde, C pour changer de personnage, F pour la forme fantôme.
+Puis ouvrir http://localhost:8765. Touches : ZQSD ou flèches, Maj pour courir, E ou Tab pour changer de monde, C pour changer de personnage, F pour la forme fantôme, T pour laisser une marque.
+
+## Direction
+
+- Un lycée d'aujourd'hui, rendu en aplats peints, dans la palette de la planche « Personnages » de l'équipe DA.
+- Le monde fantôme est le même lieu vidé de sa couleur ; les seules couleurs qui y restent sont les traces de pas des deux héros.
+- La boucle va de 9 h à 16 h. À 16 h tout recommence, sauf les traces.
+
+## Refabriquer le décor
+
+```bash
+SCENE=lycee.py /Applications/Blender.app/Contents/MacOS/Blender -b -P assets3d/export_glb.py -- assets3d/web/lycee_humain.glb humain TAILLE_TEX 0 SAMPLES
+```
+
+Remplacer `humain` par `fantome` pour l'autre monde.
 
 ## Outils et droits
 

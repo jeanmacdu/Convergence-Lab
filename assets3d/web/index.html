@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le couloir — scène jouable (Babylon.js)</title>
+<title>Le lycée — scène jouable (Babylon.js)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; font-family: Futura, "Avenir Next", system-ui, sans-serif; }
   canvas { width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
   #hud { position: fixed; left: 16px; bottom: 16px; color: #f3e7cf; font-size: 13px; background: rgba(10, 12, 18, .62); padding: 10px 14px; border-radius: 6px; line-height: 1.55; max-width: 330px; }
   #hud b { letter-spacing: .1em; font-size: 15px; }
   button { font: inherit; margin-top: 6px; padding: 6px 12px; border: 1px solid #f3e7cf; background: transparent; color: #f3e7cf; border-radius: 4px; cursor: pointer; }
-  #voile { position: fixed; inset: 0; background: #c9b3ff; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #heure { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); color: #f3efe6; background: rgba(20, 23, 28, .7); padding: 6px 16px; border-radius: 4px; font-size: 15px; letter-spacing: .08em; }
+  #voile { position: fixed; inset: 0; background: #f1efe8; opacity: 0; pointer-events: none; transition: opacity .25s; }
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="voile"></div>
+<div id="heure">9 h 00 · boucle 1</div>
 <div id="hud">
   <b id="monde">CHARGEMENT…</b><br>
   ZQSD ou flèches : marcher · Maj : courir · Espace : sauter<br>
   Glisser la souris : tourner la caméra · molette : zoom<br>
-  C : changer de personnage · F : forme fantôme<br>
+  C : changer de personnage · F : forme fantôme · T : laisser une marque<br>
   <span id="perso"></span><br>
   <button id="bascule">Changer de monde (E)</button>
 </div>
@@ -49,13 +51,13 @@ canvas.addEventListener("wheel", (e) => { e.preventDefault(); rayonVoulu = Math.
 
 // ---------------------------------------------------------------- lumière des personnages (le décor, lui, a sa lumière cuite)
 const ciel = new BABYLON.HemisphericLight("ciel", new V3(0, 1, 0), scene);
-const soleil = new BABYLON.DirectionalLight("soleil", new V3(-1, -0.66, -0.42).normalize(), scene);
+const soleil = new BABYLON.DirectionalLight("soleil", new V3(-1, -0.55, -0.5).normalize(), scene);
 soleil.position = new V3(6, 6, 0);
 const ombres = new BABYLON.ShadowGenerator(1024, soleil);
 ombres.useBlurExponentialShadowMap = true; ombres.blurKernel = 24;
 soleil.shadowMinZ = 1; soleil.shadowMaxZ = 30;
-const sol = BABYLON.MeshBuilder.CreateGround("solOmbre", { width: 5.2, height: 30 }, scene);
-sol.position.set(0, 0.012, -15); sol.receiveShadows = true; sol.isPickable = false;
+const sol = BABYLON.MeshBuilder.CreateGround("solOmbre", { width: 5.2, height: 33 }, scene);
+sol.position.set(0, 0.012, -13.5); sol.receiveShadows = true; sol.isPickable = false;
 const matOmbre = new BABYLON.ShadowOnlyMaterial("ombre", scene);
 matOmbre.activeLight = soleil; sol.material = matOmbre;
 const bougies = [3.6, 10.8, 14.6, 21.6, 26.0].map((y, i) => {
@@ -68,14 +70,14 @@ const bougies = [3.6, 10.8, 14.6, 21.6, 26.0].map((y, i) => {
 const pipe = new BABYLON.DefaultRenderingPipeline("rendu", true, scene, [cam]);
 pipe.fxaaEnabled = true;
 pipe.bloomEnabled = true; pipe.bloomThreshold = 0.72; pipe.bloomWeight = 0.35; pipe.bloomKernel = 48; pipe.bloomScale = 0.5;
-pipe.grainEnabled = true; pipe.grain.intensity = 7; pipe.grain.animated = true;
+pipe.grainEnabled = false;
 pipe.imageProcessing.vignetteEnabled = true; pipe.imageProcessing.vignetteWeight = 1.6;
 pipe.imageProcessing.toneMappingEnabled = false;
 
 // ---------------------------------------------------------------- les deux mondes
 const MONDES = {
-  fantome: { nom: "MONDE FANTÔME", fond: [0.045, 0.06, 0.09], brume: 0.05, ciel: [0.42, 0.52, 0.8], cielI: 0.55, sol: [0.2, 0.12, 0.06], soleil: [0.5, 0.65, 1.0], soleilI: 0.7, ombre: 0.35, bougies: true },
-  humain:  { nom: "MONDE HUMAIN",  fond: [0.80, 0.70, 0.52], brume: 0.012, ciel: [1.0, 0.93, 0.8], cielI: 1.1, sol: [0.55, 0.4, 0.25], soleil: [1.0, 0.85, 0.62], soleilI: 2.2, ombre: 0.45, bougies: false },
+  fantome: { nom: "MONDE FANTÔME", fond: [0.17, 0.21, 0.29], brume: 0.022, ciel: [0.5, 0.6, 0.82], cielI: 0.75, sol: [0.2, 0.24, 0.32], soleil: [0.62, 0.74, 1.0], soleilI: 0.8, ombre: 0.3, bougies: false, trace: 0.95 },
+  humain:  { nom: "MONDE HUMAIN",  fond: [0.74, 0.73, 0.68], brume: 0.005, ciel: [1.0, 0.98, 0.93], cielI: 1.0, sol: [0.5, 0.49, 0.46], soleil: [1.0, 0.9, 0.74], soleilI: 1.7, ombre: 0.4, bougies: false, trace: 0.3 },
 };
 const racines = {};
 const seulement = { fantome: [], humain: [] };       // nœuds visibles dans un seul monde
@@ -92,6 +94,7 @@ function montrer(nom) {
   soleil.diffuse = new BABYLON.Color3(...m.soleil); soleil.intensity = m.soleilI;
   matOmbre.alpha = m.ombre;
   bougies.forEach((l) => l.setEnabled(m.bougies));
+  matsTrace.forEach((t) => { t.alpha = m.trace; });
   document.getElementById("monde").textContent = m.nom;
 }
 function basculer() {
@@ -101,7 +104,7 @@ function basculer() {
 }
 
 // ---------------------------------------------------------------- personnages
-async function charger(fichier) {
+async function charger(fichier, contour = true) {
   const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", fichier, scene);
   const pivot = new BABYLON.TransformNode("pivot_" + fichier, scene);
   r.meshes[0].parent = pivot;
@@ -112,7 +115,12 @@ async function charger(fichier) {
   });
   r.meshes.forEach((m) => {
     m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
-    if (m.material) m.material.maxSimultaneousLights = 8;
+    if (m.material) {
+      const mat = m.material; mat.maxSimultaneousLights = 8;
+      // rendu d'illustration : pas de relief ni de reflets, des aplats et un trait de contour
+      if (mat.getClassName() === "PBRMaterial") { mat.bumpTexture = null; mat.metallic = 0; mat.roughness = 1; mat.environmentIntensity = 0; mat.specularIntensity = 0; }
+      // pas de trait de contour : il mordait sur les cheveux
+    }
     if (m.getTotalVertices() > 0) ombres.addShadowCaster(m);
   });
   return { pivot, anims, meshes: r.meshes, anim: null };
@@ -131,7 +139,7 @@ function formeFantome(p, oui) {
     if (oui) {
       if (o.mode !== 1) { mat.alpha = 0.55; mat.transparencyMode = 2; mat.needDepthPrePass = true; }   // cheveux, cils : découpe conservée
       mat.emissiveColor = new BABYLON.Color3(0.16, 0.26, 0.48); mat.albedoColor = new BABYLON.Color3(0.6, 0.76, 1.0);
-      ombres.removeShadowCaster(m, false);
+      ombres.removeShadowCaster(m, false); m.renderOutline = false;
     } else {
       mat.alpha = o.alpha; mat.transparencyMode = o.mode; mat.needDepthPrePass = o.pre;
       mat.emissiveColor = o.emissif.clone(); mat.albedoColor = o.albedo.clone();
@@ -148,6 +156,51 @@ function changerPerso() {
   cap = joueur.pivot.rotation.y; vit.set(0, 0, 0); vy = 0; penche = 0;
   legende();
 }
+// ---------------------------------------------------------------- la patte des héros : chacun peint son passage
+// Chaque pas laisse une touche de couleur au sol ; T pose une grande marque. Les traces restent d'une boucle à l'autre,
+// discrètes dans le monde humain, seules couleurs du monde fantôme.
+const matsTrace = [];
+const MAX_TRACES = 1400;
+function creerTrace(nom, rgb) {
+  const tex = new BABYLON.DynamicTexture("touche_" + nom, 128, scene, true);
+  const c = tex.getContext(); c.clearRect(0, 0, 128, 128); c.fillStyle = "#fff";
+  let g = nom.length * 7.3;
+  const alea = () => { g = (g * 16807 + 11) % 2147483647; return (g % 1000) / 1000; };
+  for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(64 + (alea() - 0.5) * 34, 64 + (alea() - 0.5) * 60, 16 + alea() * 14, 24 + alea() * 22, alea() * 0.6 - 0.3, 0, 6.3); c.fill(); }
+  tex.update(); tex.hasAlpha = true;
+  const mat = new BABYLON.StandardMaterial("trace_" + nom, scene);
+  mat.disableLighting = true; mat.emissiveColor = new BABYLON.Color3(...rgb); mat.opacityTexture = tex; mat.fogEnabled = false; mat.zOffset = -3; mat.backFaceCulling = false;
+  matsTrace.push(mat);
+  const mesh = BABYLON.MeshBuilder.CreateGround("traces_" + nom, { width: 1, height: 1 }, scene);
+  mesh.material = mat; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true; mesh.isVisible = true;
+  mesh.thinInstanceAdd(BABYLON.Matrix.Scaling(0, 0, 0));
+  return { mesh, n: 0, dernier: null, pied: 1 };
+}
+function poser(tr, x, z, angle, sx, sz) {
+  const m = BABYLON.Matrix.Compose(new V3(sx, 1, sz), BABYLON.Quaternion.RotationYawPitchRoll(angle, 0, 0), new V3(x, 0.02 + (tr.n % 7) * 0.0004, z));
+  if (tr.n < MAX_TRACES) tr.mesh.thinInstanceAdd(m); else tr.mesh.thinInstanceSetMatrixAt(1 + (tr.n % MAX_TRACES), m);
+  tr.n++;
+}
+function marquer() {
+  if (!joueur || joueur.fantome || !auSol) return;
+  poser(joueur.trace, corps.position.x, corps.position.z, Math.random() * 6.3, 0.75, 0.75);
+}
+// ---------------------------------------------------------------- la boucle : de 9 h à 16 h, puis tout recommence, sauf les traces
+const BOUCLE = { debut: 9 * 60, fin: 16 * 60, duree: 210 };          // 7 heures de jeu en 3 min 30 réelles
+let heure = BOUCLE.debut, boucle = 1;
+function afficherHeure() {
+  const h = Math.floor(heure / 60), m = Math.floor(heure % 60);
+  document.getElementById("heure").textContent = h + " h " + String(m).padStart(2, "0") + " · boucle " + boucle;
+}
+function reboucler() {
+  heure = BOUCLE.debut; boucle++;
+  const v = document.getElementById("voile"); v.style.opacity = 1;
+  setTimeout(() => {
+    [joueur, ami].forEach((p) => { p.pivot.position.set(p.depart.x, 0, p.depart.z); p.pivot.rotation.set(0, p.depart.cap, 0); jouer(p, "Repos"); p.trace.dernier = null; });
+    corps.position.set(joueur.depart.x, 0.83, joueur.depart.z); cap = joueur.depart.cap; vit.set(0, 0, 0); vy = 0;
+    v.style.opacity = 0; afficherHeure();
+  }, 300);
+}
 function legende() {
   const e = document.getElementById("perso");
   if (e && joueur) e.textContent = joueur.nom + (joueur.fantome ? " · forme fantôme" : "");
@@ -158,6 +211,7 @@ window.addEventListener("keydown", (e) => {
   if (!touches[e.code] && e.code === "Space") sautDemande = 0.15;          // petite mémoire de la touche
   if (!touches[e.code] && (e.code === "KeyE" || e.code === "Tab")) basculer();
   if (!touches[e.code] && e.code === "KeyC") changerPerso();
+  if (!touches[e.code] && e.code === "KeyT") marquer();
   if (!touches[e.code] && e.code === "KeyF" && joueur) { formeFantome(joueur, !joueur.fantome); legende(); }
   touches[e.code] = true;
 });
@@ -224,6 +278,20 @@ scene.onBeforeRenderObservable.add(() => {
   joueur.pivot.position.set(corps.position.x, corps.position.y - 0.8 + (joueur.fantome ? 0.04 + 0.03 * Math.sin(t * 1.6) : 0), corps.position.z);
   joueur.pivot.rotation.set(0, cap, Math.max(-0.2, Math.min(0.2, penche)));
 
+  // 4 bis. le temps de la boucle avance ; à 16 h tout recommence
+  const avant = Math.floor(heure);
+  heure += dt * (BOUCLE.fin - BOUCLE.debut) / BOUCLE.duree;
+  if (heure >= BOUCLE.fin) reboucler(); else if (Math.floor(heure) !== avant) afficherHeure();
+  // 4 ter. chaque pas au sol laisse une touche de peinture (pas en forme fantôme)
+  const tr = joueur.trace;
+  if (auSol && !joueur.fantome && allure > 0.3) {
+    const d = tr.dernier ? Math.hypot(corps.position.x - tr.dernier.x, corps.position.z - tr.dernier.z) : 9;
+    if (d > (allure > 2.6 ? 0.75 : 0.42)) {
+      tr.pied = -tr.pied; tr.dernier = { x: corps.position.x, z: corps.position.z };
+      poser(tr, corps.position.x + Math.cos(cap) * 0.09 * tr.pied, corps.position.z - Math.sin(cap) * 0.09 * tr.pied, cap, 0.15, 0.32);
+    }
+  }
+
   // 5. animation choisie d'après la vitesse réelle, pas d'après les touches
   if (!auSol) jouer(joueur, "Course", 0.35);
   else if (allure < 0.15) jouer(joueur, "Repos");
@@ -254,14 +322,16 @@ scene.onBeforeRenderObservable.add(() => {
 // ---------------------------------------------------------------- chargement
 (async () => {
   await Promise.all(Object.keys(MONDES).map(async (k) => {
-    const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", "couloir_" + k + ".glb", scene);
+    const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", "lycee_" + k + ".glb", scene);
     racines[k] = r.meshes[0];
     r.meshes.forEach((m) => { m.checkCollisions = true; m.freezeWorldMatrix(); });
   }));
   joueur = await charger("eleve_garcon.glb"); joueur.nom = "Le garçon";
   ami = await charger("eleve_fille.glb"); ami.nom = "La fille";
+  joueur.depart = { x: -0.3, z: -2.5, cap: Math.PI }; ami.depart = { x: 1.55, z: -8.6, cap: -1.9 };
+  joueur.trace = creerTrace("garcon", [0.88, 0.58, 0.18]); ami.trace = creerTrace("fille", [0.86, 0.36, 0.32]);
   ami.pivot.position.set(1.55, 0, -8.6); ami.pivot.rotation.y = -1.9; jouer(ami, "Repos");
-  spectre = await charger("jeune_fille_fantome.glb");
+  spectre = await charger("jeune_fille_fantome.glb", false);
   spectre.pivot.position.set(0.5, 0.05, -20); jouer(spectre, "Repos", 0.6);
   spectre.meshes.forEach((m) => {
     ombres.removeShadowCaster(m);
@@ -269,7 +339,7 @@ scene.onBeforeRenderObservable.add(() => {
   });
   seulement.fantome.push(spectre.pivot);
   montrer(courant); legende();
-  window.ETAT = () => ({ perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+  window.ETAT = () => ({ heure: +(heure / 60).toFixed(2), boucle, traces: joueur.trace.n + ami.trace.n, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
   window.PRET = true;
 })();
 
