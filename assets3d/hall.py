@@ -240,6 +240,9 @@ else:
     bougie_allumee(X1 - 0.55, BY - 0.9, 0.5, 18, 0.18)
     bougie_allumee(VX + 0.35, VY + 0.2, 0.0, 14, 0.22)
 
+# ------------------------------------------------------------------ cendres (monde fantôme) : au sol et sur le banc
+cendres_piece(X0, X1, Y0, Y1, 7, dessus=[(X1 - 0.55, BY + 0.75, 0.495)])
+
 # ------------------------------------------------------------------ lumière
 world = bpy.data.worlds.new("monde")
 world.use_nodes = True

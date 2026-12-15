@@ -23,7 +23,9 @@ STRUCT = ("sol", "plafond", "mur", "plinthe", "ligneSol") if PEINT else ("sol", 
 bpy.data.objects.remove(vol, do_unlink=True)
 bpy.context.view_layer.update()
 
-meshes = [o for o in sc.objects if o.type == "MESH" and o not in (sky, cutter)]
+# « ombreSeule… » : volumes qui ne servent qu'à projeter leur ombre pendant la cuisson (arbres de la cour, remplacés
+# dans le jeu par les végétaux peints du pack) ; ils restent dans la scène mais ne sont ni cuits ni exportés.
+meshes = [o for o in sc.objects if o.type == "MESH" and o not in (sky, cutter) and not o.name.startswith("ombreSeule")]
 for o in meshes:                                   # biseaux plus légers pour le temps réel
     for md in o.modifiers:
         if md.type == "BEVEL":

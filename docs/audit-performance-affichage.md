@@ -181,3 +181,51 @@ Total : 8 squelettes, 380 000 triangles chargés, 72 Mo de fichiers (25), 211 Mo
 
 Parcours revérifié avec les PNJ : les cinq répliques du matin, les déplacements de midi (ils marchent vers leur nouveau poste), la priorité des indices sur les PNJ, toute la chaîne de quêtes jusqu'à la fin, puis les cinq répliques du monde humain dans le hall et la cour.
 
+
+## Décor fantôme, halos, végétation (15/12, fin d'après-midi)
+
+Ce qui a changé : le monde fantôme des quatre pièces a été recuit en 4K avec la palette désaturée, la suie et les cendres ; la cour a été recuite avec les sols du pack « Végétation + sols » ; le jeu affiche des halos sur la cible de l'étape en cours et 46 végétaux peints dans la cour.
+
+### Cuisson
+
+| Pièce | Durée | Triangles | Résultat |
+|---|---|---|---|
+| Salle de classe, fantôme | 256 s | 40 620 | code 0 |
+| Couloir, fantôme | 207 s | 24 012 | code 0 |
+| Hall, fantôme | 277 s | 39 464 | code 0 |
+| Bibliothèque, fantôme | 230 s | 52 514 | code 0 |
+| Cour, humain | 208 s | 27 736 | code 0 |
+
+Une cuisson à la fois ; aucune ligne « Insufficient Memory » dans les cinq journaux. Les textures de structure et de mobilier restent en 4096 px.
+
+Saturation moyenne des textures du monde fantôme, mesurée sur les pixels utiles : 0,31 à 0,35. Elle n'est pas nulle parce que la lumière chaude des bougies et des lanternes est cuite dans la texture ; les matières elles-mêmes sont ramenées à un tiers de leur saturation.
+
+### Coût dans le jeu
+
+Mesure dans le navigateur intégré, images lancées à la main (le volet est masqué, donc pas de mesure d'images par seconde) : temps de processeur par image, moyenne sur 300 images.
+
+| Situation | Processeur par image | Appels de dessin |
+|---|---|---|
+| Cour, sans les végétaux peints | 1,50 ms | 75 |
+| Cour, avec les 46 végétaux | 1,73 ms | 95 |
+| Hall fantôme, halos visibles | 2,9 à 3,3 ms selon la passe | 96 |
+
+- Végétation : +20 appels de dessin et +0,2 ms. Les 14 images pèsent 3,3 Mo.
+- Halos : l'écart avec et sans est inférieur à la dispersion entre deux passes (0,2 à 0,4 ms). Un halo, ce sont trois plans transparents ; six halos au plus.
+- Ces chiffres ne se comparent pas au tableau « Coût des PNJ » : autre navigateur, autre fenêtre, pas de synchronisation à l'écran.
+
+### Vérifié
+
+- Quête principale rejouée jusqu'à la boucle brisée, halos actifs à chaque étape (porte, journal, livre, tableau, horloge).
+- Les trois quêtes facultatives, étape par étape : casier fermé sans la clé, clé en poche, casier ouvert ; photo ramassée, montrée aux cinq PNJ ; mot de Mme Aubert, mur noirci, boîtier de l'horloge.
+- À 16 h, la clé retourne sur le banc et l'étape « clé » se décoche.
+- Deux défauts trouvés et corrigés pendant le test : l'enquête se cochait avant d'avoir été ouverte par son indice ; à portée de deux indices, le jeu prenait le premier de la liste et non le plus proche.
+- Un défaut d'affichage trouvé et corrigé : les végétaux apparaissaient dans un rectangle opaque (la découpe par transparence ne s'appliquait pas).
+
+### Non vérifié, limites
+
+- Pas de mesure d'images par seconde dans Chrome pour cette passe.
+- Parcours joué par script (positions et actions), pas à la main sur dix minutes.
+- Les végétaux sont des images 2D d'environ 450 px de haut : nettement moins définis que le décor 4K quand on s'en approche, et plats vus de près.
+- Le hall fantôme reste chaud à l'œil : ses lanternes éclairent en orangé un décor pourtant désaturé.
+- Les PNJ n'évitent pas les nouveaux casiers du couloir (ils traversent le mobilier, comme avant).

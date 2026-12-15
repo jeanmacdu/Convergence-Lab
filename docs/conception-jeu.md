@@ -90,6 +90,26 @@ PROPOSITION. Le brief dit que le lycée est « rempli de fantômes » et qu'à l
 
 Dans le monde humain, on les retrouve dans le hall et la cour, avec une réplique d'épilogue chacun. L'élève fantôme du couloir (l'indice de l'horloge) reste telle qu'elle était.
 
+### Souvenirs et enquête : trois quêtes facultatives (idées de l'équipe, 15/12)
+
+Les trois idées notées par l'équipe sont en jeu. Elles ne conditionnent pas la fin (le brief ne demande que les défis et le couple) : elles donnent un rôle aux PNJ et une cause à l'incendie. Leur mise en forme est une **PROPOSITION**.
+
+| Quête | Indice qui l'ouvre | Étapes | Ce qu'elle apporte |
+|---|---|---|---|
+| La photo de classe | Le cadre vide, salle de classe | Ramasser la photo près de l'estrade, puis la montrer aux cinq PNJ, dans l'ordre qu'on veut | Chacun raconte son dernier jour ; piste « la fumée venait du fond du couloir » |
+| Le casier d'Inès | Le casier resté vert, couloir | Prendre la clé sur le banc du hall, ouvrir le casier **dans la même boucle** (à 16 h la clé retourne à sa place) | Les lettres jamais données et un second dessin de Sam |
+| D'où est parti le feu | Le mur noirci sous l'horloge | Le mot de Mme Aubert (console du hall), les témoignages de la photo, puis le boîtier de l'horloge | Court-circuit de l'horloge à 16 h ; donne aussi la piste « sous l'horloge, avant 16 h » |
+
+Justification : l'horloge arrêtée à 16 h et la boucle qui recommence à 16 h étaient déjà dans le jeu ; faire partir le feu de cette horloge relie les deux sans rien ajouter au lore. L'origine de l'incendie n'est pas dans le brief : c'est à valider avec l'équipe.
+
+### Aides lumineuses (demande du 15/12)
+
+Tant qu'aucun indice n'a ouvert un défi, rien ne brille en dehors des indices eux-mêmes. Une fois le défi ouvert, la cible de son étape en cours s'entoure d'un halo : un anneau au sol, une colonne de lumière et une lueur à hauteur de l'objet (porte, livre, tableau, clé, casier, PNJ à qui montrer la photo, point de rendez-vous sous l'horloge). Le halo suit l'étape : il passe de la clé au casier dès que la clé est en poche. Six halos au plus en même temps.
+
+### Décor du monde fantôme (demande du 15/12)
+
+Tous les matériaux du monde fantôme passent par un même traitement dans Blender (`fantomiser`, `couloir.py`) : saturation ramenée à un tiers, teinte refroidie vers le bleu, voile de suie large et léger, plaques carbonisées nettes et locales. Le papier et le bois brûlent plus que la pierre et le fer. La suie se densifie vers l'horloge du fond du couloir, où le feu a pris. Des dépôts de cendre sont posés au sol le long des murs et sur quelques meubles (bureau, tables, comptoir, banc). Des casiers noircis, portes faussées, restent debout dans le couloir. Trois éléments gardent volontairement un reste de couleur pour rester repérables : le casier d'Inès, le registre des prêts et les objets de quête.
+
 ## 5. Ce qui rend le jeu ludique
 
 - **La progression par la connaissance.** Indice (R) → piste → défi révélé. Un défi pas encore découvert apparaît en « ? ? ? » dans le carnet.
@@ -130,3 +150,16 @@ Le pack fourni par l'équipe compte 24 modèles en GLB : mètres, axe Y vertical
 | Corbeille, cartable | Hall, classe, bibliothèque | Traces du quotidien des élèves |
 
 Écartés : le mur, le dallage, la porte, la fenêtre, la grille, le pilier, la colonne, l'escalier et le garde-corps. Ils sont trop modernes pour le lycée gothique, qui a déjà les siens, modélisés d'après les images de Sarah-Marie. Pupitre, chaise, banc, tableau, casiers et bibliothèque doublent ceux déjà en place. On pourra les échanger si l'équipe préfère ce style.
+
+## 9. Intégration du pack « Végétation + sols » (15/12)
+
+Le pack contient quatre matières de sol (pavés humides, gravier, pelouse, sous-bois : textures répétables et plans GLB de 2 × 2 m), des dalles isométriques 2D et des végétaux peints en PNG (arbres, massifs, version de nuit).
+
+| Élément du pack | Usage dans le jeu |
+|---|---|
+| Textures de sol | Matières de la cour dans Blender : allée et parvis en pavés, bandes de gravier sous les bancs, pelouse, sous-bois au pied des arbres. Cuites avec la lumière. |
+| Arbres et massifs (PNG) | Images dressées dans la cour : six arbres (érable, chêne, bouleau, sorbier), haies le long des murets, buis, lierre, fougères, herbes, graminées, rochers, tas de feuilles. |
+| Dalles isométriques, atlas 2D, arbres de nuit | Non utilisés : le jeu est en 3D, et la cour n'existe que de jour, une fois la boucle brisée. |
+| Scripts `export.cjs`, `surfaces.cjs` | Non exécutés, non copiés. |
+
+Limite à connaître : les végétaux du pack sont des peintures 2D, pas des modèles. Ils se tournent vers le joueur autour de la verticale ; de près, on voit qu'ils sont plats, et leur définition (environ 450 px de haut pour un arbre de 7 m) est en dessous du reste du décor. Leur ombre au sol est cuite à partir de volumes simples placés au même endroit dans Blender.

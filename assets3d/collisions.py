@@ -17,7 +17,7 @@ DECOR = ("cadre", "dormant", "tympan", "meneau", "traverse", "plomb", "appui", "
 bpy.context.view_layer.update()
 boites = []
 for o in sc.objects:
-    if o.type != "MESH" or o.name.startswith(STRUCT + DECOR) or o.hide_render:
+    if o.type != "MESH" or o.name.startswith(STRUCT + DECOR) or o.hide_render or o.name.startswith(("ombreSeuleFeuillage", "ombreSeuleMassif")):
         continue
     pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
     lo = [min(p[i] for p in pts) for i in range(3)]
@@ -32,5 +32,8 @@ for o in sc.objects:
     if hi[2] - bas < 0.25:
         continue                                   # ce qui est bas (estrade, gravillons) s'enjambe
     boites.append([round(v, 3) for v in (-(lo[0] + hi[0]) / 2, (bas + hi[2]) / 2, -(lo[1] + hi[1]) / 2, sx, hi[2] - bas, sy)])
-json.dump({"scene": SCENE, "monde": WORLD, "boites": boites}, open(OUT, "w"))
+sortie = {"scene": SCENE, "monde": WORLD, "boites": boites}
+if "VEGETATION" in globals():      # végétaux peints, posés par la scène : [image, x, y, hauteur, genre, angle], convertis au repère du jeu
+    sortie["vegetation"] = [[v[0], round(-v[1], 3), round(-v[2], 3), v[3], v[4], v[5] if len(v) > 5 else 0] for v in VEGETATION]
+json.dump(sortie, open(OUT, "w"))
 print("COLLISIONS", len(boites), OUT)

@@ -233,6 +233,23 @@ if HUM:
     ecole("cartable", ROWS[1] - 0.5, YC - 0.15, 0, 100)
     ecole("cartable", ROWS[2] - 0.45, YC + 0.25, 0, 75)
 
+# ------------------------------------------------------------------ le cadre de la photo de classe (quête « La photo de classe »)
+# Monde humain : la photo de rentrée, droite sur son clou. Monde fantôme : le cadre pend de travers, vide.
+CX, CZ = X0 + 5.6, 1.78
+cadre = bpy.data.objects.new("cadrePhoto", None)
+col.objects.link(cadre)
+cadre.location = (CX, Y0 + 0.05, CZ)
+for nom, c, t, m in (("cadrePhotoHaut", (0, 0, 0.21), (0.62, 0.035, 0.045), M_WOOD), ("cadrePhotoBas", (0, 0, -0.21), (0.62, 0.035, 0.045), M_WOOD),
+                     ("cadrePhotoG", (-0.29, 0, 0), (0.045, 0.035, 0.42), M_WOOD), ("cadrePhotoD", (0.29, 0, 0), (0.045, 0.035, 0.42), M_WOOD),
+                     ("cadrePhotoFond", (0, -0.01, 0), (0.54, 0.01, 0.38), mat("photoClasse", (0.62, 0.52, 0.36), 0.7, var=0.25) if HUM else M_DARK)):
+    box(nom, c, t, m, 0.004).parent = cadre
+if not HUM:
+    cadre.rotation_euler = (0, 0.21, 0)
+    cadre.location.z -= 0.05
+
+# ------------------------------------------------------------------ cendres (monde fantôme) : au sol, sur le bureau et l'estrade
+cendres_piece(X0, X1, Y0, Y1, 6, dessus=[(BX - 0.1, BY - 0.55, BZ + 0.785), (EX0 + 0.5, YC - 2.2, 0.18), (EX0 + 1.3, YC + 2.4, 0.18)])
+
 # ------------------------------------------------------------------ lumière : le jour entre par les fenêtres nord
 world = bpy.data.worlds.new("monde")
 world.use_nodes = True

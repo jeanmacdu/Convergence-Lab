@@ -52,6 +52,7 @@ window.QUETES = {
   pnj: [
     {
       id: "bibliothecaire", nom: "Mme Aubert", role: "Bibliothécaire", modele: "bibliothecaire.glb",
+      photo: "J’avais signalé cette horloge : elle faisait des étincelles. Mon mot est resté sur la console du hall. Personne n’est venu.",
       horaires: [
         { de: "09:00", a: "11:00", position: [-2.4, 5.2], revele: ["p_biblio"],
           texte: "La bibliothèque ? Pas avant 11 h. Et je ferme à 14 h, comme tous les jours. Comme tous les jours…" },
@@ -64,6 +65,7 @@ window.QUETES = {
     },
     {
       id: "theo", nom: "Théo", role: "Élève", modele: "eleve_garcon.glb", teinte: [0.55, 0.75, 0.6],
+      photo: "C’est nous, à la rentrée. Ce jour-là, j’étais sur le banc du hall. Les lanternes ont clignoté, puis plus rien.",
       horaires: [
         { de: "09:00", a: "12:00", position: [2.6, 11.5],
           texte: "Tu as entendu la sonnerie ? 9 h. Elle sonne toujours 9 h, et on est toujours là." },
@@ -74,6 +76,7 @@ window.QUETES = {
     },
     {
       id: "jade", nom: "Jade", role: "Élève", modele: "eleve_fille.glb", teinte: [0.95, 0.8, 0.5],
+      photo: "Le dernier jour… J’ai couru vers la grande porte. Elle était déjà trop chaude pour la toucher.",
       horaires: [
         { de: "09:00", a: "13:00", position: [-1.8, 13.6],
           texte: "La grande porte ne s’ouvre plus depuis l’incendie. Alors on est tous restés." },
@@ -86,6 +89,7 @@ window.QUETES = {
     },
     {
       id: "lina", nom: "Lina", role: "Élève", modele: "eleve_fille.glb", teinte: [0.6, 0.65, 0.95],
+      photo: "J’étais en classe. La fumée passait sous la porte. Elle venait du couloir, du côté de l’horloge.",
       horaires: [
         { de: "09:00", a: "13:00", position: [-4.4, -10.4],
           texte: "Sam regarde le tableau, jamais Inès. S’il a quelque chose à lui répondre, c’est là qu’elle le verra." },
@@ -96,6 +100,7 @@ window.QUETES = {
     },
     {
       id: "malo", nom: "Malo", role: "Élève", modele: "eleve_garcon.glb", teinte: [0.9, 0.6, 0.5],
+      photo: "Je rangeais un livre. L’horloge du couloir grésillait depuis des jours. Personne n’écoutait.",
       horaires: [
         { de: "09:00", a: "11:00", position: [-1.3, -15.4], revele: ["p_biblio"],
           texte: "J’attends l’ouverture. 11 h, pas avant : c’est écrit sur le panneau du hall." },
@@ -136,6 +141,27 @@ window.QUETES = {
       texte: "Une colonne entière au nom d’Inès, toujours le même livre : « Le Grand Meaulnes ». Chaque fois, il revient le lendemain… et repart aussitôt.",
       revele: ["p_livre"],
     },
+    // PROPOSITION (idées de l'équipe, 15/12) — trois indices qui ouvrent les quêtes « souvenirs » et l'enquête.
+    {
+      id: "cadre_vide", titre: "Le cadre vide", lieu: "Salle de classe", monde: "fantome", position: [-8.9, 1.72, -3.68], rayon: 1.5,
+      texte: "Un cadre décroché, la vitre fendue par la chaleur. La photo de classe n’y est plus : elle a dû glisser vers l’estrade.",
+      revele: ["p_photo"],
+    },
+    {
+      id: "casier", titre: "Le casier d’Inès", lieu: "Couloir", monde: "fantome", position: [-2.05, 1.4, -10.61], rayon: 1.3,
+      texte: "Le seul casier qui ait gardé un peu de sa couleur. Sur l’étiquette : « Inès ». Fermé. La serrure est petite, dorée.",
+      revele: ["p_casier"],
+    },
+    {
+      id: "mur_noirci", titre: "Le mur noirci", lieu: "Couloir, au fond", monde: "fantome", position: [-1.7, 1.5, -29.3], rayon: 1.2,
+      texte: "Sous l’horloge, le mur est noir jusqu’au plafond. Nulle part ailleurs dans le lycée le feu n’a mordu aussi fort.",
+      revele: ["p_foyer"],
+    },
+    {
+      id: "note_entretien", titre: "Le mot de Mme Aubert", lieu: "Hall, sur la console", monde: "fantome", position: [5.45, 0.95, 3.35], rayon: 1.4,
+      texte: "« À l’entretien : l’horloge du couloir fait des étincelles. Merci de couper son alimentation. — Mme Aubert. » Daté de la veille de l’incendie.",
+      revele: ["p_note"],
+    },
   ],
 
   // ------------------------------------------------------------ PISTES : ce que Sam et Inès en déduisent (carnet)
@@ -146,6 +172,13 @@ window.QUETES = {
     p_journal: { texte: "Inès écrivait dans cette salle. Son journal ne doit pas être loin.", vers: "Fouiller les pupitres (avec Sam)" },
     p_livre: { texte: "Quelqu’un emprunte « Le Grand Meaulnes » juste après Inès, à chaque fois.", vers: "Le rayonnage du fond, avec Inès" },
     p_reponse: { texte: "Inès a dessiné Sam. Il sait ce qu’elle ressent ; à lui de répondre, avant que la boucle n’efface tout.", vers: "Le tableau noir" },
+    p_photo: { texte: "La photo de classe est tombée de son cadre. Tous ceux qui sont restés ici doivent y figurer.", vers: "Derrière l’estrade de la salle de classe" },
+    p_temoins: { texte: "Tous disent la même chose : les lumières ont sauté, et la fumée est venue du fond du couloir.", vers: "Le fond du couloir" },
+    p_casier: { texte: "Le casier d’Inès est fermé à clé. Inès attend chaque matin près du banc du hall.", vers: "Chercher la clé près du banc, puis revenir au casier dans la même boucle" },
+    p_lettres: { texte: "Inès écrivait à Sam, lettre après lettre, sans jamais oser les lui donner.", vers: "Le lui dire" },
+    p_foyer: { texte: "Le feu a brûlé plus fort sous l’horloge que partout ailleurs. Est-ce là qu’il a commencé ?", vers: "Chercher qui savait quelque chose" },
+    p_note: { texte: "La bibliothécaire avait signalé l’horloge la veille. Personne n’est passé.", vers: "Interroger ceux qui étaient là" },
+    p_origine: { texte: "Le feu est parti de l’horloge, à 16 h précises. La boucle s’est nouée là ; c’est là qu’elle se dénouera.", vers: "Sous l’horloge, avant 16 h" },
     p_lecteur: { texte: "Sur la fiche, après chaque nom d’Inès : Sam. Il lisait ses livres pour la comprendre.", vers: "Le lui dire" },
   },
 
@@ -201,6 +234,41 @@ window.QUETES = {
     },
   ],
 
+  // ---------------------------------------------------------- SOUVENIRS ET ENQUÊTE (facultatifs : la fin ne les exige pas)
+  // PROPOSITION — trois idées de l'équipe (15/12), mises en forme ici. Elles donnent un rôle aux PNJ et une cause à l'incendie,
+  // sans changer la fin du brief. « tous » : une étape qu'on remplit dans l'ordre qu'on veut (une cible à la fois).
+  souvenirs: [
+    {
+      id: "photo_classe", revelePar: "p_photo", titre: "La photo de classe", qui: "Souvenir",
+      description: "Sur la photo, tous ceux qui sont restés. Chacun se souvient d’un morceau du dernier jour.",
+      etapes: [
+        { id: "photo", texte: "Retrouver la photo tombée près de l’estrade", type: "interaction", cible: "photo_classe" },
+        { id: "tous", texte: "Retrouver chaque personne de la photo et la lui montrer", type: "tous",
+          cibles: ["pnj_theo", "pnj_jade", "pnj_lina", "pnj_malo", "pnj_bibliothecaire"] },
+      ],
+      revele: ["p_temoins"],
+    },
+    {
+      id: "casier_ines", revelePar: "p_casier", titre: "Le casier d’Inès", qui: "Souvenir",
+      description: "La clé et le casier sont aux deux bouts du lycée, et tout revient à sa place à 16 h.",
+      etapes: [
+        { id: "cle", texte: "Trouver la petite clé dorée", type: "interaction", cible: "cle_casier", parBoucle: true },
+        { id: "ouvrir", texte: "Ouvrir le casier d’Inès, dans le couloir", type: "interaction", cible: "casier_ines", parBoucle: true },
+      ],
+      revele: ["p_lettres"],
+    },
+    {
+      id: "origine", revelePar: "p_foyer", titre: "D’où est parti le feu", qui: "Enquête",
+      description: "Personne ne sait comment l’incendie a commencé. Les traces, elles, convergent.",
+      etapes: [
+        { id: "note", texte: "Trouver qui avait signalé un danger", type: "piste", piste: "p_note" },
+        { id: "temoins", texte: "Recueillir les souvenirs de ceux qui étaient là (la photo de classe)", type: "piste", piste: "p_temoins" },
+        { id: "boitier", texte: "Retourner sous l’horloge et ouvrir son boîtier", type: "interaction", cible: "boitier_horloge" },
+      ],
+      revele: ["p_origine", "p_16h"],
+    },
+  ],
+
   fin: {
     requiert: ["journal_ines", "defi_ines", "couple"],
     titre: "La boucle est brisée",
@@ -217,6 +285,28 @@ window.QUETES = {
       id: "livre_ines", nom: "« Le Grand Meaulnes »", position: [-4.75, 1.19, -24.33], taille: [0.045, 0.24, 0.17],
       monde: "fantome", perso: "Inès",
       page: { image: "fiche:pret", texte: "La fiche de prêt. Après chaque nom d’Inès, la même écriture : Sam. Il lisait ses livres, juste après elle." },
+    },
+    // PROPOSITION — objets des souvenirs. si : piste à connaître pour que l'objet apparaisse. donne / requiert : ce qu'on
+    // emporte et ce qu'il faut avoir en poche (la poche se vide à 16 h). quand : visible seulement à cette étape.
+    {
+      id: "photo_classe", nom: "la photo de classe", forme: "plat", position: [-9.9, 0.2, -10.05], taille: [0.3, 0.012, 0.22],
+      monde: "fantome", si: "p_photo", verbe: "Ramasser",
+      page: { image: "photo:classe", texte: "La photo de rentrée. Quatre élèves, Mme Aubert, et au premier rang Inès et Sam, côte à côte, qui regardent chacun ailleurs." },
+    },
+    {
+      id: "cle_casier", nom: "la petite clé dorée", forme: "cle", position: [-6.45, 0.51, 6.82], monde: "fantome", si: "p_casier",
+      verbe: "Prendre", donne: "cle_casier", pour: "casier_ines",
+      texte: "Une petite clé dorée, glissée sous le plaid du banc. À 16 h, elle y sera revenue.",
+    },
+    {
+      id: "casier_ines", nom: "le casier d’Inès", forme: "aucune", position: [-2.05, 1.2, -10.61], monde: "fantome", si: "p_casier",
+      verbe: "Ouvrir", requiert: "cle_casier", ferme: "Il faut une petite clé. Inès la garde toujours sur elle… ou près d’elle.",
+      page: { image: "lettres:ines", texte: "Des lettres pliées en quatre, toutes adressées à Sam, jamais données. Et un autre dessin de lui, de dos, devant le tableau." },
+    },
+    {
+      id: "boitier_horloge", nom: "le boîtier de l’horloge", forme: "aucune", position: [0.9, 1.6, -29.5], monde: "fantome",
+      quand: ["origine", "boitier"], verbe: "Ouvrir",
+      texte: "Derrière le cadran, des fils fondus. Un court-circuit à 16 h précises : l’horloge s’est arrêtée à l’instant où elle a mis le feu.",
     },
   ],
   tableau: { image: "dessin_ines.png", texte: "Sam a répondu à son dessin : il l’a dessinée au tableau." },

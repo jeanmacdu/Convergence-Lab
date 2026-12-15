@@ -579,7 +579,7 @@ function finBoucle() {
   setTimeout(() => {
     nBoucle++; tBoucle = 0; PORTES.forEach((p) => { p.ouverture = 0; p.voulue = 0; });
     if (spectre) { const h = horaireFantome(BOUCLE.debut); if (h) spectre.pivot.position.set(h.position[0], 0.05, h.position[1]); }
-    placerPnj();
+    placerPnj(); sac.clear();
     Q.defis.forEach((d) => { if (!defiFini(d)) d.etapes.forEach((e) => { if (e.parBoucle) faites.delete(d.id + "/" + e.id); }); });
     dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
     corps.position.copyFrom(DEPART); cap = Math.PI; vit.set(0, 0, 0); vy = 0;
@@ -642,7 +642,9 @@ function porteOuverteA(p) {                                // la bibliothèque n
 
 // ---------------------------------------------------------------- quêtes : indices → pistes → défis (données : quetes.js)
 const Q = window.QUETES || {};
-Q.defis = Q.defis || []; Q.indices = Q.indices || []; Q.pistes = Q.pistes || {};
+Q.defis = (Q.defis || []).concat((Q.souvenirs || []).map((d) => Object.assign({ souvenir: true }, d)));   // souvenirs : facultatifs
+Q.indices = Q.indices || []; Q.pistes = Q.pistes || {};
+const sac = new Set();                                   // ce qu'on a en poche ; se vide à 16 h
 const faites = new Set(), trouves = new Set(), pistes = new Set();
 const defi = (id) => Q.defis.find((d) => d.id === id);
 const dH = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);                       // distance au sol
@@ -689,9 +691,11 @@ function ensemble(e) {                                    // l'élève joué et 
   const m = minutesBoucle(), h = e.heures || ["00:00", "24:00"];
   return zoneOk(a) && zoneOk(b) && dH(a, b) < 2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
 }
+// Un souvenir ne commence que lorsque son indice l'a ouvert : avant, rien ne s'y coche tout seul.
+function ouvert(d) { return !d.souvenir || [].concat(d.revelePar || []).every((p) => pistes.has(p)); }
 function verifierEtapes() {
   for (const d of Q.defis) {
-    if (!defiDispo(d)) continue;
+    if (!defiDispo(d) || !ouvert(d)) continue;
     const e = etapeCourante(d); if (!e) continue;
     const ok = (e.type === "zone" && dansZone(e.zone)) || (e.type === "perso" && joueur.nom === e.perso) ||
                (e.type === "piste" && pistes.has(e.piste)) || (e.type === "ensemble" && ensemble(e)) ||
@@ -699,10 +703,17 @@ function verifierEtapes() {
     if (ok) valider(d, e);
   }
 }
+function restantes(d, e) { return e.cibles.filter((c) => !faites.has(d.id + "/" + e.id + "/" + c)); }
+function texteEtape(d, e) { return e.type === "tous" ? e.texte + " (" + (e.cibles.length - restantes(d, e).length) + " / " + e.cibles.length + ")" : e.texte; }
 function signaler(type, cible) {
   for (const d of Q.defis) {
-    if (!defiDispo(d)) continue;
+    if (!defiDispo(d) || !ouvert(d)) continue;
     const e = etapeCourante(d);
+    if (e && e.type === "tous" && type === "interaction" && e.cibles.includes(cible) && defiRevele(d)) {
+      faites.add(d.id + "/" + e.id + "/" + cible);
+      if (!restantes(d, e).length) valider(d, e); else { majPiste(); if (carnetOuvert) dessinerCarnet(); }
+      continue;
+    }
     if (e && e.type === type && e.cible === cible && (!e.perso || e.perso === joueur.nom)) valider(d, e);
   }
 }
@@ -711,9 +722,60 @@ function majPiste() {
   const el = document.getElementById("piste");
   if (boucleBrisee) { el.innerHTML = '<b>Fin</b><span>' + Q.fin.titre + "</span>"; return; }
   const d = Q.defis.find((x) => defiRevele(x) && defiDispo(x) && !defiFini(x) && etapeCourante(x).type !== "a_definir");
-  if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + etapeCourante(d).texte + "</em>"; return; }
+  if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + texteEtape(d, etapeCourante(d)) + "</em>"; return; }
   const p = [...pistes].reverse().map((id) => Q.pistes[id]).find(Boolean);
   el.innerHTML = p ? "<b>Piste</b><span>" + p.texte + "</span><em>→ " + p.vers + "</em>" : "<b>Piste</b><span>Explorer le lycée.</span><em>R pour examiner ce qui brille</em>";
+}
+
+// ---------------------------------------------------------------- AIDES LUMINEUSES
+// Une fois qu'un indice a ouvert un défi, ce que vise son étape en cours s'entoure d'un halo : un anneau au sol, une colonne
+// de lumière et une lueur à hauteur de l'objet. Sans indice, rien ne brille : il faut d'abord comprendre.
+function texDegrade(nom, dessiner) { const tx = new BABYLON.DynamicTexture(nom, 256, scene, true); dessiner(tx.getContext()); tx.update(); tx.hasAlpha = true; return tx; }
+const texAnneau = texDegrade("haloAnneau", (g) => { const r = g.createRadialGradient(128, 128, 60, 128, 128, 126); r.addColorStop(0, "rgba(255,225,150,0)"); r.addColorStop(0.72, "rgba(255,225,150,.95)"); r.addColorStop(0.86, "rgba(255,210,120,.35)"); r.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+const texLueur = texDegrade("haloLueur", (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 126); r.addColorStop(0, "rgba(255,238,190,.95)"); r.addColorStop(0.3, "rgba(255,220,140,.4)"); r.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+const texColonne = texDegrade("haloColonne", (g) => { const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, "rgba(255,225,150,0)"); v.addColorStop(1, "rgba(255,225,150,.5)"); g.fillStyle = v; g.fillRect(0, 0, 256, 256);
+  const h = g.createLinearGradient(0, 0, 256, 0); h.addColorStop(0, "rgba(0,0,0,1)"); h.addColorStop(0.5, "rgba(0,0,0,0)"); h.addColorStop(1, "rgba(0,0,0,1)"); g.globalCompositeOperation = "destination-out"; g.fillStyle = h; g.fillRect(0, 0, 256, 256); });
+function matHalo(nom, tx) { const m = new BABYLON.StandardMaterial(nom, scene); m.emissiveTexture = tx; m.opacityTexture = tx; m.disableLighting = true; m.backFaceCulling = false; m.alphaMode = BABYLON.Engine.ALPHA_ADD; m.disableDepthWrite = true; m.fogEnabled = false; return m; }
+const halos = Array.from({ length: 6 }, (_, i) => {
+  const racine = new BABYLON.TransformNode("halo" + i, scene);
+  const anneau = BABYLON.MeshBuilder.CreateGround("haloAnneau" + i, { width: 1.5, height: 1.5 }, scene); anneau.material = matHalo("haloAnneau" + i, texAnneau);
+  const colonne = BABYLON.MeshBuilder.CreatePlane("haloColonne" + i, { width: 0.55, height: 2.4 }, scene); colonne.material = matHalo("haloColonne" + i, texColonne); colonne.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
+  const lueur = BABYLON.MeshBuilder.CreatePlane("haloLueur" + i, { size: 0.7 }, scene); lueur.material = matHalo("haloLueur" + i, texLueur); lueur.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+  [anneau, colonne, lueur].forEach((m) => { m.parent = racine; m.isPickable = false; m.renderingGroupId = 0; });
+  racine.setEnabled(false);
+  return { racine, anneau, colonne, lueur };
+});
+// Où mène l'étape en cours d'un défi : une ou plusieurs positions [x, hauteur de l'objet, z].
+function ciblesEtape(d, e) {
+  const P = (v, y) => [v.x, y === undefined ? v.y : y, v.z];
+  const obj = (id) => { const o = objets.find((x) => x.d.id === id); return o && objetVisible(o.d) ? [P(o.m.position)] : null; };
+  const pnj = (id) => { const n = pnjs.find((x) => "pnj_" + x.d.id === id); return n && n.pivot.isEnabled() ? [P(n.pivot.position, 1.2)] : []; };
+  if (e.type === "tous") return restantes(d, e).flatMap(pnj);
+  if (e.type === "piste") return Q.indices.filter((i) => (i.revele || []).includes(e.piste) && indicePresent(i)).map((i) => posIndice(i)).filter(Boolean).map((v) => P(v));
+  if (e.type === "ensemble") return [[0, 1.2, -28]];
+  const c = e.type === "zone" ? e.zone : e.cible;
+  if (porte(c)) return [P(porte(c).devant, 1.1)];
+  if (c === "salle_classe") return [P(porte("porte_classe").devant, 1.1)];
+  if (c === "bibliotheque") return [P(porte("porte_biblio").devant, 1.1)];
+  if (c === "tableau") return [[-10.5, 1.6, -7.5]];
+  if (c === "main") return ami ? [P(ami.pivot.position, 1.1)] : [];
+  return obj(c) || pnj(c);
+}
+function majHalos() {
+  const pts = [];
+  if (courant === "fantome" && !boucleBrisee && !enReset)
+    for (const d of Q.defis) {
+      if (!d.revelePar || !defiRevele(d) || !defiDispo(d) || defiFini(d)) continue;       // un indice doit avoir ouvert le défi
+      pts.push(...ciblesEtape(d, etapeCourante(d)));
+    }
+  halos.forEach((h, i) => {
+    const p = pts[i]; h.racine.setEnabled(!!p); if (!p) return;
+    const k = 0.5 + 0.5 * Math.sin(t * 2.2 + i);
+    h.racine.position.set(p[0], 0, p[2]);
+    h.anneau.position.y = 0.03; h.anneau.scaling.setAll(0.85 + 0.25 * k); h.anneau.material.alpha = 0.45 + 0.4 * k;
+    h.colonne.position.y = 1.2; h.colonne.material.alpha = 0.5 + 0.3 * k;
+    h.lueur.position.y = p[1]; h.lueur.scaling.setAll(0.8 + 0.3 * k); h.lueur.material.alpha = 0.55 + 0.35 * k;
+  });
 }
 
 // ---------------------------------------------------------------- indices dans le décor : une lueur discrète, R pour examiner
@@ -757,6 +819,11 @@ function majPnj(dt) {
   });
 }
 function parler(n) {
+  const dp = defi("photo_classe"), ep = dp && courant === "fantome" && defiRevele(dp) ? etapeCourante(dp) : null;
+  if (ep && ep.type === "tous" && n.d.photo && restantes(dp, ep).includes("pnj_" + n.d.id)) {       // on lui montre la photo
+    fiche(n.d.nom, "«\u00a0" + n.d.photo + "\u00a0»", "Devant la photo de classe");
+    signaler("interaction", "pnj_" + n.d.id); return;
+  }
   const h = courant === "humain" ? n.d.humain : horairePnj(n, minutesBoucle());
   fiche(n.d.nom, "« " + h.texte + " »", n.d.role + " · " + (Q.pieces[pieceA(n.pivot.position)] || ""));
   if (h.revele) setTimeout(() => apprendre(h.revele), 900);
@@ -791,25 +858,86 @@ function ecrireTableau() {
 
 // ---------------------------------------------------------------- objets (le journal d'Inès), page ouverte
 const objets = (Q.objets || []).map((d) => {
-  const mat = new BABYLON.StandardMaterial("cuir", scene);
-  mat.diffuseColor = new BABYLON.Color3(0.42, 0.1, 0.09); mat.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04); mat.emissiveColor = new BABYLON.Color3(0.2, 0.05, 0.04);
-  const [w, h, p] = d.taille || [0.17, 0.035, 0.23];
-  const m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: w, height: h, depth: p }, scene);
+  const mat = new BABYLON.StandardMaterial("objet_" + d.id, scene);
+  let m;
+  if (d.forme === "plat") {                                // une photo, une feuille
+    const [w, h, p] = d.taille; m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: w, height: h, depth: p }, scene);
+    mat.diffuseColor = new BABYLON.Color3(0.78, 0.7, 0.55); mat.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03); m.rotation.y = 0.5;
+  } else if (d.forme === "cle") {
+    m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: 0.07, height: 0.008, depth: 0.022 }, scene);
+    const anneau = BABYLON.MeshBuilder.CreateTorus("anneau_" + d.id, { diameter: 0.03, thickness: 0.006, tessellation: 14 }, scene);
+    anneau.parent = m; anneau.position.x = 0.045; anneau.material = mat; anneau.isPickable = false;
+    mat.diffuseColor = new BABYLON.Color3(0.85, 0.65, 0.2); mat.specularColor = new BABYLON.Color3(0.9, 0.8, 0.5); m.rotation.y = -0.7;
+  } else if (d.forme === "aucune") {                       // un point du décor cuit (casier, boîtier) : rien à dessiner
+    m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { size: 0.01 }, scene); m.isVisible = false;
+  } else {                                                 // un livre
+    mat.diffuseColor = new BABYLON.Color3(0.42, 0.1, 0.09); mat.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04);
+    const [w, h, p] = d.taille || [0.17, 0.035, 0.23];
+    m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: w, height: h, depth: p }, scene);
+    if (!d.taille) m.rotation.set(0, 0.35, -0.14);
+    const tranche = BABYLON.MeshBuilder.CreateBox("pages_" + d.id, { width: d.taille ? w * 0.8 : 0.16, height: d.taille ? h * 0.94 : 0.026, depth: d.taille ? p * 0.97 : 0.225 }, scene);
+    tranche.parent = m; tranche.position.x = d.taille ? 0 : 0.007; tranche.position.z = d.taille ? -0.006 : 0; const mp = new BABYLON.StandardMaterial("pages", scene);
+    mp.diffuseColor = new BABYLON.Color3(0.85, 0.8, 0.68); mp.emissiveColor = new BABYLON.Color3(0.12, 0.11, 0.09); tranche.material = mp; tranche.isPickable = false;
+  }
   m.position = V3.FromArray(d.position); m.material = mat; m.isPickable = false;
-  if (!d.taille) m.rotation.set(0, 0.35, -0.14);
-  const tranche = BABYLON.MeshBuilder.CreateBox("pages_" + d.id, { width: d.taille ? w * 0.8 : 0.16, height: d.taille ? h * 0.94 : 0.026, depth: d.taille ? p * 0.97 : 0.225 }, scene);
-  tranche.parent = m; tranche.position.x = d.taille ? 0 : 0.007; tranche.position.z = d.taille ? -0.006 : 0; const mp = new BABYLON.StandardMaterial("pages", scene);
-  mp.diffuseColor = new BABYLON.Color3(0.85, 0.8, 0.68); mp.emissiveColor = new BABYLON.Color3(0.12, 0.11, 0.09); tranche.material = mp; tranche.isPickable = false;
-  ombres.addShadowCaster(m);
-  return { d, m, mat };
+  if (m.isVisible) ombres.addShadowCaster(m);
+  return { d, m, mat, base: mat.diffuseColor.scale(0.35) };
 });
-function objetVisible(d) { return !d.monde || d.monde === "les deux" || d.monde === courant; }
+function objetVisible(d) {
+  if (d.monde && d.monde !== "les deux" && d.monde !== courant) return false;
+  if (d.si && !pistes.has(d.si)) return false;                         // pas encore de raison de le remarquer
+  if (d.donne && (sac.has(d.donne) || (d.pour && defiFini(defi(d.pour))))) return false;   // déjà en poche, ou plus utile
+  if (d.quand) { const q = defi(d.quand[0]), e = q && ouvert(q) && defiRevele(q) && defiDispo(q) ? etapeCourante(q) : null; if (!e || e.id !== d.quand[1]) return false; }
+  return true;
+}
 let pageOuverte = false;
 function ouvrirPage(page, ardoise) {
   const el = document.getElementById("page");
   el.querySelector(".feuille").classList.toggle("ardoise", !!ardoise);
-  el.querySelector("img").src = page.image === "fiche:pret" ? fichePret() : page.image; el.querySelector("p").textContent = page.texte;
+  const dessin = { "fiche:pret": fichePret, "photo:classe": photoClasse, "lettres:ines": lettresInes }[page.image];
+  el.querySelector("img").src = dessin ? dessin() : page.image; el.querySelector("p").textContent = page.texte;
   el.style.display = "flex"; pageOuverte = true; for (const k in touches) touches[k] = false;
+}
+// La photo de classe : silhouettes sépia et prénoms à la main (dessinée ici, aucune image externe).
+function photoClasse() {
+  if (photoClasse.url) return photoClasse.url;
+  const c = document.createElement("canvas"); c.width = 900; c.height = 620; const g = c.getContext("2d");
+  g.fillStyle = "#d9c7a3"; g.fillRect(0, 0, 900, 620);
+  const fond = g.createLinearGradient(0, 60, 0, 470); fond.addColorStop(0, "#b9a783"); fond.addColorStop(1, "#8f7d5f");
+  g.fillStyle = fond; g.fillRect(46, 46, 808, 440);
+  g.fillStyle = "rgba(70,55,38,.35)"; for (let i = 0; i < 5; i++) g.fillRect(120 + i * 150, 60, 86, 190);      // les ogives, floues, derrière
+  const perso = (x, y, k, ton, jupe) => {
+    g.fillStyle = ton; g.beginPath(); g.ellipse(x, y, 26 * k, 31 * k, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(x - 52 * k, y + 150 * k); g.quadraticCurveTo(x - 56 * k, y + 44 * k, x, y + 36 * k); g.quadraticCurveTo(x + 56 * k, y + 44 * k, x + 52 * k, y + 150 * k); g.closePath(); g.fill();
+    g.fillStyle = "rgba(40,30,22,.55)"; g.beginPath(); g.ellipse(x, y - 14 * k, 27 * k, 20 * k, 0, Math.PI, 0); g.fill();
+    if (jupe) { g.fillRect(x - 27 * k, y - 16 * k, 8 * k, 44 * k); g.fillRect(x + 19 * k, y - 16 * k, 8 * k, 44 * k); }
+  };
+  [[190, "Théo", 0], [370, "Lina", 1], [540, "Malo", 0], [710, "Jade", 1]].forEach(([x, n, j]) => perso(x, 150, 1, "#5d4c38", j));
+  perso(120, 200, 1.12, "#4a3b2c", 1);                                                                             // Mme Aubert, debout sur le côté
+  [[380, 1], [520, 0]].forEach(([x, j]) => perso(x, 300, 1.15, "#6d5a43", j));                                      // Inès et Sam, au premier rang
+  g.fillStyle = "#d9c7a3"; g.fillRect(0, 486, 900, 134);
+  g.fillStyle = "#4d3626"; g.font = "italic 24px Georgia, serif"; g.textAlign = "center";
+  [[120, "Mme Aubert"], [215, "Théo"], [330, "Lina"], [415, "Inès"], [525, "Sam"], [630, "Malo"], [735, "Jade"]].forEach(([x, n]) => g.fillText(n, x, 528));
+  g.font = "600 17px Georgia, serif"; g.fillStyle = "rgba(77,54,38,.7)"; g.fillText("PHOTO DE RENTRÉE", 450, 580);
+  const br = g.createRadialGradient(880, 20, 10, 880, 20, 260); br.addColorStop(0, "rgba(12,9,7,.95)"); br.addColorStop(0.55, "rgba(40,26,14,.55)"); br.addColorStop(1, "rgba(60,40,20,0)");
+  g.fillStyle = br; g.fillRect(0, 0, 900, 620);                                                                     // coin brûlé
+  return (photoClasse.url = c.toDataURL("image/jpeg", 0.9));
+}
+// Les lettres d'Inès : jamais envoyées.
+function lettresInes() {
+  if (lettresInes.url) return lettresInes.url;
+  const c = document.createElement("canvas"); c.width = 900; c.height = 620; const g = c.getContext("2d");
+  g.fillStyle = "#2a2622"; g.fillRect(0, 0, 900, 620);
+  const feuille = (x, y, a, lignes) => {
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = "#efe6cf"; g.fillRect(-190, -240, 380, 480);
+    g.strokeStyle = "rgba(90,70,50,.25)"; g.beginPath(); g.moveTo(-190, 0); g.lineTo(190, 0); g.moveTo(0, -240); g.lineTo(0, 240); g.stroke();   // plis
+    g.fillStyle = "#3b3148"; g.font = "italic 25px Georgia, serif"; g.textAlign = "left";
+    lignes.forEach((l, i) => g.fillText(l, -160, -180 + i * 44));
+    g.restore();
+  };
+  feuille(300, 330, -0.13, ["Sam,", "", "encore une lettre", "que je ne te donnerai pas."]);
+  feuille(600, 300, 0.09, ["Sam,", "", "Tu as rendu mon livre hier.", "Tu l’avais lu, toi aussi ?", "Je n’ose pas te le demander.", "", "C’est la sixième lettre.", "", "                         Inès"]);
+  return (lettresInes.url = c.toDataURL("image/jpeg", 0.9));
 }
 // La fiche de prêt du livre d'Inès, écrite à la main (polices du système, aucune donnée externe).
 function fichePret() {
@@ -907,17 +1035,23 @@ function cibleProche() {
   if (ec && ec.cible === "main" && ensemble(defi("couple").etapes.find((e) => e.type === "ensemble")))
     return { type: "main", texte: "Prendre la main " + (joueur.nom === "Sam" ? "d’Inès" : "de Sam") };
   for (const o of objets) if (objetVisible(o.d) && (!o.d.perso || o.d.perso === joueur.nom) && dH(corps.position, o.m.position) < 1.4)
-    return { type: "objet", o, texte: "Ouvrir " + o.d.nom };
+    return o.d.requiert && !sac.has(o.d.requiert) && !defiFini(defi(o.d.id)) ? { type: "verrou", o, texte: "Fermé à clé · " + o.d.nom }
+                                                    : { type: "objet", o, texte: (o.d.verbe || "Ouvrir") + " " + o.d.nom };
+  let pres = null, dMin = 1e9;                              // l'indice le plus proche, s'il y en a plusieurs à portée
   for (const i of Q.indices) {
-    const p = indicePresent(i) && posIndice(i);
-    if (p && dH(corps.position, p) < (i.rayon || 1.3)) return { type: "indice", i, texte: "Examiner · " + i.titre };
+    const p = indicePresent(i) && posIndice(i), dist = p ? dH(corps.position, p) : 1e9;
+    if (dist < (i.rayon || 1.3) && dist < dMin) { dMin = dist; pres = i; }
   }
+  if (pres) return { type: "indice", i: pres, texte: "Examiner · " + pres.titre };
   return pnjProche();
 }
 function pnjProche() {
   let mieux = null, dm = 1.7;
   pnjs.forEach((n) => { const d = dH(corps.position, n.pivot.position); if (n.pivot.isEnabled() && d < dm) { dm = d; mieux = n; } });
-  return mieux ? { type: "pnj", n: mieux, texte: "Parler à " + mieux.d.nom } : null;
+  if (!mieux) return null;
+  const dp = defi("photo_classe"), ep = dp && courant === "fantome" && defiRevele(dp) ? etapeCourante(dp) : null;
+  const montrer = ep && ep.type === "tous" && restantes(dp, ep).includes("pnj_" + mieux.d.id);
+  return { type: "pnj", n: mieux, texte: (montrer ? "Montrer la photo à " : "Parler à ") + mieux.d.nom };
 }
 function interagir() {
   if (enReset || enPause) return;
@@ -931,7 +1065,13 @@ function interagir() {
     signaler("interaction", "tableau");
   }
   else if (c.type === "main") signaler("interaction", "main");
-  else if (c.type === "objet") { if (c.o.d.page) ouvrirPage(c.o.d.page); signaler("interaction", c.o.d.id); }
+  else if (c.type === "verrou") fiche(c.o.d.nom.charAt(0).toUpperCase() + c.o.d.nom.slice(1), c.o.d.ferme || "C’est fermé à clé.", Q.pieces[pieceActuelle()]);
+  else if (c.type === "objet") {
+    const d = c.o.d;
+    if (d.page) ouvrirPage(d.page); else if (d.texte) fiche(d.nom.charAt(0).toUpperCase() + d.nom.slice(1), d.texte, Q.pieces[pieceActuelle()]);
+    if (d.donne) { sac.add(d.donne); toast("En poche", d.nom.charAt(0).toUpperCase() + d.nom.slice(1), "piste"); }
+    signaler("interaction", d.id);
+  }
   else if (c.type === "indice") examiner(c.i);
 }
 function majInvite() {
@@ -975,7 +1115,7 @@ function dessinerCarnet() {
     if (d.description) g += "<p>" + esc(d.description) + "</p>";
     g += "<ul>" + d.etapes.map((e) => {
       const f = faites.has(d.id + "/" + e.id);
-      return '<li class="' + (f ? "ok" : "") + '"><i>' + (f ? "✓" : "") + "</i>" + esc(e.texte) + (e.parBoucle && !f ? ' <em>dans la même boucle</em>' : "") + "</li>";
+      return '<li class="' + (f ? "ok" : "") + '"><i>' + (f ? "✓" : "") + "</i>" + esc(texteEtape(d, e)) + (e.parBoucle && !f ? ' <em>dans la même boucle</em>' : "") + "</li>";
     }).join("") + "</ul></div>";
   }
   let dr = "";
@@ -1063,7 +1203,8 @@ function majJeu(dt) {
     r.s.setEnabled(vu); if (vu) r.s.scaling.setAll(0.8 + 0.35 * Math.sin(t * 2.4) ** 2);
   });
   if (!enReset && !enPause && !boucleBrisee) verifierEtapes();
-  objets.forEach((o) => { o.m.setEnabled(objetVisible(o.d)); o.mat.emissiveColor.copyFromFloats(0.18 + 0.1 * Math.sin(t * 2.5), 0.05, 0.04); });
+  objets.forEach((o) => { o.m.setEnabled(objetVisible(o.d)); o.mat.emissiveColor.copyFrom(o.base).scaleInPlace(1 + 0.5 * Math.sin(t * 2.5)); });
+  majHalos();
   majInvite();
 }
 
@@ -1103,6 +1244,27 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
       b.freezeWorldMatrix(); b.doNotSyncBoundingInfo = true;
     });
     racines[k].push(groupe);
+    // végétaux peints du pack (cour) : une image dressée, tournée vers le joueur autour de la verticale, ou fixe (haies)
+    if (col.vegetation) {
+      const vegetation = new BABYLON.TransformNode("vegetation_" + piece + "_" + k, scene), mats = {};
+      col.vegetation.forEach(([img, x, z, h, genre, angle], i) => {
+        if (!mats[img]) {
+          const tx = new BABYLON.Texture("vegetation/" + img + ".png", scene, false, true, BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+          tx.hasAlpha = true; tx.wrapU = tx.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+          const m = mats[img] = new BABYLON.StandardMaterial("vegetal_" + img, scene);
+          m.emissiveTexture = tx; m.diffuseTexture = tx; m.useAlphaFromDiffuseTexture = true; m.disableLighting = true;   // sans quoi la découpe compare un alpha de 1 et ne retire rien
+          m.backFaceCulling = false;
+          m.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST; m.alphaCutOff = 0.45;      // découpe nette : pas de tri de transparence
+          m.proportion = 1; tx.onLoadObservable.addOnce(() => { const t = tx.getSize(); m.proportion = t.width / t.height; m.plans.forEach((pl) => { pl.scaling.x = pl.hauteur * m.proportion; pl.freezeWorldMatrix(); }); });
+          m.plans = [];
+        }
+        const pl = BABYLON.MeshBuilder.CreatePlane("vegetal_" + img + i, { size: 1 }, scene);
+        pl.material = mats[img]; pl.hauteur = h; pl.scaling.set(h * mats[img].proportion, h, 1); pl.position.set(x, h / 2 - 0.03, z);
+        if (genre === "fixe") pl.rotation.y = angle * Math.PI / 180; else pl.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
+        pl.isPickable = false; pl.parent = vegetation; mats[img].plans.push(pl);
+      });
+      racines[k].push(vegetation);
+    }
     charges++; const e = document.getElementById("etatIntro"); if (e && !e.textContent.startsWith("Erreur")) e.textContent = "CHARGEMENT DU LYCÉE · " + Math.round(charges / total * 100) + " %";
   })));
   PORTES.forEach((p) => p.battants.forEach((m) => m.setParent(p.charniere)));   // gardent leur place, tournent autour de la charnière
@@ -1136,7 +1298,7 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
   montrer(courant); legende();
   majPiste(); ouvrirIntro();
   if (new URLSearchParams(location.search).has("sansintro")) { document.getElementById("intro").style.display = "none"; enPause = false; document.body.classList.remove("accueil"); departBoucle(); }
-  window.ETAT = () => ({ pnj: pnjs.map((n) => [n.d.id, +n.pivot.position.x.toFixed(1), +n.pivot.position.z.toFixed(1), n.pivot.isEnabled(), !!n.fantome]), pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+  window.ETAT = () => ({ sac: [...sac], halos: halos.filter((h) => h.racine.isEnabled()).map((h) => [+h.racine.position.x.toFixed(1), +h.racine.position.z.toFixed(1)]), pnj: pnjs.map((n) => [n.d.id, +n.pivot.position.x.toFixed(1), +n.pivot.position.z.toFixed(1), n.pivot.isEnabled(), !!n.fantome]), pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
   window.PRET = true;
 })();
 

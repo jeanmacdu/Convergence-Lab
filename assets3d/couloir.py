@@ -22,7 +22,86 @@ sc = bpy.context.scene
 col = sc.collection
 
 # ------------------------------------------------------------------ matières
-def mat(name, base, rough=0.6, metal=0.0, bump=0.0, bump_scale=30.0, var=0.0, emit=None, emit_s=0.0):
+# Monde fantôme : tout le décor est désaturé vers un gris bleuté et garde les marques de l'incendie.
+# PROPOSITION — le feu est parti de l'horloge du fond du couloir, à 16 h (l'heure où elle s'est arrêtée) : la suie est
+# donc la plus dense autour de ce point, et s'éclaircit en s'éloignant. Les coordonnées sont celles de la scène, pour que
+# les traces se suivent d'un objet à l'autre et d'une pièce à l'autre.
+FOYER = (0.0, 29.9, 3.8)
+FEU = float(os.environ.get("FEU", "1.0")) if "os" in globals() else 1.0     # intensité générale des traces (0 : aucune)
+
+
+def fantomiser(m, feu=0.6, sat=0.32, val=1.0):
+    """Désature, refroidit et noircit par endroits la couleur d'un matériau (monde fantôme seulement)."""
+    if HUM or m.get("fantome"):
+        return m
+    m["fantome"] = True
+    nt = m.node_tree
+    b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not b:
+        return m
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Saturation"].default_value = sat
+    hs.inputs["Value"].default_value = val               # le papier, jauni et enfumé, ne reste pas blanc
+    lien = b.inputs["Base Color"].links
+    if lien:
+        nt.links.new(lien[0].from_socket, hs.inputs["Color"])
+    else:
+        hs.inputs["Color"].default_value = b.inputs["Base Color"].default_value
+    froid = nt.nodes.new("ShaderNodeMix")
+    froid.data_type, froid.blend_type = "RGBA", "MULTIPLY"
+    froid.inputs[0].default_value = 1.0
+    froid.inputs[7].default_value = (0.88, 0.96, 1.12, 1)
+    nt.links.new(hs.outputs["Color"], froid.inputs[6])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+
+    def bruit(echelle, detail, lo, hi, fort):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = echelle
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = 0.65
+        nt.links.new(geo.outputs["Position"], n.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = lo, hi
+        r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.0, fort
+        nt.links.new(n.outputs["Fac"], r.inputs["Value"])
+        return r.outputs["Result"]
+
+    voile = bruit(0.45, 4, 0.5, 0.8, 0.5 * FEU)                 # voile de suie, large et léger
+    brule = bruit(1.7, 8, 0.63, 0.71, min(1.0, feu * FEU))      # plaques carbonisées, nettes et locales
+    d = nt.nodes.new("ShaderNodeVectorMath")
+    d.operation = "DISTANCE"
+    d.inputs[1].default_value = FOYER
+    nt.links.new(geo.outputs["Position"], d.inputs[0])
+    pres = nt.nodes.new("ShaderNodeMapRange")                    # près du foyer : presque tout est noir
+    pres.inputs["From Min"].default_value, pres.inputs["From Max"].default_value = 1.5, 11.0
+    pres.inputs["To Min"].default_value, pres.inputs["To Max"].default_value = 0.92 * min(1.0, FEU), 0.0
+    nt.links.new(d.outputs["Value"], pres.inputs["Value"])
+    grain = bruit(2.6, 6, 0.3, 0.7, 1.0)
+    foyer = nt.nodes.new("ShaderNodeMath")
+    foyer.operation = "MULTIPLY"
+    nt.links.new(pres.outputs["Result"], foyer.inputs[0])
+    nt.links.new(grain, foyer.inputs[1])
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MAXIMUM"
+    nt.links.new(voile, m1.inputs[0])
+    nt.links.new(brule, m1.inputs[1])
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MAXIMUM"
+    m2.use_clamp = True
+    nt.links.new(m1.outputs[0], m2.inputs[0])
+    nt.links.new(foyer.outputs[0], m2.inputs[1])
+    suie = nt.nodes.new("ShaderNodeMix")
+    suie.data_type = "RGBA"
+    suie.inputs[7].default_value = (0.007, 0.007, 0.009, 1)
+    nt.links.new(m2.outputs[0], suie.inputs[0])
+    nt.links.new(froid.outputs[2], suie.inputs[6])
+    nt.links.new(suie.outputs[2], b.inputs["Base Color"])
+    return m
+
+
+def mat(name, base, rough=0.6, metal=0.0, bump=0.0, bump_scale=30.0, var=0.0, emit=None, emit_s=0.0, feu=None, sat=0.32):
+    """feu : force des plaques brûlées dans le monde fantôme (papier et bois brûlent plus que la pierre et le fer).
+    sat : part de couleur gardée chez les fantômes ; plus haut pour ce qui doit rester reconnaissable (indices)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -63,6 +142,10 @@ def mat(name, base, rough=0.6, metal=0.0, bump=0.0, bump_scale=30.0, var=0.0, em
             mr.inputs["To Max"].default_value = min(1.0, rough + 0.2)
             nt.links.new(n2.outputs["Fac"], mr.inputs["Value"])
             nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
+    if not emit:
+        if feu is None:
+            feu = 0.35 if metal > 0.5 else 0.95 if any(k in name.lower() for k in ("papier", "page", "bois", "banc", "liege", "cuir", "affiche", "plaid", "sac")) else 0.6
+        fantomiser(m, feu, sat, 0.62 if any(k in name.lower() for k in ("papier", "page")) else 1.0)
     return m
 
 
@@ -114,7 +197,7 @@ def mat_floor():
     bp.inputs["Strength"].default_value = 0.04 if HUM else 0.12
     nt.links.new(fine.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
-    return m
+    return fantomiser(m, 0.7)
 
 
 if HUM:
@@ -137,7 +220,9 @@ M_FLAME = mat("flamme", (1, 0.5, 0.1), 0.5, emit=(1.0, 0.42, 0.08), emit_s=60)
 M_FACE = mat("cadran", (0.9, 0.86, 0.75), 0.5, emit=(0.9, 0.86, 0.75), emit_s=0.15 if HUM else 0.5)
 M_PAPER = [mat(f"papier{i}", c, 0.8) for i, c in enumerate([(0.9, 0.86, 0.75), (0.75, 0.3, 0.15), (0.12, 0.35, 0.24), (0.8, 0.58, 0.1), (0.85, 0.82, 0.8)])]
 LOCKER_COLS = [(0.72, 0.47, 0.05), (0.06, 0.22, 0.14), (0.72, 0.47, 0.05), (0.50, 0.14, 0.06), (0.72, 0.47, 0.05), (0.06, 0.22, 0.14)]
-M_LOCK = [mat(f"casier{i}", c, 0.38, metal=0.0, bump=0.05, var=0.22) for i, c in enumerate(LOCKER_COLS)]
+# chez les fantômes, la peinture des casiers est ternie et enfumée
+M_LOCK = [mat(f"casier{i}", c if HUM else tuple(v * 0.3 for v in c), 0.38 if HUM else 0.6, metal=0.0, bump=0.05 if HUM else 0.25, var=0.22 if HUM else 0.5, feu=0.95)
+          for i, c in enumerate(LOCKER_COLS)]
 M_DARK = mat("noir", (0.01, 0.01, 0.01), 0.6)
 
 
@@ -348,12 +433,51 @@ def _ecole_source(nom):
                     else:
                         mix.inputs[6].default_value = b.inputs["Base Color"].default_value
                     nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+                    fantomiser(m, 0.8)
         mesh.hide_render = True
         mesh.hide_viewport = True
         for c in mesh.users_collection:
             c.objects.unlink(mesh)
         _ECOLE[nom] = mesh
     return _ECOLE[nom]
+
+
+M_CENDRE = mat("cendre", (0.2, 0.2, 0.21), 1.0, bump=0.7, bump_scale=70, var=0.55, feu=0.3)
+
+
+def cendre(x, y, z=0.0, r=0.14):
+    """Petit dépôt de cendre : un tas aplati et quelques éclats autour (monde fantôme seulement)."""
+    if HUM:
+        return
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=9, radius1=r, radius2=r * 0.25, depth=r * 0.3)
+    for v in bm.verts:
+        v.co.x += random.uniform(-0.18, 0.18) * r
+        v.co.y += random.uniform(-0.18, 0.18) * r
+    me = bpy.data.meshes.new("cendreTas")
+    bm.to_mesh(me)
+    bm.free()
+    ob = add(me, "cendreTas", M_CENDRE, smooth=True)
+    ob.location = (x, y, z + r * 0.15)
+    ob.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    for k in range(random.randint(3, 6)):
+        a, d = random.uniform(0, 6.28), random.uniform(1.1, 2.2) * r
+        e = box("cendreEclat", (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.004), (r * random.uniform(0.15, 0.4), r * random.uniform(0.1, 0.25), 0.008), M_CENDRE, 0)
+        e.rotation_euler = (0, 0, random.uniform(0, 6.28))
+
+
+def cendres_piece(x0, x1, y0, y1, n, dessus=()):
+    """n dépôts au sol, le long des murs et dans les angles, plus ceux posés sur des meubles : (x, y, z)."""
+    if HUM:
+        return
+    for k in range(n):
+        if random.random() < 0.5:
+            x, y = random.choice((x0 + random.uniform(0.25, 0.7), x1 - random.uniform(0.25, 0.7))), random.uniform(y0 + 0.3, y1 - 0.3)
+        else:
+            x, y = random.uniform(x0 + 0.3, x1 - 0.3), random.choice((y0 + random.uniform(0.25, 0.7), y1 - random.uniform(0.25, 0.7)))
+        cendre(x, y, 0.0, random.uniform(0.09, 0.2))
+    for x, y, z in dessus:
+        cendre(x, y, z, random.uniform(0.05, 0.09))
 
 
 def ecole(nom, x, y, z=0.0, rz=0.0, s=1.0):
@@ -533,6 +657,24 @@ else:
         if all(abs(y + 0.45 - d) > 1.3 for d in DOOR_Y):
             box("panneauL", (XR - 0.065, y + 0.45, 0.88), (0.02, 0.72, 1.1), M_WOOD, 0.02)
         y += 0.95
+    # casiers restés debout entre les deux portes, ternis et noircis ; celui d'Inès (le 4e) garde un reste de couleur
+    M_CASIER_INES = mat("casierInes", (0.05, 0.19, 0.14), 0.45, bump=0.1, var=0.3, sat=0.85, feu=0.2)
+    for i in range(7):
+        y = 9.0 + i * 0.46
+        m = M_CASIER_INES if i == 3 else M_LOCK[i % len(M_LOCK)]
+        box("casier", (XR - 0.26, y + 0.23, 1.0), (0.5, 0.445, 1.9), m, 0.012)
+        pt = box("casierPorte", (XR - 0.52, y + 0.23, 1.0), (0.02, 0.40, 1.82), m, 0.006)
+        if i in (1, 5):                                   # portes faussées par la chaleur
+            pt.rotation_euler = (0, 0, 0.16 if i == 1 else -0.11)
+            pt.location.x -= 0.03
+        for j in range(4):
+            box("ouie", (XR - 0.535, y + 0.23, 1.72 - j * 0.045), (0.006, 0.26, 0.016), M_DARK, 0)
+        box("poigneeCasier", (XR - 0.54, y + 0.39, 1.05), (0.02, 0.025, 0.12), M_BRASS, 0.004)
+        if i != 5:
+            box("etiquette", (XR - 0.533, y + 0.23, 1.45), (0.004, 0.1, 0.045), M_PAPER[0], 0)
+    box("socleCasier", (XR - 0.26, 9.0 + 3.5 * 0.46, 0.03), (0.5, 7 * 0.46, 0.06), M_DARK, 0)
+    cendre(XR - 0.75, 9.4, 0.0, 0.16)
+    cendre(XR - 0.7, 11.9, 0.0, 0.12)
     # appliques à bougie : la seule couleur chaude
     for y in (3.6, 10.8, 14.6, 21.6, 26.0):
         z = 2.25
@@ -609,6 +751,12 @@ else:
     pl = sphere("plume", (SX + 0.02, by + 0.02, SILL + 0.05), 1.0, M_PAPER[0], (0.016, 0.004, 0.13), 12)
     pl.rotation_euler = (1.25, 0.0, 0.6)
     cyl("encrier", (SX, by - 0.26, SILL + 0.025), 0.028, 0.05, M_DARK)
+
+# ------------------------------------------------------------------ cendres : de plus en plus vers l'horloge, où le feu a pris
+cendres_piece(XL, XR, 1.0, 22.0, 5)
+cendres_piece(XL, XR, 22.0, 29.6, 11)
+for k in range(5):
+    cendre(random.uniform(-0.9, 0.9), random.uniform(28.6, 29.5), 0.0, random.uniform(0.16, 0.3))
 
 # ------------------------------------------------------------------ lumière
 def sun(direction, color, strength, angle):

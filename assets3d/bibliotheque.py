@@ -159,7 +159,8 @@ box("tapis", (XC + 0.2, YC, 0.006), (5.0, 7.0, 0.012), M_TAPIS, 0)
 DX, DY = X0 + 1.5, Y0 + 1.3
 box("comptoir", (DX, DY, 0.55), (2.2, 0.7, 1.1), M_WOOD, 0.015)
 box("comptoirPlateau", (DX, DY, 1.12), (2.36, 0.84, 0.05), M_WOOD, 0.012)
-box("registre", (DX + 0.3, DY + 0.05, 1.16), (0.42, 0.3, 0.03), M_CUIR[0], 0.006)
+# le registre est un indice : il garde sa couleur chez les fantômes, pour rester repérable
+box("registre", (DX + 0.3, DY + 0.05, 1.16), (0.42, 0.3, 0.03), mat("cuirRegistre", (0.45, 0.07, 0.05), 0.5, bump=0.15, bump_scale=60, sat=0.85, feu=0.15), 0.006)
 box("registrePages", (DX + 0.3, DY + 0.05, 1.18), (0.4, 0.28, 0.01), M_PAGE, 0)
 box("tiroirFiches", (DX - 0.6, DY + 0.05, 1.22), (0.4, 0.5, 0.16), M_WOOD, 0.008)
 cyl("tampon", (DX - 0.1, DY + 0.15, 1.17), 0.03, 0.06, M_DARK, seg=12)
@@ -193,6 +194,9 @@ else:
     chandelier(DX + 0.75, DY + 0.1, 1.145)
     for tx, ty in TABLES:
         bougie_allumee(tx, ty, 0.81, 14, 0.12)
+
+# ------------------------------------------------------------------ cendres (monde fantôme) : au sol, sur les tables et le comptoir
+cendres_piece(X0, X1, Y0, Y1, 8, dessus=[(TABLES[0][0] - 1.2, TABLES[0][1] + 0.3, 0.81), (TABLES[1][0] + 1.1, TABLES[1][1] - 0.35, 0.81), (DX - 0.35, DY + 0.1, 1.147)])
 
 # ------------------------------------------------------------------ lumière : le jour entre par les ogives est
 world = bpy.data.worlds.new("monde")
