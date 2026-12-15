@@ -323,6 +323,22 @@ window.QUETES = {
     cahiers: { erreur: "Sam le referme, gêné. Il n’en ouvrira pas d’autre au hasard", attente: "Sam n’ose plus fouiller" },
     livres: { erreur: "Mme Aubert ne prête qu’un livre à la fois", attente: "Un livre à la fois" },
   },
+  // PROPOSITION — l'ouverture, comme le font les jeux indépendants : qui présente, dans quel cadre, à quoi s'attendre.
+  // Affichée pendant le chargement ; une touche passe au carton suivant.
+  ouverture: [
+    { petit: "Efrei Bordeaux", gros: "Convergence Lab", bas: "présente" },
+    { lignes: ["Un jeu imaginé et réalisé en une semaine,", "du 14 au 18 décembre 2026,", "par les étudiants du Convergence Lab."], bas: "Une histoire originale de l’équipe" },
+    { lignes: ["Ce jeu parle d’un incendie et de ceux qui y sont restés.", "Rien de violent n’y est montré.", "Casque conseillé."], bas: "Aucune donnée n’est collectée · rien n’est sauvegardé" },
+  ],
+  // L'apprentissage : une consigne à la fois, en bas de l'écran, pendant la première boucle. Chacune s'efface dès qu'on l'a faite.
+  apprentissage: [
+    { id: "marcher", touches: ["Z", "Q", "S", "D"], texte: "marcher · la souris pour regarder" },
+    { id: "courir", touches: ["Maj"], texte: "courir · Espace pour sauter" },
+    { id: "examiner", touches: ["R"], texte: "examiner ce qui vous intrigue, quand vous en êtes tout près" },
+    { id: "perso", touches: ["C"], texte: "passer à l’autre élève : il ne remarque pas les mêmes choses" },
+    { id: "carnet", touches: ["J"], texte: "ouvrir le carnet : tout ce que vous comprenez y reste" },
+    { id: "parler", touches: ["R"], texte: "parler à un fantôme, puis lui montrer ce que vous avez observé" },
+  ],
   aideApres: 180,                                          // secondes sans avancer sur une quête avant qu'un coup de pouce soit proposé
   // PROPOSITION — au réveil de chaque boucle, une pensée : l'histoire avance même quand on recommence.
   reveils: [
@@ -501,7 +517,7 @@ window.QUETES = {
     { position: [-6.2, -17.4], taille: 2.4, piece: "bibliotheque" },
     { position: [-11.2, -22.4], taille: 2.6, piece: "bibliotheque" },
     { position: [-11.8, -15.0], taille: 1.8, piece: "bibliotheque" },
-    { position: [-0.8, -24.0], taille: 2.0, piece: "couloir" },
+    { position: [-0.8, -24.0], taille: 2.0, piece: "couloir", foyer: true },   // le seul tas où il reste des flammes : vers l'horloge
     { position: [1.2, -11.5], taille: 1.6, piece: "couloir" },
   ],
 };

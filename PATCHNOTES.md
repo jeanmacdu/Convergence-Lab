@@ -21,6 +21,12 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 - **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
 - **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
 
+### Ouverture et apprentissage
+
+- **Cartons d'ouverture** pendant le chargement, comme dans les jeux indépendants : « Efrei Bordeaux · Convergence Lab présente », puis le cadre (un jeu réalisé en une semaine, du 14 au 18 décembre 2026), puis l'avertissement (le sujet, casque conseillé, aucune donnée collectée). Une touche ou un clic passe au suivant. Textes dans `quetes.js` (`ouverture`), PROPOSITION à relire par l'équipe.
+- **Apprentissage en jeu** : une seule consigne à la fois en bas de l'écran pendant la première boucle (marcher, courir, examiner, changer d'élève, carnet, parler). Chacune s'efface dès qu'on l'a faite ; rien ne dit où aller.
+- **Feux calmés** : un seul tas garde de petites flammes, celui du couloir vers l'horloge. Les autres ne font que rougeoyer avec quelques étincelles. Coût : 2,8 ms par image, 135 particules.
+
 ### L'incendie se voit et s'observe
 
 - **Les cendres s'examinent** : quatre tas (salle de classe, bibliothèque, deux dans le couloir) racontent par où le feu est passé. Ils se rangent sous l'enquête « D'où est parti le feu » et aident à répondre à sa question. Ils disparaissent avec la réparation de la pièce.
