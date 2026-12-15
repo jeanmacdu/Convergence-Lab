@@ -1,9 +1,5 @@
 services:
   front:
-    image: ghcr.io/jeanmacdu/convergence-lab/frontend-convergence-lab:sha-5434fa85e22488de9dc939c1fee26fbe52d94fde
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
+    image: ghcr.io/jeanmacdu/convergence-lab/frontend-convergence-lab:latest
     ports:
       - "3000:3000"
