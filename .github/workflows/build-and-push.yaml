@@ -29,6 +29,7 @@ jobs:
             frontend:
               - 'frontend/**'
               - 'docker-compose.yaml'
+              - 'docker-compose.production.yaml'
 
       - name: Connexion à GitHub Container Registry
         if: steps.filter.outputs.frontend == 'true'
@@ -38,7 +39,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Générer les tags et métadonnées (en minuscules)
+      - name: Générer les tags et métadonnées
         if: steps.filter.outputs.frontend == 'true'
         id: meta
         uses: docker/metadata-action@v5
