@@ -779,7 +779,7 @@ function departBoucle() {
   if (nBoucle > 1 && r.length) { const l = r[Math.min(nBoucle - 2, r.length - 1)]; setTimeout(() => fiche(l[0], "«\u00a0" + l[1] + "\u00a0»", "Boucle " + nBoucle + " · 9 h"), 3200); }
 }
 
-// La sonnerie de l'école, synthétisée dans le navigateur (aucun fichier son, donc aucun droit à gérer).
+// Le son : bruitages synthétisés dans le navigateur ; sonnerie et musiques, fichiers fournis par l'équipe (dossier audio/).
 let audio = null, maitre = null, tamponBruit = null;
 // Tout le son est fabriqué dans le navigateur (Web Audio) : aucun fichier, donc aucun droit à gérer.
 function ctxSon() {
@@ -796,18 +796,19 @@ function ctxSon() {
   } catch (e) { return null; }
 }
 function reglerSon() { if (maitre) maitre.gain.setTargetAtTime(sonActif ? 0.9 : 0, audio.currentTime, 0.08); if (sonActif) ambiance(); }
+function etatSon() { return { fond: !fond.paused, defis: !musique.paused, cloche: !cloche.paused, vFond: +fond.volume.toFixed(2), vDefis: +musique.volume.toFixed(2) }; }
 // Une note : onde, fréquence, départ, durée, volume. Un souffle : bruit filtré, avec glissement du filtre.
 function note(f, t0, duree, vol, type = "sine", sortie) {
   const ac = audio, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
   o.connect(g).connect(sortie || maitre); o.start(t0); o.stop(t0 + duree + 0.05);
 }
-function souffle(t0, duree, vol, type, f0, f1, q = 1) {
+function souffle(t0, duree, vol, type, f0, f1, q = 1, sortie) {
   const ac = audio, b = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
   b.buffer = tamponBruit; b.loop = true; fl.type = type; fl.Q.value = q;
   fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1 || f0, t0 + duree);
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.02, duree / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
-  b.connect(fl).connect(g).connect(maitre); b.start(t0, Math.random()); b.stop(t0 + duree + 0.05);
+  b.connect(fl).connect(g).connect(sortie || maitre); b.start(t0, Math.random()); b.stop(t0 + duree + 0.05);
 }
 const SONS = {
   pas: (t) => souffle(t, 0.09, joueur && joueur.fantome ? 0.05 : 0.11, "lowpass", 380 + Math.random() * 260, 160),           // un fantôme marche plus sourd
@@ -823,43 +824,57 @@ const SONS = {
   faux: (t) => { note(98, t, 0.5, 0.1); note(92.5, t, 0.5, 0.07); },
   pouce: (t) => { note(659.25, t, 0.8, 0.04); note(987.8, t + 0.12, 1.0, 0.035); },
   feu: (t) => {                                              // le brasier du prologue : un grondement qui retombe, des craquements
-    souffle(t, 11, 0.13, "lowpass", 420, 110); souffle(t, 9, 0.05, "bandpass", 1400, 500, 0.7);
-    for (let i = 0; i < 46; i++) { const u = t + Math.pow(Math.random(), 1.6) * 9.5; souffle(u, 0.03 + Math.random() * 0.04, 0.05 + Math.random() * 0.09, "highpass", 1800 + Math.random() * 2600, 900); }
+    gFeu = audio.createGain(); gFeu.gain.value = 1; gFeu.connect(maitre);
+    souffle(t, 11, 0.13, "lowpass", 420, 110, 1, gFeu); souffle(t, 9, 0.05, "bandpass", 1400, 500, 0.7, gFeu);
+    for (let i = 0; i < 46; i++) { const u = t + Math.pow(Math.random(), 1.6) * 9.5; souffle(u, 0.03 + Math.random() * 0.04, 0.05 + Math.random() * 0.09, "highpass", 1800 + Math.random() * 2600, 900, 1, gFeu); }
   },
   boucle: (t) => { souffle(t, 1.5, 0.1, "lowpass", 180, 5000); note(55, t, 1.6, 0.1); },                                       // 16 h : tout est aspiré
   fin: (t) => { [220, 277.2, 329.6, 440, 554.4, 659.25].forEach((f, i) => note(f, t + i * 0.16, 3.2, 0.05)); },
 };
-function son(nom) { const ac = ctxSon(); if (!ac || !SONS[nom]) return; try { SONS[nom](ac.currentTime + 0.01); } catch (e) { /* pas de son : le jeu continue */ } }
-// L'ambiance : le vent dans le lycée vide, un bourdon grave, et un motif de boîte à musique qui se répète avec son écho.
-// Quand la boucle est brisée, le bourdon se tait et le motif passe en majeur.
+// Les jingles (ceux qui ont une hauteur et durent) passent l'un après l'autre : un second attend la fin du premier.
+// Un même son demandé deux fois de suite (moins de 90 ms) ne part qu'une fois. Rien ne sonne par-dessus la sonnerie, sauf les pas.
+const JINGLES = { indice: 0.7, prise: 0.45, juste: 1.0, faux: 0.55, pouce: 0.8, boucle: 1.6, fin: 3.2 };
+const dernierSon = {}; let jingleLibre = 0, gFeu = null;
+function son(nom) {
+  const ac = ctxSon(); if (!ac || !SONS[nom]) return;
+  const maintenant = ac.currentTime;
+  if (dernierSon[nom] !== undefined && maintenant - dernierSon[nom] < 0.09) return;
+  dernierSon[nom] = maintenant;
+  let t = maintenant + 0.01;
+  if (JINGLES[nom]) {
+    if (jingleLibre - maintenant > 2.5) return;              // trop de jingles en attente : celui-ci n'apporterait rien
+    if (!cloche.paused) {                                    // pas par-dessus la sonnerie : on attend sa fin si elle est proche, sinon on se tait
+      const reste = Math.max(0, (clocheFin || cloche.duration || 0) - cloche.currentTime);
+      if (reste > 1.5 && nom !== "fin") return; t = Math.max(t, maintenant + reste);
+    }
+    t = Math.max(t, jingleLibre); jingleLibre = t + JINGLES[nom];
+  }
+  try { SONS[nom](t); } catch (e) { /* pas de son : le jeu continue */ }
+}
+// Le motif de boîte à musique, avec son écho : il ne joue qu'une fois la boucle brisée, en majeur, quand tout le reste s'est tu.
 let amb = null;
 function ambiance() {
   const ac = ctxSon(); if (!ac || amb) return;
   try {
-    const vent = ac.createBufferSource(), fv = ac.createBiquadFilter(), gv = ac.createGain(), lfo = ac.createOscillator(), pl = ac.createGain();
-    vent.buffer = tamponBruit; vent.loop = true; fv.type = "lowpass"; fv.frequency.value = 340; gv.gain.value = 0.035;
-    lfo.frequency.value = 0.07; pl.gain.value = 0.02; lfo.connect(pl).connect(gv.gain);
-    vent.connect(fv).connect(gv).connect(maitre); vent.start(); lfo.start();
-    const gb = ac.createGain(); gb.gain.value = 0.028; gb.connect(maitre);
-    [55, 82.6].forEach((f) => { const o = ac.createOscillator(); o.frequency.value = f; o.connect(gb); o.start(); });
-    const echo = ac.createDelay(1.5), retour = ac.createGain(), gm = ac.createGain();                 // l'écho du titre : chaque note revient, plus faible
+    const echo = ac.createDelay(1.5), retour = ac.createGain(), gm = ac.createGain();
     echo.delayTime.value = 0.52; retour.gain.value = 0.42; gm.gain.value = 1; gm.connect(maitre); gm.connect(echo); echo.connect(retour).connect(echo); echo.connect(maitre);
-    amb = { gb, gm, pas: 0 };
-    const MINEUR = [329.6, 440, 523.25, 493.9, 0, 440, 329.6, 0, 293.7, 440, 523.25, 659.25, 0, 587.3, 493.9, 0, 0, 0, 0, 0];
+    amb = { gm, pas: 0 };
     const MAJEUR = [329.6, 440, 554.4, 493.9, 0, 440, 329.6, 0, 369.99, 440, 554.4, 659.25, 0, 587.3, 554.4, 0, 0, 0, 0, 0];
     setInterval(() => {
       if (!sonActif || menuOuvert || enPause || audio.state !== "running") return;
-      amb.gb.gain.setTargetAtTime(0, audio.currentTime, 1.5);           // le bourdon se tait : la musique des défis porte la boucle
-      if (!boucleBrisee) return;                                        // le motif à la boîte à musique ne revient qu'à la fin, en majeur
+      if (!boucleBrisee || !cloche.paused || audio.currentTime < jingleLibre + 1.2) return;   // après la sonnerie et l'accord de fin
       const f = MAJEUR[amb.pas++ % MAJEUR.length]; if (!f) return;
       const t0 = audio.currentTime + 0.05; note(f, t0, 2.6, 0.035, "sine", amb.gm); note(f * 2, t0, 1.2, 0.01, "triangle", amb.gm);
     }, 860);
   } catch (e) { amb = null; }
 }
-// Deux morceaux fournis par l'équipe, en fondu enchaîné : le fond pendant l'exploration, l'autre quand un défi se joue
+// Un seul fond sonore à la fois. Deux morceaux fournis par l'équipe : le fond pendant l'exploration, l'autre quand un défi se joue
 // (à moins de 6 m de ce que demande l'étape en cours d'un défi, ou carnet ouvert sur une question à trancher).
+// Le passage se fait l'un après l'autre : le premier s'éteint, puis le second monte. La sonnerie fait taire les deux.
 const musique = new Audio("audio/defis.mp3"), fond = new Audio("audio/fond.mp3");
 [musique, fond].forEach((m) => { m.loop = true; m.volume = 0; m.preload = "auto"; });
+const cloche = new Audio("audio/sonnerie.mp3"); cloche.preload = "auto"; cloche.volume = 0.5;
+let clocheFin = 0, clocheEnPause = false;
 function enDefi() {
   try {
     if (carnetOuvert && (Q.questions || []).some((q) => questionVisible(q) && !resolues.has(q.id))) return true;
@@ -871,33 +886,31 @@ function enDefi() {
   return false;
 }
 setInterval(() => {
-  const joue = typeof sonActif !== "undefined" && sonActif && !enPause && !menuOuvert && !boucleBrisee && !document.hidden;
-  const defi = joue && enDefi();
-  [[musique, defi ? 0.2 : 0], [fond, joue && !defi ? 0.22 : 0]].forEach(([m, veut]) => {
-    const v = m.volume + (veut - m.volume) * 0.12;
-    m.volume = Math.max(0, Math.min(1, Math.abs(veut - v) < 0.004 ? veut : v));
-    if (veut && m.paused) m.play().catch(() => {});
-    else if (!veut && !m.paused && m.volume < 0.01) m.pause();
+  const actif = typeof sonActif !== "undefined" && sonActif && !document.hidden;
+  // la sonnerie : coupée si le son l'est, suspendue en pause, raccourcie en fondu quand on le lui demande
+  if (!cloche.paused) {
+    if (!actif) { cloche.pause(); cloche.currentTime = 0; }
+    else if (menuOuvert) { cloche.pause(); clocheEnPause = true; }            // la pause suspend aussi la sonnerie
+    else if (clocheFin && cloche.currentTime > clocheFin - 0.6) { cloche.volume = Math.max(0, cloche.volume - 0.1); if (cloche.volume <= 0.01) { cloche.pause(); cloche.volume = 0.5; clocheFin = 0; } }
+  }
+  else if (clocheEnPause && actif && !menuOuvert) { clocheEnPause = false; cloche.play().catch(() => {}); }
+  const joue = actif && !enPause && !menuOuvert && !boucleBrisee && cloche.paused && !clocheEnPause;
+  const veut = !joue ? null : enDefi() ? musique : fond, autre = veut === musique ? fond : musique;
+  [musique, fond].forEach((m) => {
+    const cible = m === veut && autre.paused ? (m === fond ? 0.22 : 0.2) : 0;     // jamais deux morceaux ensemble
+    const v = m.volume + (cible - m.volume) * (cible ? 0.1 : 0.3);
+    m.volume = Math.max(0, Math.min(1, Math.abs(cible - v) < 0.004 ? cible : v));
+    if (cible && m.paused) m.play().catch(() => {});
+    else if (!cible && !m.paused && m.volume < 0.01) m.pause();
   });
-}, 120);
-function sonnerie(duree = 2.8) {
+}, 100);
+// La sonnerie du lycée : l'enregistrement fourni par l'équipe. `duree` la raccourcit (fondu), sinon elle sonne en entier.
+function sonnerie(duree) {
   if (typeof sonActif !== "undefined" && !sonActif) return;
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === "suspended") audio.resume();
-    const ac = audio, t0 = ac.currentTime + 0.05;
-    const sortie = ac.createGain();
-    sortie.gain.setValueAtTime(0, t0); sortie.gain.linearRampToValueAtTime(0.16, t0 + 0.04);
-    sortie.gain.setValueAtTime(0.16, t0 + duree - 0.25); sortie.gain.linearRampToValueAtTime(0, t0 + duree);
-    const marteau = ac.createGain(); marteau.gain.value = 0.55;                      // le battant frappe le timbre ~22 fois par seconde
-    const lfo = ac.createOscillator(); lfo.type = "square"; lfo.frequency.value = 22;
-    const prof = ac.createGain(); prof.gain.value = 0.45; lfo.connect(prof).connect(marteau.gain);
-    [[1240, 1, "triangle"], [2790, 0.4, "sine"], [4130, 0.18, "sine"], [620, 0.25, "sine"]].forEach(([f, g, type]) => {
-      const o = ac.createOscillator(); o.type = type; o.frequency.value = f;
-      const og = ac.createGain(); og.gain.value = g; o.connect(og).connect(marteau); o.start(t0); o.stop(t0 + duree);
-    });
-    marteau.connect(sortie).connect(ac.destination); ambiance(); lfo.start(t0); lfo.stop(t0 + duree);
-  } catch (e) { /* pas de son disponible : le jeu continue */ }
+  ctxSon(); ambiance();
+  [musique, fond].forEach((m) => { m.pause(); m.volume = 0; });      // la musique se tait net : la sonnerie sonne seule
+  clocheEnPause = false;
+  try { cloche.pause(); cloche.currentTime = 0; cloche.volume = 0.5; clocheFin = duree || 0; cloche.play().catch(() => {}); } catch (e) { /* pas de son : le jeu continue */ }
 }
 
 // Écran d'ouverture : l'incendie, la boucle. La boucle démarre (avec la sonnerie) quand on le quitte.
@@ -974,7 +987,7 @@ function fermerIntro() {
     document.getElementById("titre").classList.add("cache"); document.getElementById("prologue").classList.remove("cache");
     return;
   }
-  etapeIntro = "jeu";
+  etapeIntro = "jeu"; if (gFeu && audio) gFeu.gain.setTargetAtTime(0, audio.currentTime, 0.15);   // le brasier se tait avant la sonnerie
   el.style.opacity = 0; setTimeout(() => (el.style.display = "none"), 1000);
   enPause = false; departBoucle();
   document.body.classList.remove("accueil"); document.body.classList.add("joue");   // le rappel des touches s'efface
@@ -1713,7 +1726,7 @@ function finAtteinte() { return !!Q.fin && Q.fin.requiert.every((id) => defiFini
 function finJeu() {
   if (boucleBrisee) return;
   boucleBrisee = true;
-  sonnerie(1.2); setTimeout(() => son("fin"), 1600); fileToasts.length = Math.min(fileToasts.length, 1);   // la fin se regarde sans messages en attente
+  sonnerie(3); setTimeout(() => son("fin"), 3300); fileToasts.length = Math.min(fileToasts.length, 1);   // la fin se regarde sans messages en attente
   const v = document.getElementById("voile");
   v.style.transition = "opacity 2s"; v.style.background = "#fff2dc"; v.style.opacity = 1;
   setTimeout(() => {

@@ -21,6 +21,14 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 - **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
 - **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
 
+### Son vérifié : un seul fond sonore à la fois
+
+- **Sonnerie** : l'enregistrement fourni par l'équipe (« School Bell Longer ») remplace la sonnerie synthétisée. Elle sonne seule : la musique se coupe net et ne reprend qu'après. À la fin, elle est raccourcie à 3 s, puis vient l'accord final.
+- **Jamais deux musiques ensemble** : le fond et le morceau des défis ne se croisent plus, l'un s'éteint avant que l'autre ne monte. Le vent et le bourdon synthétisés sont retirés.
+- **Bruitages** : les jingles (indice, réussite, erreur…) passent l'un après l'autre, un même son ne part pas deux fois d'affilée, et rien ne sonne par-dessus la sonnerie. Le brasier du prologue se tait dès qu'on entre en jeu. La pause suspend la sonnerie.
+- **Vérifié par script** : état sonore relevé toutes les 50 ms sur une partie (titre, prologue, sonnerie, exploration, défi, pause, fin) : aucun instant avec deux fonds sonores. Partie complète rejouée jusqu'à la fin, sans erreur. Rien n'a été écouté à l'oreille.
+- **Visuels** : captures 2560 × 1440 du monde humain dans `docs/visuels/` (cour, hall, couloir, salle de classe, bibliothèque). Les fichiers « maquette » sont un étalonnage de nuit appliqué à la cour : l'extérieur du monde fantôme n'existe pas dans le jeu.
+
 ### Point jaune de proximité, crédits
 
 - **Le point jaune revient, mais seulement de près** : une petite lueur sur les indices et les objets, qui naît à 3,4 m, est pleine à 2 m et se renforce à portée d'interaction. Elle n'apparaît que dans la pièce où l'on se trouve et passe devant son support (elle était jusque-là noyée dans le mur ou le meuble).

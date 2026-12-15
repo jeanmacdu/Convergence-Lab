@@ -348,7 +348,8 @@ window.QUETES = {
     lignes: [
       ["Musique de fond", "« Mysterious Melody Loop », ncone"],
       ["Musique des défis", "« Funny Comedy Sneaky Music », mfcc"],
-      ["Sons et sonnerie", "synthétisés dans le navigateur"],
+      ["Sonnerie", "« School Bell Longer », u_jrqwaqm503"],
+      ["Bruitages", "synthétisés dans le navigateur"],
       ["Décors", "modélisés et éclairés dans Blender"],
       ["Moteur", "Babylon.js"],
       ["Polices", "Shippori Mincho, Montserrat (OFL)"],
