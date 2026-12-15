@@ -71,6 +71,25 @@ Toutes sont modélisées dans Blender, en deux mondes, avec la lumière précalc
 - Avant la fin, le monde humain se devine pièce par pièce : une pièce « réparée » perd ses cendres. PROPOSITION, pour que le joueur voie son avancée sans quitter le monde fantôme.
 - Les touches d'essai (E, F) ont été retirées du jeu. `?test` dans l'adresse rend la touche E aux développeurs.
 
+### Les PNJ : ceux qui sont restés (demande du 15/12)
+
+PROPOSITION. Le brief dit que le lycée est « rempli de fantômes » et qu'à la fin « tout le monde » retrouve le monde humain. Ces fantômes sont donc les autres victimes de l'incendie : quatre élèves et la bibliothécaire. Les mêmes personnes existent dans les deux mondes, fantômes pendant la boucle, vivantes après, exactement comme Sam et Inès.
+
+- **Ils rejouent leur journée à heures fixes** (principe de *The Sexy Brutale* et de *Majora's Mask*). On apprend où les trouver ; ils traversent les murs pour changer de poste.
+- **Chacun dit une chose utile**, jamais du décor muet. Une réplique par créneau, liée à une quête existante.
+- **La bibliothécaire** vient de la planche de personnages de l'équipe (cardigan bordeaux, lunettes, cheveux gris). Elle explique pourquoi la bibliothèque n'ouvre que de 11 h à 14 h : c'est sa journée, qu'elle répète.
+- Les noms (Mme Aubert, Théo, Jade, Lina, Malo) sont inventés et se changent dans `quetes.js`.
+
+| PNJ | Où et quand (monde fantôme) | Ce que sa réplique apporte |
+|---|---|---|
+| Mme Aubert, bibliothécaire | Hall 9 h–11 h, comptoir de la bibliothèque 11 h–14 h, sous l'horloge 14 h–16 h | Les horaires de la bibliothèque (ouvre la piste), puis le registre |
+| Théo | Hall 9 h–12 h, couloir 12 h–16 h | La sonnerie de 9 h ; le cahier rouge d'Inès sur son pupitre |
+| Jade | Hall 9 h–13 h, couloir 13 h–15 h 30, sous l'horloge 15 h 30–16 h | Pourquoi personne ne sort ; venir à deux sous l'horloge (ouvre la piste de 16 h) |
+| Lina | Salle de classe 9 h–13 h, couloir 13 h–16 h | Répondre à Inès au tableau ; le dire avant 16 h |
+| Malo | Devant la bibliothèque 9 h–11 h, dans la bibliothèque 11 h–14 h, hall 14 h–16 h | L'ouverture à 11 h ; le livre qu'Inès et Sam empruntent tour à tour |
+
+Dans le monde humain, on les retrouve dans le hall et la cour, avec une réplique d'épilogue chacun. L'élève fantôme du couloir (l'indice de l'horloge) reste telle qu'elle était.
+
 ## 5. Ce qui rend le jeu ludique
 
 - **La progression par la connaissance.** Indice (R) → piste → défi révélé. Un défi pas encore découvert apparaît en « ? ? ? » dans le carnet.

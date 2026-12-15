@@ -195,7 +195,7 @@
   <div class="etiq">Commandes</div>
   <ul>
     <li><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span><span>marcher · <kbd>⇧</kbd> courir · <kbd>Espace</kbd> sauter</span></li>
-    <li><span><kbd>R</kbd></span><span>examiner, ouvrir, agir</span></li>
+    <li><span><kbd>R</kbd></span><span>examiner, ouvrir, agir, parler</span></li>
     <li><span><kbd>J</kbd></span><span>carnet : défis, indices, pistes</span></li>
     <li><span><kbd>C</kbd></span><span>jouer l’autre élève (<span id="perso"></span>)</span></li>
     <li><span><kbd>Échap</kbd></span><span>pause</span></li>
@@ -316,7 +316,8 @@ function montrer(nom) {
   majLumieres(true);
   if (typeof majCendres === "function") majCendres(true);
   document.getElementById("monde").textContent = m.nom;
-  [joueur, ami].forEach((p) => { if (p && !!p.fantome !== (nom === "fantome")) formeFantome(p, nom === "fantome"); });
+  [joueur, ami, ...pnjs].forEach((p) => { if (p && !!p.fantome !== (nom === "fantome")) formeFantome(p, nom === "fantome"); });
+  placerPnj();
   legende();
 }
 function basculer() {
@@ -342,6 +343,22 @@ async function charger(fichier) {
     if (m.getTotalVertices() > 0) ombres.addShadowCaster(m);
   });
   return { pivot, anims, meshes: r.meshes, anim: null };
+}
+// PNJ : un modèle n'est chargé qu'une fois, puis copié (géométrie et textures partagées, squelette et matériaux propres).
+const conteneurs = {};
+async function instancier(fichier) {
+  if (!conteneurs[fichier]) conteneurs[fichier] = await BABYLON.SceneLoader.LoadAssetContainerAsync("./", fichier, scene);
+  const e = conteneurs[fichier].instantiateModelsToScene((n) => n, true, { doNotInstantiate: true });
+  const pivot = new BABYLON.TransformNode("pivot_pnj_" + fichier, scene);
+  e.rootNodes.forEach((r) => { r.parent = pivot; });
+  const anims = {};
+  e.animationGroups.forEach((g) => { g.stop(); anims[g.name] = g; });
+  const meshes = e.rootNodes.flatMap((r) => r.getChildMeshes(false));
+  meshes.forEach((m) => {
+    m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
+    if (/teeth/i.test(m.name)) m.setEnabled(false); else if (m.material) m.material.maxSimultaneousLights = 8;
+  });
+  return { pivot, anims, meshes, anim: null };
 }
 function jouer(p, nom, vitesse = 1) {
   if (p.anim !== nom) { for (const k in p.anims) p.anims[k].stop(); p.anims[nom].start(true, vitesse); p.anim = nom; }
@@ -405,6 +422,7 @@ corps.isVisible = false; corps.isPickable = false;
 corps.position.set(1.0, 0.83, 8.0);
 corps.ellipsoid = new V3(0.27, 0.8, 0.27);
 let joueur = null, ami = null, spectre = null, t = 0;
+const pnjs = [];
 let cap = Math.PI;                    // direction regardée (0 = vers +Z) ; au départ, vers le fond du couloir
 const vit = new V3(0, 0, 0);          // vitesse horizontale
 let vy = 0, auSol = true, sautDemande = 0, penche = 0;
@@ -484,6 +502,7 @@ scene.onBeforeRenderObservable.add(() => {
     const h = horaireFantome(minutesBoucle()), vers = spectre.enRoute && h ? new V3(h.position[0] - spectre.pivot.position.x, 0, h.position[1] - spectre.pivot.position.z) : d;
     spectre.pivot.rotation.y = tournerVers(spectre.pivot.rotation.y, Math.atan2(vers.x, vers.z), Math.min(1, dt * 1.5));
   }
+  majPnj(dt);
 });
 
 // ---------------------------------------------------------------- LA BOUCLE : 9 h → 16 h, puis tout recommence
@@ -560,6 +579,7 @@ function finBoucle() {
   setTimeout(() => {
     nBoucle++; tBoucle = 0; PORTES.forEach((p) => { p.ouverture = 0; p.voulue = 0; });
     if (spectre) { const h = horaireFantome(BOUCLE.debut); if (h) spectre.pivot.position.set(h.position[0], 0.05, h.position[1]); }
+    placerPnj();
     Q.defis.forEach((d) => { if (!defiFini(d)) d.etapes.forEach((e) => { if (e.parBoucle) faites.delete(d.id + "/" + e.id); }); });
     dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
     corps.position.copyFrom(DEPART); cap = Math.PI; vit.set(0, 0, 0); vy = 0;
@@ -718,6 +738,29 @@ function majFantome(dt) {                                // elle traverse les mu
   const d = c.subtract(p), l = Math.hypot(d.x, d.z);
   if (l > 0.05) { const k = Math.min(l, dt * 1.3) / l; p.x += d.x * k; p.z += d.z * k; spectre.enRoute = l > 0.4; } else spectre.enRoute = false;
 }
+// Les PNJ : fantômes à heures fixes pendant la boucle, humains à leur place une fois la boucle brisée.
+function horairePnj(n, m) { return n.d.horaires.find((h) => m >= enMinutes(h.de) && m < enMinutes(h.a)) || n.d.horaires[n.d.horaires.length - 1]; }
+function butPnj(n) { return courant === "humain" ? n.d.humain.position : horairePnj(n, minutesBoucle()).position; }
+function placerPnj() { pnjs.forEach((n) => { const b = butPnj(n); n.pivot.position.set(b[0], 0, b[1]); n.enRoute = false; }); }
+function majPnj(dt) {
+  pnjs.forEach((n, i) => {
+    const p = n.pivot.position, b = butPnj(n), dx = b[0] - p.x, dz = b[1] - p.z, l = Math.hypot(dx, dz);
+    const loin = dH(corps.position, p) > 22;                        // hors de vue : ni affiché, ni animé
+    if (n.pivot.isEnabled() === loin) n.pivot.setEnabled(!loin);
+    n.enRoute = l > 0.08;
+    if (n.enRoute) { const k = Math.min(l, dt * 1.25) / l; p.x += dx * k; p.z += dz * k; }
+    p.y = n.fantome ? 0.04 + 0.035 * Math.sin(t * 1.3 + i * 1.7) : 0;
+    if (loin) return;
+    jouer(n, n.enRoute ? "Marche" : "Repos", n.enRoute ? 0.9 : 0.7);
+    const vx = n.enRoute ? dx : corps.position.x - p.x, vz = n.enRoute ? dz : corps.position.z - p.z;
+    if (n.enRoute || Math.hypot(vx, vz) < 4.5) n.pivot.rotation.y = tournerVers(n.pivot.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 3));
+  });
+}
+function parler(n) {
+  const h = courant === "humain" ? n.d.humain : horairePnj(n, minutesBoucle());
+  fiche(n.d.nom, "« " + h.texte + " »", n.d.role + " · " + (Q.pieces[pieceA(n.pivot.position)] || ""));
+  if (h.revele) setTimeout(() => apprendre(h.revele), 900);
+}
 function posIndice(i) { return i.cible === "spectre" ? (spectre ? spectre.pivot.position : null) : V3.FromArray(i.position); }
 function examiner(i) {
   trouves.add(i.id);
@@ -869,11 +912,17 @@ function cibleProche() {
     const p = indicePresent(i) && posIndice(i);
     if (p && dH(corps.position, p) < (i.rayon || 1.3)) return { type: "indice", i, texte: "Examiner · " + i.titre };
   }
-  return null;
+  return pnjProche();
+}
+function pnjProche() {
+  let mieux = null, dm = 1.7;
+  pnjs.forEach((n) => { const d = dH(corps.position, n.pivot.position); if (n.pivot.isEnabled() && d < dm) { dm = d; mieux = n; } });
+  return mieux ? { type: "pnj", n: mieux, texte: "Parler à " + mieux.d.nom } : null;
 }
 function interagir() {
-  if (enReset || enPause || boucleBrisee) return;
-  const c = cibleProche(); if (!c) return;
+  if (enReset || enPause) return;
+  const c = boucleBrisee ? pnjProche() : cibleProche(); if (!c) return;     // après la fin, il reste les vivants à qui parler
+  if (c.type === "pnj") { parler(c.n); return; }
   if (c.type === "fermee") { fiche("Porte fermée", c.texte.replace("Fermée · ", "La bibliothèque est ") + ". Il faudra revenir à la bonne heure.", "Couloir"); return; }
   if (c.type === "porte") { c.p.voulue = 1; signaler("interaction", c.p.id); }
   else if (c.type === "tableau") {
@@ -886,7 +935,7 @@ function interagir() {
   else if (c.type === "indice") examiner(c.i);
 }
 function majInvite() {
-  const c = enReset || enPause || pageOuverte || carnetOuvert || boucleBrisee ? null : cibleProche();
+  const c = enReset || enPause || pageOuverte || carnetOuvert ? null : boucleBrisee ? pnjProche() : cibleProche();
   const el = document.getElementById("invite");
   el.classList.toggle("vu", !!c);
   if (c) el.querySelector("span").textContent = c.texte;
@@ -1079,10 +1128,15 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
     if (m.material) { m.material.alpha = 0.5; m.material.transparencyMode = 2; m.material.emissiveColor = new BABYLON.Color3(0.45, 0.65, 1.0); m.material.backFaceCulling = true; }
   });
   seulement.fantome.push(spectre.pivot);
+  for (const d of Q.pnj || []) {
+    const n = await instancier(d.modele); n.d = d; n.nom = d.nom;
+    if (d.teinte) n.meshes.forEach((m) => { if (m.material && /suit/i.test(m.name)) m.material.albedoColor = new BABYLON.Color3(...d.teinte); });
+    pnjs.push(n);
+  }
   montrer(courant); legende();
   majPiste(); ouvrirIntro();
   if (new URLSearchParams(location.search).has("sansintro")) { document.getElementById("intro").style.display = "none"; enPause = false; document.body.classList.remove("accueil"); departBoucle(); }
-  window.ETAT = () => ({ pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+  window.ETAT = () => ({ pnj: pnjs.map((n) => [n.d.id, +n.pivot.position.x.toFixed(1), +n.pivot.position.z.toFixed(1), n.pivot.isEnabled(), !!n.fantome]), pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
   window.PRET = true;
 })();
 

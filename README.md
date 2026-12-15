@@ -33,7 +33,7 @@ L'interface est en verre dépoli (glassmorphism, CSS `backdrop-filter`) avec les
 
 | Dossier | Contenu |
 |---|---|
-| `assets3d/web/` | Le jeu (Babylon.js) : hall, couloir, salle de classe et bibliothèque, deux mondes, deux élèves jouables (fantômes tant que la boucle tient), horloge de la boucle, carnet. Les `*_collisions.json` sont les volumes de collision du mobilier. |
+| `assets3d/web/` | Le jeu (Babylon.js) : hall, couloir, salle de classe et bibliothèque, deux mondes, deux élèves jouables (fantômes tant que la boucle tient), cinq PNJ à horaires fixes (décrits dans `quetes.js`), horloge de la boucle, carnet. Les `*_collisions.json` sont les volumes de collision du mobilier. |
 | `assets3d/web/quetes.js` | **Indices, pistes, défis et fin**, en données. C'est le seul fichier à modifier pour placer un indice ou ajouter un défi ; le mode d'emploi est en tête du fichier. |
 | `assets3d/ecole/` | Mobilier du pack « École de quartier » fourni par l'équipe (radiateurs, panneau d'affichage, plantes, corbeilles, console, manuels, lampe, cartables), placé dans Blender et cuit avec le reste. |
 | `assets3d/` | Les scripts Blender : `hall.py` (le hall d'entrée), `couloir.py` (le couloir), `salle_classe.py` (la salle de classe), `bibliotheque.py` (la bibliothèque), `cour.py` (la cour et la façade, monde humain), `audit_scene.py` (contrôle des placements : objets hors pièce, meubles dans un mur), `collisions.py` (boîtes de collision du mobilier), `dessin_sam.py` (le dessin de Sam du journal d'Inès, rendu au trait depuis son modèle 3D), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web, lumière cuite dans les textures). Rendus 4K, plan de film et bande webtoon. |
@@ -47,7 +47,7 @@ L'interface est en verre dépoli (glassmorphism, CSS `backdrop-filter`) avec les
 python3 -m http.server 8765 --directory assets3d/web
 ```
 
-Puis ouvrir http://localhost:8765. Touches : ZQSD ou flèches, Maj pour courir, Espace pour sauter, C pour changer de personnage, **R pour examiner ou agir**, **J pour le carnet**, **H pour l'aide**, **Échap pour la pause**.
+Puis ouvrir http://localhost:8765. Touches : ZQSD ou flèches, Maj pour courir, Espace pour sauter, C pour changer de personnage, **R pour examiner, agir ou parler**, **J pour le carnet**, **H pour l'aide**, **Échap pour la pause**.
 
 Une boucle dure 10 minutes réelles (réglage dans `quetes.js`). Pour tester : http://localhost:8765/?vitesse=20 (boucle 20 fois plus rapide), `?sansintro` (saute l'écran d'ouverture). Le joueur ne choisit ni son monde ni sa forme : Sam et Inès sont des fantômes dans le monde fantôme, et ne redeviennent humains qu'à la fin. Pour les essais seulement, `?test` réactive la touche E (changer de monde).
 

@@ -43,6 +43,71 @@ window.QUETES = {
     { de: "14:00", a: "16:00", position: [0.4, -26.6] },
   ],
 
+  // ------------------------------------------------------------ PNJ : ceux qui sont restés
+  // PROPOSITION — le brief veut un lycée « rempli de fantômes ». Ce sont les autres élèves et la bibliothécaire, pris dans
+  // l'incendie. Ils rejouent leur journée à heures fixes (principe de The Sexy Brutale et de Majora's Mask) : on apprend où
+  // les trouver, et chacun dit une chose utile à une quête. Quand la boucle est brisée, ils redeviennent humains (brief :
+  // « tout le monde retourne dans le monde des humains »). Noms inventés. Positions [x, z] ; ils traversent les murs.
+  // teinte : nuance du pull, pour distinguer les élèves qui partagent un modèle. revele : pistes ouvertes par la réplique.
+  pnj: [
+    {
+      id: "bibliothecaire", nom: "Mme Aubert", role: "Bibliothécaire", modele: "bibliothecaire.glb",
+      horaires: [
+        { de: "09:00", a: "11:00", position: [-2.4, 5.2], revele: ["p_biblio"],
+          texte: "La bibliothèque ? Pas avant 11 h. Et je ferme à 14 h, comme tous les jours. Comme tous les jours…" },
+        { de: "11:00", a: "14:00", position: [-4.6, -13.15],
+          texte: "Tout est noté dans le registre, sur le comptoir. Il y a un livre qui ne passe jamais une nuit sur son rayon." },
+        { de: "14:00", a: "16:00", position: [1.3, -25.2],
+          texte: "C’est fermé. Je viens voir l’heure, et il est toujours presque 16 h." },
+      ],
+      humain: { position: [-2.0, 14.2], texte: "Vous me rendrez ce livre demain. Demain… j’aime bien dire ce mot." },
+    },
+    {
+      id: "theo", nom: "Théo", role: "Élève", modele: "eleve_garcon.glb", teinte: [0.55, 0.75, 0.6],
+      horaires: [
+        { de: "09:00", a: "12:00", position: [2.6, 11.5],
+          texte: "Tu as entendu la sonnerie ? 9 h. Elle sonne toujours 9 h, et on est toujours là." },
+        { de: "12:00", a: "16:00", position: [1.6, -4.5],
+          texte: "Inès écrit dans un cahier rouge, en classe. Elle le laisse sur son pupitre. Moi, je n’ai jamais osé l’ouvrir." },
+      ],
+      humain: { position: [4.4, 22.6], texte: "Il est 16 h passées. Ça ne m’était jamais arrivé." },
+    },
+    {
+      id: "jade", nom: "Jade", role: "Élève", modele: "eleve_fille.glb", teinte: [0.95, 0.8, 0.5],
+      horaires: [
+        { de: "09:00", a: "13:00", position: [-1.8, 13.6],
+          texte: "La grande porte ne s’ouvre plus depuis l’incendie. Alors on est tous restés." },
+        { de: "13:00", a: "15:30", position: [1.5, -22.0],
+          texte: "Tu vois l’élève qui flotte, là-bas ? Elle finit toujours devant l’horloge. Comme nous tous." },
+        { de: "15:30", a: "16:00", position: [-1.4, -26.2], revele: ["p_16h"],
+          texte: "On finit tous ici, sous l’horloge, à attendre 16 h. Mais personne n’y est jamais venu à deux." },
+      ],
+      humain: { position: [-1.2, 20.5], texte: "Vous deux. Enfin." },
+    },
+    {
+      id: "lina", nom: "Lina", role: "Élève", modele: "eleve_fille.glb", teinte: [0.6, 0.65, 0.95],
+      horaires: [
+        { de: "09:00", a: "13:00", position: [-4.4, -10.4],
+          texte: "Sam regarde le tableau, jamais Inès. S’il a quelque chose à lui répondre, c’est là qu’elle le verra." },
+        { de: "13:00", a: "16:00", position: [-1.4, -10.5],
+          texte: "À 16 h, tout s’efface : le tableau, la journée. Ce qu’on veut dire, il faut le dire avant." },
+      ],
+      humain: { position: [-4.6, 27.0], texte: "Tu sens ? Ça ne sent plus la fumée." },
+    },
+    {
+      id: "malo", nom: "Malo", role: "Élève", modele: "eleve_garcon.glb", teinte: [0.9, 0.6, 0.5],
+      horaires: [
+        { de: "09:00", a: "11:00", position: [-1.3, -15.4], revele: ["p_biblio"],
+          texte: "J’attends l’ouverture. 11 h, pas avant : c’est écrit sur le panneau du hall." },
+        { de: "11:00", a: "14:00", position: [-7.2, -21.5],
+          texte: "Inès emprunte toujours le même livre. Le lendemain, c’est Sam qui le prend. Ils ne se croisent jamais." },
+        { de: "14:00", a: "16:00", position: [0.5, 5.0],
+          texte: "Fermé. Je reviendrai demain. Enfin… « demain »." },
+      ],
+      humain: { position: [2.0, 11.0], texte: "C’était la sonnerie de fin des cours. La vraie." },
+    },
+  ],
+
   // ------------------------------------------------------------ INDICES : ce qu'on examine dans le décor (R)
   // cible: "spectre" suit l'élève fantôme ; sinon position [x, y, z]. revele : pistes ouvertes par l'indice.
   indices: [

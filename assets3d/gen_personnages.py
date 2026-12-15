@@ -14,6 +14,7 @@ os.makedirs(os.path.join(CTRL, "textures"), exist_ok=True)
 
 # Tenues d'après la planche « Personnages » de l'équipe DA : gilet gris, chemise blanche, bas anthracite.
 GRIS, CHEMISE_GRISE, BLANC, ANTHRACITE = (150, 150, 146), (112, 116, 117), (230, 230, 224), (44, 50, 54)
+BORDEAUX = (104, 30, 40)
 SPECS = {
     "eleve_garcon": dict(pheno=dict(gender=1.0, age=0.36, muscle=0.4, weight=0.4, height=0.6, proportions=0.65),
                          skin="young_caucasian_male", hair="short02", brows="eyebrow001", cheveux=(74, 48, 36),
@@ -24,7 +25,50 @@ SPECS = {
     "jeune_fille_fantome": dict(pheno=dict(gender=0.0, age=0.31, muscle=0.35, weight=0.38, height=0.4, proportions=0.6),
                                 skin="young_caucasian_female", hair="long01", brows="eyebrow001",
                                 clothes=["female_elegantsuit01"], spectre=True),
+    # La bibliothécaire, d'après la planche de personnages de l'équipe (cardigan bordeaux, lunettes, cheveux gris).
+    "bibliothecaire": dict(pheno=dict(gender=0.0, age=0.74, muscle=0.35, weight=0.5, height=0.42, proportions=0.5),
+                           skin="middleage_caucasian_female", hair="ponytail01", brows="eyebrow001", cheveux=(150, 146, 140),
+                           clothes=["female_elegantsuit01", "shoes04"], tenue=dict(pull=BORDEAUX, manches=BORDEAUX, bas=ANTHRACITE),
+                           lunettes=True),
 }
+
+
+def lunettes(arm, yeux):
+    """Monture ronde, posée devant les yeux et liée à l'os de la tête."""
+    pts = [yeux.matrix_world @ v.co for v in yeux.data.vertices]
+    cx = sum(p.x for p in pts) / len(pts)
+    y = min(p.y for p in pts) - 0.014
+    morceaux = []
+
+    def piece(op, **kw):
+        op(**kw)
+        morceaux.append(bpy.context.active_object)
+
+    xs = []
+    for cote in (-1, 1):
+        oeil = [p for p in pts if (p.x - cx) * cote > 0]
+        ex, ez = sum(p.x for p in oeil) / len(oeil), sum(p.z for p in oeil) / len(oeil)
+        xs.append(ex)
+        piece(bpy.ops.mesh.primitive_torus_add, location=(ex, y, ez), rotation=(math.pi / 2, 0, 0), major_radius=0.023, minor_radius=0.0022,
+              major_segments=20, minor_segments=6)
+        piece(bpy.ops.mesh.primitive_cylinder_add, location=(ex + cote * 0.03, y + 0.045, ez + 0.003), rotation=(math.pi / 2, 0, 0),
+              radius=0.0018, depth=0.095, vertices=6)                      # branche
+    piece(bpy.ops.mesh.primitive_cylinder_add, location=(cx, y, ez + 0.004), rotation=(0, math.pi / 2, 0), radius=0.0018,
+          depth=abs(xs[1] - xs[0]) - 0.046, vertices=6)                    # pont
+    with bpy.context.temp_override(active_object=morceaux[0], selected_objects=morceaux, selected_editable_objects=morceaux):
+        bpy.ops.object.join()
+    ob = morceaux[0]
+    ob.name = ob.data.name = "lunettes"
+    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    m = bpy.data.materials.new("lunettes"); m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.035, 0.03, 1)
+    ob.data.materials.append(m)
+    os_tete = next(b.name for b in arm.data.bones if b.name.lower() in ("head", "tete")) 
+    ob.vertex_groups.new(name=os_tete).add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+    ob.parent = arm
+    ob.modifiers.new("Armature", "ARMATURE").object = arm
+    return ob
 
 
 def lire(img):
@@ -342,6 +386,8 @@ for NOM, spec in SPECS.items():
             for p in ob.data.polygons:
                 p.use_smooth = True
     alpha_mats = simplifier_materiaux(objs, spectre)
+    if spec.get("lunettes"):
+        objs.append(lunettes(arm, next(o for o in objs if "low-poly" in o.name or "eye" in o.name.lower() and "brow" not in o.name.lower() and "lash" not in o.name.lower())))
     anims = animer(arm, spectre)
     bpy.context.scene.render.fps = 24
     try:

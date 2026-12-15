@@ -156,3 +156,28 @@ Sans les défis réussis, à 16 h la boucle revient bien à 9 h dans le hall, bo
 
 Non vérifié : le jeu n'a été essayé ni sur un autre ordinateur, ni sur un vrai téléphone, ni sur un écran 4K physique (la définition 4K découle du réglage mesuré, pas d'un essai sur un tel écran).
 
+## Coût des PNJ (15/12, après-midi)
+
+Cinq PNJ ajoutés : la bibliothécaire et quatre élèves. Mesure « sans » puis « avec » dans la même session Chrome, à la suite, même protocole. Fenêtre de 1512 × 771 points, image calculée en 3024 × 1542 pixels. La machine était plus disponible que lors des mesures du matin (plus aucune cuisson Blender en cours) : ces chiffres ne se comparent qu'entre eux, pas avec le tableau précédent.
+
+| Lieu | PNJ visibles | Images/s sans → avec | 99e centile sans → avec | Processeur sans → avec | Carte graphique | Appels de dessin sans → avec |
+|---|---|---|---|---|---|---|
+| Hall, monde fantôme | 4 | 120 → 120 | 8,9 → 9,2 ms | 2,7 → 5,1 ms | 5,4 → 5,9 ms | 45 → 122 |
+| Couloir, fantôme | 3 | 120 → 120 | 9,4 → 8,9 ms | 3,0 → 4,9 ms | 5,4 → 5,9 ms | 59 → 94 |
+| Salle de classe, fantôme | 5 | 120 → 120 | 8,8 → 9,4 ms | 2,9 → 5,1 ms | 5,4 → 5,8 ms | 63 → 120 |
+| Bibliothèque, fantôme | 2 | 120 → 120 | 9,3 → 9,0 ms | 2,9 → 3,9 ms | 5,4 → 5,6 ms | 54 → 76 |
+| Hall, monde humain | 5 | 120 → 120 | 9,4 → 9,2 ms | 2,1 → 3,6 ms | 5,4 → 5,7 ms | 43 → 115 |
+| Cour, humain | 5 | 120 → 120 | 9,2 → 9,3 ms | 2,0 → 3,2 ms | 5,4 → 5,6 ms | 39 → 111 |
+
+**Lecture.** Le jeu reste au plafond de l'écran (120 images/s) partout. Les PNJ coûtent environ 2 ms de processeur par image et 15 à 20 appels de dessin chacun : un personnage compte une dizaine de maillages, et la forme fantôme, translucide, les dessine deux fois. Sur une machine plus faible, c'est le premier poste à alléger (fusionner les maillages d'un PNJ, ou un modèle simplifié de loin).
+
+Ce qui limite le coût :
+
+- un modèle n'est chargé qu'une fois, puis copié : géométrie et textures partagées entre les élèves ; un seul fichier nouveau, `bibliothecaire.glb` (3,5 Mo) ;
+- un PNJ à plus de 22 m du joueur n'est ni affiché ni animé ;
+- les PNJ fantômes ne projettent pas d'ombre ; les dents sont désactivées comme pour les autres personnages.
+
+Total : 8 squelettes, 380 000 triangles chargés, 72 Mo de fichiers (25), 211 Mo de mémoire JavaScript (152 Mo sans les PNJ).
+
+Parcours revérifié avec les PNJ : les cinq répliques du matin, les déplacements de midi (ils marchent vers leur nouveau poste), la priorité des indices sur les PNJ, toute la chaîne de quêtes jusqu'à la fin, puis les cinq répliques du monde humain dans le hall et la cour.
+
