@@ -216,7 +216,17 @@
   #menuTitre .texte { text-align: left; margin: 0 0 14px; }
   #menuTitre .texte p { display: flex; justify-content: space-between; gap: 18px; margin: 0; padding: 7px 4px; font: 400 13px/1.5 var(--sans); color: var(--os2); border-bottom: 1px solid rgba(239, 233, 220, .1); }
   #menuTitre .texte p b { font: 600 10px/1.9 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os); white-space: nowrap; }
-  #menuTitre .texte p.seul { display: block; border: 0; font: 400 14px/1.65 var(--serif); }
+  #menuTitre .texte p.seul { display: block; border: 0; font: 400 13px/1.65 var(--serif); color: var(--os3); text-align: center; padding-top: 10px; }
+  #menuTitre .texte h5 { margin: 0 0 12px; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--braise); text-align: center; }
+  #intro.large #menuTitre { width: min(470px, 88vw); }
+  #carnet h4.vif { color: var(--braise2); }
+  .question.ouverte { border: 1px solid rgba(224, 102, 46, .5); background: rgba(224, 102, 46, .07); padding: 15px 17px 17px; margin: 0 0 14px; }
+  .question small.de { margin-top: 0; color: var(--braise2); letter-spacing: .26em; }
+  .question .choix.liste { flex-direction: column; gap: 6px; }
+  #carnet .choix.liste button { display: flex; gap: 12px; width: 100%; padding: 10px 14px; font-size: 13.5px; }
+  #carnet .choix.liste button u { text-decoration: none; font-weight: 700; color: var(--braise2); }
+  #carnet .carte .aq { display: block; margin-top: 8px; font: 600 9.5px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--braise2); font-style: normal; }
+  #piste i.q { display: block; }
   #menu img.logo { display: block; width: min(300px, 60vw); height: auto; margin: 0 auto 6px; opacity: .95; }
   #intro.menu { cursor: default; }
   #cartons { transition: opacity .7s; }
@@ -831,12 +841,37 @@ function ambiance() {
     const MAJEUR = [329.6, 440, 554.4, 493.9, 0, 440, 329.6, 0, 369.99, 440, 554.4, 659.25, 0, 587.3, 554.4, 0, 0, 0, 0, 0];
     setInterval(() => {
       if (!sonActif || menuOuvert || enPause || audio.state !== "running") return;
-      amb.gb.gain.setTargetAtTime(boucleBrisee ? 0 : 0.028, audio.currentTime, 1.5);
-      const f = (boucleBrisee ? MAJEUR : MINEUR)[amb.pas++ % MINEUR.length]; if (!f) return;
+      amb.gb.gain.setTargetAtTime(0, audio.currentTime, 1.5);           // le bourdon se tait : la musique des défis porte la boucle
+      if (!boucleBrisee) return;                                        // le motif à la boîte à musique ne revient qu'à la fin, en majeur
+      const f = MAJEUR[amb.pas++ % MAJEUR.length]; if (!f) return;
       const t0 = audio.currentTime + 0.05; note(f, t0, 2.6, 0.035, "sine", amb.gm); note(f * 2, t0, 1.2, 0.01, "triangle", amb.gm);
     }, 860);
   } catch (e) { amb = null; }
 }
+// Deux morceaux fournis par l'équipe, en fondu enchaîné : le fond pendant l'exploration, l'autre quand un défi se joue
+// (à moins de 6 m de ce que demande l'étape en cours d'un défi, ou carnet ouvert sur une question à trancher).
+const musique = new Audio("audio/defis.mp3"), fond = new Audio("audio/fond.mp3");
+[musique, fond].forEach((m) => { m.loop = true; m.volume = 0; m.preload = "auto"; });
+function enDefi() {
+  try {
+    if (carnetOuvert && (Q.questions || []).some((q) => questionVisible(q) && !resolues.has(q.id))) return true;
+    for (const d of Q.defis) {
+      if (!d.defi || !defiRevele(d) || !defiDispo(d) || defiFini(d)) continue;
+      if (ciblesEtape(d, etapeCourante(d)).some((c) => Math.hypot(c[0] - corps.position.x, c[2] - corps.position.z) < 6)) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+setInterval(() => {
+  const joue = typeof sonActif !== "undefined" && sonActif && !enPause && !menuOuvert && !boucleBrisee && !document.hidden;
+  const defi = joue && enDefi();
+  [[musique, defi ? 0.2 : 0], [fond, joue && !defi ? 0.22 : 0]].forEach(([m, veut]) => {
+    const v = m.volume + (veut - m.volume) * 0.12;
+    m.volume = Math.max(0, Math.min(1, Math.abs(veut - v) < 0.004 ? veut : v));
+    if (veut && m.paused) m.play().catch(() => {});
+    else if (!veut && !m.paused && m.volume < 0.01) m.pause();
+  });
+}, 120);
 function sonnerie(duree = 2.8) {
   if (typeof sonActif !== "undefined" && !sonActif) return;
   try {
@@ -897,8 +932,10 @@ function lignesTitre() {
        : ecranTitre === "options" ? [["son", "Son", sonActif ? "activé" : "coupé"], ["camera", "Caméra", SENSIB[sensib][0]], ["retour", "Retour"]] : [["retour", "Retour"]];
 }
 function dessinerTitre() {
+  document.getElementById("intro").classList.remove("large");
   const texte = ecranTitre === "commandes" ? COMMANDES.map((c) => "<p><b>" + c[0] + "</b>" + c[1] + "</p>").join("")
-    : ecranTitre === "credits" ? '<p class="seul">Un jeu du Convergence Lab, Efrei Bordeaux, décembre 2026.</p><p class="seul">Décors modélisés et éclairés dans Blender. Moteur : Babylon.js. Polices : Shippori Mincho et Montserrat (licence OFL). Sonnerie synthétisée. Le jeu ne collecte aucune donnée.</p>' : "";
+    : ecranTitre === "credits" ? ((C) => '<h5>' + C.cadre + '</h5>' +
+        C.lignes.map((l) => "<p><b>" + l[0] + "</b>" + l[1] + "</p>").join("") + '<p class="seul">Le jeu ne collecte aucune donnée.</p>')(window.QUETES.credits) : "";
   document.getElementById("menuTitre").innerHTML = (texte ? '<div class="texte">' + texte + "</div>" : "") +
     lignesTitre().map(([id, t, info], k) => '<button data-m="' + id + '" class="' + (k === choixTitre ? "choisi" : "") + '">' + t + (info ? "<small>" + info + "</small>" : "") + "</button>").join("");
 }
@@ -1172,7 +1209,7 @@ function conclure(q) {
   majPiste(); dessinerCarnet();
 }
 function majQuestions() {
-  for (const q of Q.questions || []) if (!questionsVues.has(q.id) && questionVisible(q)) { questionsVues.add(q.id); toast("Une question se pose", q.titre + " · carnet (J)", "defi"); majPiste(); }
+  for (const q of Q.questions || []) if (!questionsVues.has(q.id) && questionVisible(q)) { questionsVues.add(q.id); toast(q.de || "Une question se pose", q.titre + " · carnet (J)", "defi"); majPiste(); }
 }
 // L'apprentissage des commandes : une seule consigne à l'écran, qui s'efface dès qu'on l'a faite. Jamais de liste.
 const tuto = { i: -1, t: 0, dist: 0, vu: {}, fini: !(Q.apprentissage || []).length };
@@ -1250,7 +1287,8 @@ function majPisteTexte() {
   const el = document.getElementById("piste");
   if (boucleBrisee) { el.innerHTML = '<b>Fin</b><span>' + Q.fin.titre + "</span>"; return; }
   const d = Q.defis.find((x) => defiRevele(x) && defiDispo(x) && !defiFini(x) && etapeCourante(x).type !== "a_definir");
-  const pouce = aideDispo() ? "<i>G · coup de pouce</i>" : "";
+  const nq0 = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id) && !verrouille(q.id)).length;
+  const pouce = (nq0 ? '<i class="q">J · ' + (nq0 > 1 ? nq0 + " questions" : "une question") + " à trancher</i>" : "") + (aideDispo() ? "<i>G · coup de pouce</i>" : "");
   if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + texteEtape(d, etapeCourante(d)) + "</em>" + pouce; return; }
   const nq = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id)).length;
   el.innerHTML = "<b>Enquête</b><span>" + (nq ? "Une question attend dans le carnet." : "Observer, interroger, déduire.") + "</span><em>R : examiner, parler · J : carnet</em>" + pouce;
@@ -1782,6 +1820,8 @@ function dessinerCarnet() {
     const etat = fini ? "réussi" : dispo ? "en cours" : "plus tard";
     g += '<div class="carte ' + (fini ? "fini" : "") + (queteVue === d.id ? " choisie" : "") + '" data-quete="' + d.id + '"><small>' + esc(d.qui || "Mission") + '<i class="etat">' + (nI ? nI + " indice" + (nI > 1 ? "s" : "") + " · " : "") + etat + "</i></small><b>" + esc(d.titre) + "</b>";
     if (d.description) g += "<p>" + esc(d.description) + "</p>";
+    const nQ = (Q.questions || []).filter((q) => q.quete === d.id && questionVisible(q) && !resolues.has(q.id)).length;
+    if (nQ) g += '<i class="aq">● ' + nQ + " question" + (nQ > 1 ? "s" : "") + " à trancher</i>";
     const ec = etapeCourante(d);                           // on ne lit que ce qui est fait et l'étape en cours : la suite reste à découvrir
     g += "<ul>" + d.etapes.map((e) => {
       const f = faites.has(d.id + "/" + e.id);
@@ -1799,15 +1839,19 @@ function dessinerCarnet() {
   g += '<div class="carte' + (queteVue === "_libres" ? " choisie" : "") + '" data-quete="_libres"><small>Hors quête<i class="etat">' + libres + " indice" + (libres > 1 ? "s" : "") + "</i></small><b>Autres observations</b><p>Ce qui ne se rattache encore à aucune quête, et ce que vous avez compris.</p></div>";
   if (queteVue !== "_libres" && !(defi(queteVue) && defiRevele(defi(queteVue)))) queteVue = "_libres";
   const dv = defi(queteVue), titreVue = dv ? dv.titre : "Autres observations";
-  const qs = (Q.questions || []).filter((q) => questionVisible(q) && queteDe(q) === queteVue);
-  if (qs.length) dr += qs.map((q) => {
-    if (resolues.has(q.id)) return '<div class="question resolue"><b>' + esc(q.titre) + "</b><p>" + esc(q.conclusion) + "</p></div>";
-    const ferme = verrouille(q.id), r = reponses[q.id] || [];
-    return '<div class="question"><b>' + esc(q.titre) + "</b>" + q.parts.map((pt, k) => (pt.libelle ? "<small>" + esc(pt.libelle) + "</small>" : "") + '<div class="choix">' +
-      pt.choix.map((c, j) => '<button data-q="' + q.id + '" data-p="' + k + '" data-c="' + j + '"' + (r[k] === j ? ' class="choisi"' : "") + (ferme ? " disabled" : "") + ">" + esc(c) + "</button>").join("") + "</div>").join("") +
+  const dessinerQ = (q) => {
+    const ferme = verrouille(q.id), r = reponses[q.id] || [], liste = q.parts.length === 1;
+    return '<div class="question ouverte">' + (q.de ? '<small class="de">' + esc(q.de) + "</small>" : "") + "<b>" + esc(q.titre) + "</b>" + (q.intro ? "<p>" + esc(q.intro) + "</p>" : "") +
+      q.parts.map((pt, k) => (pt.libelle ? "<small>" + esc(pt.libelle) + "</small>" : "") + '<div class="choix' + (liste ? " liste" : "") + '">' +
+      pt.choix.map((c, j) => '<button data-q="' + q.id + '" data-p="' + k + '" data-c="' + j + '"' + (r[k] === j ? ' class="choisi"' : "") + (ferme ? " disabled" : "") + ">" + (liste ? "<u>" + "ABCDEFG"[j] + "</u>" : "") + esc(c) + "</button>").join("") + "</div>").join("") +
       (ferme ? '<p>Ce raisonnement ne tenait pas. On y repensera à ' + heureCourte(verrous[q.id]) + ".</p>"
              : '<button class="conclure" data-conclure="' + q.id + '"' + (q.parts.some((_, k) => r[k] === undefined) ? " disabled" : "") + ">Conclure</button>") + "</div>";
-  }).join("") + "<h4>Indices</h4>";
+  };
+  const ouvertes = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id));
+  if (ouvertes.length) dr += '<h4 class="vif">À trancher</h4>' + ouvertes.map(dessinerQ).join("");
+  const faitesQ = (Q.questions || []).filter((q) => resolues.has(q.id) && (queteDe(q) === queteVue || q.quete === queteVue));
+  if (faitesQ.length) dr += "<h4>Déductions</h4>" + faitesQ.map((q) => '<div class="question resolue">' + (q.de ? '<small class="de">' + esc(q.de) + "</small>" : "") + "<b>" + esc(q.titre) + "</b><p>" + esc(q.conclusion) + "</p></div>").join("");
+  if (ouvertes.length || faitesQ.length) dr += "<h4>Indices</h4>";
   const tous = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === queteVue);
   dr += tous.length ? tous.map((i) => '<div class="indice"><small>' + esc(i.lieu || "") + "</small><b>" + esc(i.titre) + "</b><p>" + esc(i.texte) + "</p>" +
         ["Sam", "Inès"].filter((n) => regards.has(i.id + "/" + n)).map((n) => '<div class="pensee"><u>' + n + "</u>" + esc(i[n === "Sam" ? "sam" : "ines"]) + "</div>").join("") +

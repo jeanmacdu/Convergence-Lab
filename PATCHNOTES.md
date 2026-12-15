@@ -21,6 +21,12 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 - **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
 - **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
 
+### Musique, carnet, crédits
+
+- **Deux morceaux fournis par l'équipe**, en fondu enchaîné : « Mysterious Melody Loop » (ncone) en fond pendant l'exploration, « Funny Comedy Sneaky Music » (mfcc) quand un défi se joue (à moins de 6 m de ce que demande l'étape en cours d'un défi, ou carnet ouvert sur une question à trancher — PROPOSITION). Ils se taisent en pause et à la fin. Le motif synthétisé ne revient qu'à la fin, en majeur. Licence des deux fichiers à confirmer par l'équipe.
+- **Carnet** : les questions ouvertes passent en tête, dans un bloc « À trancher », quelle que soit la quête ouverte. « Sam répond à Inès » a son étiquette, une phrase de contexte et ses cinq réponses en liste. Les cartes de quête signalent une question en attente, et l'objectif à l'écran aussi.
+- **Crédits** : écran refait (cadre, musiques, sons, décors, moteur, polices).
+
 ### Ouverture et apprentissage
 
 - **Cartons d'ouverture** pendant le chargement, comme dans les jeux indépendants : « Efrei Bordeaux · Convergence Lab présente », puis le cadre (un jeu réalisé en une semaine, du 14 au 18 décembre 2026), puis l'avertissement (le sujet, casque conseillé, aucune donnée collectée). Une touche ou un clic passe au suivant. Textes dans `quetes.js` (`ouverture`), PROPOSITION à relire par l'équipe.

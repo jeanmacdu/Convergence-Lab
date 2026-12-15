@@ -300,6 +300,7 @@ window.QUETES = {
   questions: [
     {
       id: "q_reponse", quete: "couple", titre: "Comment Sam peut-il répondre à Inès ?", si: { defis: ["journal_ines"] },
+      de: "Sam répond à Inès", intro: "Elle l’a dessiné dans son journal sans jamais rien lui dire. À lui de répondre, d’une façon qu’elle verra.",
       parts: [{ choix: ["Lui écrire une lettre", "Glisser un mot dans son casier", "La dessiner au tableau noir", "Lui rendre son journal", "Lui parler à la bibliothèque"], bon: 2 }],
       conclusion: "Elle l’a dessiné : il la dessinera. Au tableau, là où il regarde toujours, et où elle le verra.", revele: ["p_reponse"],
     },
@@ -339,6 +340,18 @@ window.QUETES = {
     { id: "carnet", touches: ["J"], texte: "ouvrir le carnet : tout ce que vous comprenez y reste" },
     { id: "parler", touches: ["R"], texte: "parler à un fantôme, puis lui montrer ce que vous avez observé" },
   ],
+  // Les crédits de l'écran titre.
+  credits: {
+    cadre: "Convergence Lab · Efrei Bordeaux · 14 – 18 décembre 2026",
+    lignes: [
+      ["Musique de fond", "« Mysterious Melody Loop », ncone"],
+      ["Musique des défis", "« Funny Comedy Sneaky Music », mfcc"],
+      ["Sons et sonnerie", "synthétisés dans le navigateur"],
+      ["Décors", "modélisés et éclairés dans Blender"],
+      ["Moteur", "Babylon.js"],
+      ["Polices", "Shippori Mincho, Montserrat (OFL)"],
+    ],
+  },
   aideApres: 180,                                          // secondes sans avancer sur une quête avant qu'un coup de pouce soit proposé
   // PROPOSITION — au réveil de chaque boucle, une pensée : l'histoire avance même quand on recommence.
   reveils: [
