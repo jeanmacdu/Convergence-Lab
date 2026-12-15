@@ -235,7 +235,7 @@
   @media (prefers-reduced-motion: reduce) { #intro.feu::before, #intro.feu::after { animation: none; opacity: .25; } #intro.feu #prologue > *, #intro.feu .appel { animation: none; opacity: 1; } }
   #carnet header b { display: flex; align-items: center; gap: 18px; }
   #carnet header b img { height: 30px; width: auto; opacity: .92; }
-  #prologue .sceau { display: block; width: 58px; height: 58px; margin: 0 auto 18px; opacity: .9; }
+  #prologue .sceau { display: block; width: 84px; height: 84px; margin: 0 auto 10px; }
   @media (max-width: 700px) { #carnet header b img { display: none; } }
   body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts), body:has(#menu.vu) :is(#rappel, #invite, #horloge, #piste, #dialogue, #fiche) { opacity: 0; }
 
@@ -843,7 +843,7 @@ let etapeIntro = "titre";
 function ouvrirIntro() {
   const h = (window.QUETES && window.QUETES.histoire) || { titre: "", lignes: [] };
   const el = document.getElementById("intro"), appel = document.getElementById("etatIntro");
-  document.getElementById("prologue").innerHTML = '<img class="sceau" src="interface/icone.png" alt=""><h1>' + h.titre + '</h1><div class="filets">Prologue</div>' + h.lignes.map((l) => "<p>" + l + "</p>").join("");
+  document.getElementById("prologue").innerHTML = '<img class="sceau" src="interface/sceau.webp" alt=""><h1>' + h.titre + '</h1><div class="filets">Prologue</div>' + h.lignes.map((l) => "<p>" + l + "</p>").join("");
   appel.textContent = ""; appel.classList.add("pret"); el.classList.add("menu");
   el.onclick = () => { if (etapeIntro === "prologue") fermerIntro(); };
   dessinerTitre();
