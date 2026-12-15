@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sam &amp; Inès et la Boucle Temporelle — prototype Phaser 4</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0f13; overflow: hidden; font-family: Futura, "Avenir Next", system-ui, sans-serif; color: #f3efe6; }
+  #jeu { position: fixed; inset: 0; }
+  #heure { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(20, 23, 28, .72); padding: 6px 16px; border-radius: 4px; font-size: 15px; letter-spacing: .08em; }
+  #aide { position: fixed; left: 16px; bottom: 16px; font-size: 13px; background: rgba(13, 15, 19, .66); padding: 10px 14px; border-radius: 6px; line-height: 1.55; max-width: 360px; }
+  #aide b { letter-spacing: .1em; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="jeu"></div>
+<div id="heure">9 h 00 · boucle 1</div>
+<div id="aide">
+  <b id="monde">CHARGEMENT…</b><br>
+  ZQSD ou flèches : marcher · Maj : courir · Espace : sauter<br>
+  E : changer de monde · C : changer de personnage<br>
+  F : forme fantôme · T : laisser une marque<br>
+  <span id="perso"></span>
+</div>
+<!-- Phaser 4 (licence MIT) depuis son CDN. En production : npm install phaser@4 et un bundler. -->
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>document.write('<script src="src/jeu.js?' + Date.now() + '"><\/script>');</script>
+</body>
+</html>
