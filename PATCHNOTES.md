@@ -21,6 +21,14 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 - **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
 - **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
 
+### L'incendie se voit et s'observe
+
+- **Les cendres s'examinent** : quatre tas (salle de classe, bibliothèque, deux dans le couloir) racontent par où le feu est passé. Ils se rangent sous l'enquête « D'où est parti le feu » et aident à répondre à sa question. Ils disparaissent avec la réparation de la pièce.
+- **Effets en jeu** : chaque tas laisse monter des braises et un filet de fumée ; des flocons de cendre tombent autour du joueur tant que la boucle tient. Tout s'arrête dans une pièce réparée et à la fin. Coût mesuré : 3,1 ms par image dans le couloir, 147 particules.
+- **Prologue** : le brasier monte, vacille, puis retombe en pluie de cendres pendant que le texte arrive ligne à ligne, avec un grondement et des craquements synthétisés.
+- **Plus de point lumineux vu de loin** : un indice ne se signale que lorsqu'on est à portée de l'examiner, et un objet ne pulse que lorsqu'on peut le prendre. Il faut chercher.
+- Le panneau des commandes ne s'ouvre plus tout seul au début : il est dans le menu de l'écran titre et sous la touche H.
+
 ### Sam et Inès ensemble, PNJ qui passent par les portes
 
 - **L'élève qu'on ne joue pas n'est plus un PNJ planté là** : il accompagne l'autre. Il suit ses pas (donc les mêmes portes), marche un peu de côté pour ne pas boucher la vue, presse l'allure s'il est distancé, s'arrête à deux pas.

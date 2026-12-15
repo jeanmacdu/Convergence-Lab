@@ -227,6 +227,32 @@ window.QUETES = {
       ines: "L’écriture de Mme Aubert. Elle date ses mots, toujours.",
       revele: ["p_note"],
     },
+    // PROPOSITION — les cendres s'observent : elles racontent par où le feu est passé, et nourrissent la question « d'où est-il parti ? ».
+    // cendre : la pièce du tas ; l'observation disparaît avec lui quand la pièce est réparée.
+    {
+      id: "cendres_classe", quete: "origine", titre: "Les cendres de la classe", lieu: "Salle de classe", monde: "fantome", position: [-8.6, 0.2, -10.3], rayon: 1.5, decor: true, cendre: "salle_classe",
+      texte: "Des cendres fines, grises, presque froides. Du papier surtout : des copies, des cahiers. Le feu est passé vite ici, sans s’attarder.",
+      sam: "Il n’a pas commencé ici. Il est arrivé.", ines: "Mes pages sont là-dedans. Presque toutes.",
+      revele: [],
+    },
+    {
+      id: "cendres_biblio", quete: "origine", titre: "Les cendres des livres", lieu: "Bibliothèque", monde: "fantome", position: [-6.2, 0.2, -17.4], rayon: 1.5, decor: true, cendre: "bibliotheque",
+      texte: "Un tas épais, feuilleté : des livres entiers, couchés les uns sur les autres. Ceux qui regardaient la porte ont brûlé les premiers.",
+      sam: "Le feu est entré par la porte. Par le couloir.", ines: "Mme Aubert a vu ça. Elle n’a pas quitté son comptoir.",
+      revele: [],
+    },
+    {
+      id: "cendres_trainee", quete: "origine", titre: "La traînée de cendres", lieu: "Couloir", monde: "fantome", position: [1.2, 0.2, -11.5], rayon: 1.5, decor: true, cendre: "couloir",
+      texte: "Une traînée étirée dans la longueur du couloir, comme soufflée depuis le fond vers le hall.",
+      sam: "Le feu a couru dans ce sens-là. Vers la sortie. Comme nous.", ines: "Tout le monde a couru vers la grande porte. Le feu aussi.",
+      revele: [],
+    },
+    {
+      id: "cendres_horloge", quete: "origine", titre: "Les cendres grasses", lieu: "Couloir, vers l’horloge", monde: "fantome", position: [-0.8, 0.2, -24.0], rayon: 1.5, decor: true, cendre: "couloir",
+      texte: "Ici les cendres sont noires, grasses, mêlées de plastique fondu et de fils de cuivre. Plus on approche de l’horloge, plus le tas est épais.",
+      sam: "Des fils. Qu’est-ce qui a des fils, dans un couloir ?", ines: "C’est plus chaud ici. Encore maintenant.",
+      revele: [],
+    },
     // PROPOSITION — observations sans piste : tout ce qui s'examine n'est pas une clé. decor: true = hors du compte des indices.
     {
       id: "grande_porte", titre: "La grande porte", lieu: "Hall d’entrée", monde: "fantome", position: [1.6, 1.3, 15.4], rayon: 1.5, decor: true,

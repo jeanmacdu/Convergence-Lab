@@ -129,6 +129,12 @@ Limite : la difficulté n'a été jouée que par script. Elle doit être réglé
 - Interface : l'objectif s'efface après 9 s, un message à la fois, menu complet sur l'écran titre, logo décliné en quatre formats (`assets3d/web/interface/`).
 - Son synthétisé (Web Audio) : ambiance, motif musical avec écho (mineur, puis majeur à la fin), bruitages. PROPOSITION : l'écho sur chaque note est la traduction sonore du titre.
 
+### L'incendie : cendres observables et effets (demande du 15/12, nuit)
+
+- Quatre tas de cendres sont des observations (`cendre` dans `quetes.js`) : papier vite brûlé en classe, livres brûlés côté porte, traînée soufflée vers le hall, cendres grasses et fils de cuivre vers l'horloge. PROPOSITION : elles donnent le sens de propagation, donc la réponse à « d'où est parti le feu » sans la dire.
+- Effets : braises et fumée sur chaque tas, flocons de cendre autour du joueur (systèmes de particules Babylon, éteints à plus de 13 m). Prologue : brasier puis pluie de cendres.
+- Les indices ne brillent plus de loin : le repère n'apparaît qu'à portée d'interaction.
+
 ### Décor du monde fantôme (demande du 15/12)
 
 Tous les matériaux du monde fantôme passent par un même traitement dans Blender (`fantomiser`, `couloir.py`) : saturation ramenée à un tiers, teinte refroidie vers le bleu, voile de suie large et léger, plaques carbonisées nettes et locales. Le papier et le bois brûlent plus que la pierre et le fer. La suie se densifie vers l'horloge du fond du couloir, où le feu a pris. Des dépôts de cendre sont posés au sol le long des murs et sur quelques meubles (bureau, tables, comptoir, banc). Les grands tas de cendre des pièces à réparer sont modélisés eux aussi (`amas`, `couloir.py`) : un monticule, des éclats, des débris calcinés, cuits avec la lumière. Ils remplacent les taches plates dessinées par le jeu, et s'effacent quand la pièce est réparée. Des casiers noircis, portes faussées, restent debout dans le couloir. Trois éléments gardent volontairement un reste de couleur pour rester repérables : le casier d'Inès, le registre des prêts et les objets de quête.
