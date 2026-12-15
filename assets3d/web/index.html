@@ -144,6 +144,42 @@
   .carte.fini { opacity: .55; } .carte.fini .etat { color: var(--os2); }
   .carte.cachee b { letter-spacing: .5em; color: var(--os3); } .carte.cachee p { font-style: italic; }
   .indice .lien { font: 500 12px/1.5 var(--sans); color: var(--braise2); margin-top: 6px; }
+  .indice .pensee { font: italic 13.5px/1.55 var(--serif); color: var(--os2); margin: 2px 0 4px; padding-left: 12px; border-left: 1px solid var(--spectre); }
+  .indice .pensee u, .indice .temoin u { text-decoration: none; font: 600 9.5px var(--sans); font-style: normal; letter-spacing: .24em; text-transform: uppercase; color: var(--spectre); margin-right: 8px; }
+  .indice .temoin { font: 400 13.5px/1.55 var(--serif); color: var(--os); margin: 2px 0 4px; padding-left: 12px; border-left: 1px solid var(--braise); }
+  .indice .temoin u { color: var(--braise2); }
+  .question { padding: 15px 0 16px; border-bottom: 1px solid rgba(239, 233, 220, .12); }
+  .question b { display: block; font: 600 19px/1.25 var(--serif); margin: 0 0 9px; }
+  .question small { display: block; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); margin: 9px 0 5px; }
+  .question p { margin: 6px 0 0; font: 400 14px/1.55 var(--serif); color: var(--os2); }
+  .question .choix { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  #carnet button, #dialogue button { font: 500 12.5px/1.3 var(--sans); color: var(--os); background: none; border: 1px solid rgba(239, 233, 220, .28); padding: 7px 12px; cursor: pointer; text-align: left; transition: border-color .2s, color .2s, background .2s; }
+  #carnet button:hover, #dialogue button:hover { border-color: var(--braise2); color: var(--braise2); }
+  #carnet button.choisi { border-color: var(--braise); background: rgba(224, 102, 46, .16); color: var(--os); }
+  #carnet button.conclure { margin-top: 12px; letter-spacing: .22em; text-transform: uppercase; font-size: 10.5px; border-color: var(--braise); color: var(--braise2); }
+  #carnet button:disabled { opacity: .35; cursor: default; border-color: rgba(239, 233, 220, .2); color: var(--os2); }
+  .question.resolue b { color: var(--os2); } .question.resolue p { color: var(--os); border-left: 1px solid var(--braise); padding-left: 12px; }
+  .carte[data-quete] { cursor: pointer; padding-left: 14px; border-left: 2px solid transparent; transition: border-color .2s, background .2s; }
+  .carte[data-quete]:hover { border-left-color: rgba(239, 233, 220, .3); }
+  .carte.choisie { border-left-color: var(--braise); background: linear-gradient(90deg, rgba(224, 102, 46, .1), transparent 70%); opacity: 1; }
+  .carte li.avenir { color: var(--os3); letter-spacing: .3em; }
+  #dialogue { z-index: 2; position: fixed; left: 50%; bottom: 13%; width: min(560px, 90vw); transform: translate(-50%, 10px); padding: 18px 24px 16px; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; }
+  #dialogue.vu { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  #dialogue:not(.vu) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #dialogue small { font: 600 10px var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--braise); }
+  #dialogue > b { display: block; font: 600 23px/1.2 var(--serif); letter-spacing: .03em; margin: 8px 0 8px; }
+  #dialogue p { margin: 0 0 12px; font: 400 15.5px/1.6 var(--serif); color: var(--os2); min-height: 3.2em; }
+  #dialogue h5 { margin: 0 0 8px; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); }
+  #dialogue .sujets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+  #dialogue .sujets button { display: flex; gap: 9px; align-items: baseline; }
+  #dialogue .sujets button i { font: 600 10px var(--sans); font-style: normal; color: var(--braise2); }
+  #dialogue .sujets button.dit { color: var(--os3); border-color: rgba(239, 233, 220, .12); }
+  #dialogue .fermer, #fiche .fermer { position: absolute; right: 10px; top: 8px; border: 0; padding: 6px 8px; font: 500 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); background: none; cursor: pointer; }
+  #dialogue .fermer:hover, #fiche .fermer:hover { color: var(--braise2); }
+  #fiche.vu { pointer-events: auto; }
+  #fiche em { display: block; margin-top: 10px; padding-left: 12px; border-left: 1px solid var(--spectre); font: italic 14.5px/1.55 var(--serif); color: var(--os); }
+  #fiche em u { text-decoration: none; font: 600 9.5px var(--sans); font-style: normal; letter-spacing: .24em; text-transform: uppercase; color: var(--spectre); margin-right: 8px; }
+  #piste i { display: block; margin-top: 10px; font: 600 10px var(--sans); font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: var(--braise2); }
   .rien { font: italic 14px/1.6 var(--serif); color: var(--os3); padding-top: 12px; }
   .compte { color: var(--os); letter-spacing: .2em; }
 
@@ -169,7 +205,25 @@
 
   body.accueil :is(#horloge, #piste, #rappel, #aide, #vignette) { opacity: 0; }
   #horloge, #piste { transition: opacity .6s; }
-  body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts), body:has(#menu.vu) :is(#rappel, #invite, #horloge, #piste) { opacity: 0; }
+  #piste.discret { opacity: 0; }
+  #rappel { transition: opacity 1.2s; } body.joue #rappel { opacity: 0; }
+  #monde, #lieu br { display: none; }
+  #menuTitre { width: min(360px, 78vw); margin: 2.5vh auto 0; }
+  #menuTitre button, #menu button { outline: none; }
+  #menuTitre button { display: flex; width: 100%; margin: 0; padding: 13px 4px; justify-content: space-between; align-items: center; text-align: left; transition: padding .2s, color .2s; }
+  #menuTitre button.choisi, #menuTitre button:hover, #menu button.choisi { padding-left: 16px; color: var(--braise2); }
+  #menuTitre button small { font: 500 9.5px var(--sans); color: var(--os3); letter-spacing: .2em; text-transform: uppercase; }
+  #menuTitre .texte { text-align: left; margin: 0 0 14px; }
+  #menuTitre .texte p { display: flex; justify-content: space-between; gap: 18px; margin: 0; padding: 7px 4px; font: 400 13px/1.5 var(--sans); color: var(--os2); border-bottom: 1px solid rgba(239, 233, 220, .1); }
+  #menuTitre .texte p b { font: 600 10px/1.9 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os); white-space: nowrap; }
+  #menuTitre .texte p.seul { display: block; border: 0; font: 400 14px/1.65 var(--serif); }
+  #menu img.logo { display: block; width: min(300px, 60vw); height: auto; margin: 0 auto 6px; opacity: .95; }
+  #intro.menu { cursor: default; }
+  #carnet header b { display: flex; align-items: center; gap: 18px; }
+  #carnet header b img { height: 30px; width: auto; opacity: .92; }
+  #prologue .sceau { display: block; width: 58px; height: 58px; margin: 0 auto 18px; opacity: .9; }
+  @media (max-width: 700px) { #carnet header b img { display: none; } }
+  body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts), body:has(#menu.vu) :is(#rappel, #invite, #horloge, #piste, #dialogue, #fiche) { opacity: 0; }
 
   /* écran titre et prologue : le lycée flouté dans la nuit, la lueur de l'incendie par en dessous */
   #intro { position: fixed; inset: 0; display: grid; place-items: center; cursor: pointer; transition: opacity 1s; z-index: 7;
@@ -178,7 +232,7 @@
                        radial-gradient(ellipse at 50% 42%, rgba(12, 20, 44, .5) 0%, rgba(5, 8, 16, .86) 78%), rgba(var(--encre), .5); }
   #intro .ecran { grid-area: 1 / 1; width: min(900px, 88vw); text-align: center; transition: opacity .8s, transform .8s; }
   #intro .ecran.cache { opacity: 0; transform: translateY(8px); pointer-events: none; }
-  #titre img { display: block; width: min(900px, 72vw, 150vh); height: auto; margin: -4vh auto 0; animation: souffle 7s ease-in-out infinite; }
+  #titre img { display: block; width: min(620px, 60vw, 92vh); height: auto; margin: -6vh auto 0; animation: souffle 7s ease-in-out infinite; }
   @keyframes souffle { 50% { filter: brightness(1.09) drop-shadow(0 0 26px rgba(134, 168, 255, .16)); } }
   #intro .appel { position: absolute; left: 0; right: 0; bottom: 8vh; font: 500 12px var(--sans); letter-spacing: .58em; text-transform: uppercase; color: var(--os2); text-align: center; padding-left: .58em; }
   #intro .appel.pret { animation: pouls 2.4s ease-in-out infinite; }
@@ -240,13 +294,16 @@
 <div id="toasts"></div>
 <div id="invite" class="verre"><kbd>R</kbd><span></span></div>
 <div id="fiche" class="verre"></div>
+<div id="dialogue" class="verre"></div>
 <div id="annonce"><big></big><span></span></div>
 <div id="aide" class="verre">
   <div class="etiq">Commandes</div>
   <ul>
     <li><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span><span>marcher · <kbd>⇧</kbd> courir · <kbd>Espace</kbd> sauter</span></li>
     <li><span><kbd>R</kbd></span><span>examiner, ouvrir, agir, parler</span></li>
-    <li><span><kbd>J</kbd></span><span>carnet : défis, indices, pistes</span></li>
+    <li><span><kbd>J</kbd></span><span>carnet : questions, indices, défis</span></li>
+    <li><span><kbd>1</kbd>…<kbd>9</kbd></span><span>dans un dialogue : choisir un sujet</span></li>
+    <li><span><kbd>G</kbd></span><span>coup de pouce (proposé après 3 min sans avancer)</span></li>
     <li><span><kbd>C</kbd></span><span>jouer l’autre élève (<span id="perso"></span>)</span></li>
     <li><span><kbd>Échap</kbd></span><span>pause</span></li>
     <li><span><kbd>H</kbd></span><span>afficher ou masquer cette aide</span></li>
@@ -258,7 +315,7 @@
 <div id="menu"><div class="verre" id="menuBoite"></div></div>
 <div id="page"><div class="feuille"><img alt=""><p></p><small>R ou Échap : refermer</small></div></div>
 <div id="intro">
-  <div class="ecran" id="titre"><img src="interface/logo-echoes-of-love.webp" alt="Echoes of Love — Sam &amp; Inès · La Boucle Temporelle" width="2000" height="909"></div>
+  <div class="ecran" id="titre"><img src="interface/logo-echoes-of-love.webp" alt="Echoes of Love — Sam &amp; Inès · La Boucle Temporelle" width="2000" height="909"><nav id="menuTitre"></nav></div>
   <div class="ecran cache" id="prologue"></div>
   <div class="appel" id="etatIntro">Chargement du lycée…</div>
 </div>
@@ -474,7 +531,7 @@ function formeFantome(p, oui) {
 function changerPerso() {
   if (!joueur || !ami) return;
   joueur.pivot.rotation.set(0, cap, 0); jouer(joueur, "Repos");
-  [joueur, ami] = [ami, joueur];
+  [joueur, ami] = [ami, joueur]; fil.length = 0;
   corps.position.set(joueur.pivot.position.x, joueur.pivot.position.y + 0.83, joueur.pivot.position.z);
   cap = joueur.pivot.rotation.y; vit.set(0, 0, 0); vy = 0; penche = 0;
   legende();
@@ -494,7 +551,8 @@ window.addEventListener("keydown", (e) => {
   if (!touches[e.code] && (e.code === "KeyR" || e.code === "Enter")) interagir();
   if (!touches[e.code] && e.code === "KeyJ") basculerCarnet();
   if (!touches[e.code] && e.code === "KeyH") basculerAide();
-  if (e.code === "Escape") { if (carnetOuvert || aideOuverte) { basculerCarnet(false); basculerAide(false); } else ouvrirMenu(); }
+  if (!touches[e.code] && e.code === "KeyG") coupDePouce();
+  if (e.code === "Escape") { if (carnetOuvert || aideOuverte) { basculerCarnet(false); basculerAide(false); } else if (ficheOuverte()) fermerFiche(); else ouvrirMenu(); }
   touches[e.code] = true;
 });
 window.addEventListener("keyup", (e) => { touches[e.code] = false; });
@@ -513,7 +571,7 @@ let joueur = null, ami = null, spectre = null, t = 0;
 const pnjs = [];
 let cap = Math.PI;                    // direction regardée (0 = vers +Z) ; au départ, vers le fond du couloir
 const vit = new V3(0, 0, 0);          // vitesse horizontale
-let vy = 0, auSol = true, sautDemande = 0, penche = 0;
+let vy = 0, auSol = true, sautDemande = 0, penche = 0, pasFaits = 0;
 
 // Garde-fous. Les murs arrêtent déjà le joueur ; ces zones sont la ceinture de sécurité : si un saut, un angle de mur
 // ou une image trop longue le poussent ailleurs, il revient à sa dernière position sûre. Mesurées en jeu le 15/12
@@ -575,6 +633,7 @@ scene.onBeforeRenderObservable.add(() => {
   const pas = (auSol ? (veut ? R.accel : R.frein) : R.accelAir) * dt;
   if (delta.length() <= pas) vit.copyFrom(cible); else vit.addInPlace(delta.normalize().scale(pas));
   const allure = Math.hypot(vit.x, vit.z);
+  if (auSol && allure > 0.4) { pasFaits += allure * dt; if (pasFaits > (allure > 2.6 ? 1.25 : 0.74)) { pasFaits = 0; son("pas"); } } else if (auSol) pasFaits = 0.5;
 
   // 3. saut et gravité
   if (auSol && sautDemande > 0) { vy = R.saut; auSol = false; sautDemande = 0; }
@@ -590,7 +649,7 @@ scene.onBeforeRenderObservable.add(() => {
     tombe = !!(dessous && dessous.hit);
   }
   tSuspendu = stoppe && !tombe ? tSuspendu + dt : 0;       // arrêté en l'air, sans sol dessous
-  if (tombe) { auSol = true; vy = -1.5; } else if (vy < -3) auSol = false;
+  if (tombe) { if (!auSol && vy < -2.5) son("chute"); auSol = true; vy = -1.5; } else if (vy < -3) auSol = false;
   if (vy < -25) vy = -25;
   if (vy > 0 && corps.position.y - yAvant < vy * dt * 0.5) vy = 0;                 // tête contre une poutre
   garder(dt);
@@ -642,7 +701,7 @@ scene.onBeforeRenderObservable.add(() => {
     const h = horaireFantome(minutesBoucle()), vers = spectre.enRoute && h ? new V3(h.position[0] - spectre.pivot.position.x, 0, h.position[1] - spectre.pivot.position.z) : d;
     spectre.pivot.rotation.y = tournerVers(spectre.pivot.rotation.y, Math.atan2(vers.x, vers.z), Math.min(1, dt * 1.5));
   }
-  majPnj(dt);
+  majPnj(dt); majAmi(dt);
 });
 
 // ---------------------------------------------------------------- LA BOUCLE : 9 h → 16 h, puis tout recommence
@@ -662,10 +721,84 @@ function annoncer(gros, petit, duree = 2600) {
   a.querySelector("big").textContent = gros; a.querySelector("span").textContent = petit;
   a.style.opacity = 1; clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.style.opacity = 0), duree);
 }
-function departBoucle() { annoncer("09:00", nBoucle === 1 ? "Première boucle" : "Boucle " + nBoucle + " · ce que vous avez compris reste", 3000); sonnerie(); }
+function departBoucle() {
+  annoncer("09:00", nBoucle === 1 ? "Première boucle" : "Boucle " + nBoucle + " · ce que vous avez compris reste", 3000); sonnerie();
+  const r = Q.reveils || [];                              // une pensée au réveil : l'histoire avance même quand on recommence
+  if (nBoucle > 1 && r.length) { const l = r[Math.min(nBoucle - 2, r.length - 1)]; setTimeout(() => fiche(l[0], "«\u00a0" + l[1] + "\u00a0»", "Boucle " + nBoucle + " · 9 h"), 3200); }
+}
 
 // La sonnerie de l'école, synthétisée dans le navigateur (aucun fichier son, donc aucun droit à gérer).
-let audio = null;
+let audio = null, maitre = null, tamponBruit = null;
+// Tout le son est fabriqué dans le navigateur (Web Audio) : aucun fichier, donc aucun droit à gérer.
+function ctxSon() {
+  if (typeof sonActif !== "undefined" && !sonActif) return null;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    if (!maitre) {
+      maitre = audio.createGain(); maitre.gain.value = 0.9; maitre.connect(audio.destination);
+      const n = audio.sampleRate * 2; tamponBruit = audio.createBuffer(1, n, audio.sampleRate);
+      const d = tamponBruit.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return audio;
+  } catch (e) { return null; }
+}
+function reglerSon() { if (maitre) maitre.gain.setTargetAtTime(sonActif ? 0.9 : 0, audio.currentTime, 0.08); if (sonActif) ambiance(); }
+// Une note : onde, fréquence, départ, durée, volume. Un souffle : bruit filtré, avec glissement du filtre.
+function note(f, t0, duree, vol, type = "sine", sortie) {
+  const ac = audio, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+  o.connect(g).connect(sortie || maitre); o.start(t0); o.stop(t0 + duree + 0.05);
+}
+function souffle(t0, duree, vol, type, f0, f1, q = 1) {
+  const ac = audio, b = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  b.buffer = tamponBruit; b.loop = true; fl.type = type; fl.Q.value = q;
+  fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1 || f0, t0 + duree);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.02, duree / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+  b.connect(fl).connect(g).connect(maitre); b.start(t0, Math.random()); b.stop(t0 + duree + 0.05);
+}
+const SONS = {
+  pas: (t) => souffle(t, 0.09, joueur && joueur.fantome ? 0.05 : 0.11, "lowpass", 380 + Math.random() * 260, 160),           // un fantôme marche plus sourd
+  chute: (t) => { souffle(t, 0.14, 0.14, "lowpass", 500, 120); },
+  porte: (t) => { souffle(t, 0.75, 0.07, "bandpass", 420, 150, 7); note(70, t + 0.7, 0.25, 0.12); },                          // grincement, puis le battant bute
+  ferme: (t) => { souffle(t, 0.1, 0.1, "bandpass", 900, 500, 4); note(120, t, 0.12, 0.06, "square"); },                        // serrure qui résiste
+  indice: (t) => { note(880, t, 0.9, 0.05); note(1318.5, t + 0.09, 1.1, 0.04); },
+  page: (t) => souffle(t, 0.28, 0.06, "highpass", 1800, 3800),
+  prise: (t) => { note(1568, t, 0.35, 0.05, "triangle"); note(2093, t + 0.05, 0.4, 0.03); },
+  clic: (t) => note(620, t, 0.07, 0.035, "triangle"),
+  voix: (t) => { for (let i = 0; i < 3; i++) note(200 + Math.random() * 70, t + i * 0.075, 0.07, 0.035, "triangle"); },        // un murmure, pas des mots
+  juste: (t) => { [440, 523.25, 659.25, 880].forEach((f, i) => note(f, t + i * 0.11, 1.4, 0.05)); },
+  faux: (t) => { note(98, t, 0.5, 0.1); note(92.5, t, 0.5, 0.07); },
+  pouce: (t) => { note(659.25, t, 0.8, 0.04); note(987.8, t + 0.12, 1.0, 0.035); },
+  boucle: (t) => { souffle(t, 1.5, 0.1, "lowpass", 180, 5000); note(55, t, 1.6, 0.1); },                                       // 16 h : tout est aspiré
+  fin: (t) => { [220, 277.2, 329.6, 440, 554.4, 659.25].forEach((f, i) => note(f, t + i * 0.16, 3.2, 0.05)); },
+};
+function son(nom) { const ac = ctxSon(); if (!ac || !SONS[nom]) return; try { SONS[nom](ac.currentTime + 0.01); } catch (e) { /* pas de son : le jeu continue */ } }
+// L'ambiance : le vent dans le lycée vide, un bourdon grave, et un motif de boîte à musique qui se répète avec son écho.
+// Quand la boucle est brisée, le bourdon se tait et le motif passe en majeur.
+let amb = null;
+function ambiance() {
+  const ac = ctxSon(); if (!ac || amb) return;
+  try {
+    const vent = ac.createBufferSource(), fv = ac.createBiquadFilter(), gv = ac.createGain(), lfo = ac.createOscillator(), pl = ac.createGain();
+    vent.buffer = tamponBruit; vent.loop = true; fv.type = "lowpass"; fv.frequency.value = 340; gv.gain.value = 0.035;
+    lfo.frequency.value = 0.07; pl.gain.value = 0.02; lfo.connect(pl).connect(gv.gain);
+    vent.connect(fv).connect(gv).connect(maitre); vent.start(); lfo.start();
+    const gb = ac.createGain(); gb.gain.value = 0.028; gb.connect(maitre);
+    [55, 82.6].forEach((f) => { const o = ac.createOscillator(); o.frequency.value = f; o.connect(gb); o.start(); });
+    const echo = ac.createDelay(1.5), retour = ac.createGain(), gm = ac.createGain();                 // l'écho du titre : chaque note revient, plus faible
+    echo.delayTime.value = 0.52; retour.gain.value = 0.42; gm.gain.value = 1; gm.connect(maitre); gm.connect(echo); echo.connect(retour).connect(echo); echo.connect(maitre);
+    amb = { gb, gm, pas: 0 };
+    const MINEUR = [329.6, 440, 523.25, 493.9, 0, 440, 329.6, 0, 293.7, 440, 523.25, 659.25, 0, 587.3, 493.9, 0, 0, 0, 0, 0];
+    const MAJEUR = [329.6, 440, 554.4, 493.9, 0, 440, 329.6, 0, 369.99, 440, 554.4, 659.25, 0, 587.3, 554.4, 0, 0, 0, 0, 0];
+    setInterval(() => {
+      if (!sonActif || menuOuvert || enPause || audio.state !== "running") return;
+      amb.gb.gain.setTargetAtTime(boucleBrisee ? 0 : 0.028, audio.currentTime, 1.5);
+      const f = (boucleBrisee ? MAJEUR : MINEUR)[amb.pas++ % MINEUR.length]; if (!f) return;
+      const t0 = audio.currentTime + 0.05; note(f, t0, 2.6, 0.035, "sine", amb.gm); note(f * 2, t0, 1.2, 0.01, "triangle", amb.gm);
+    }, 860);
+  } catch (e) { amb = null; }
+}
 function sonnerie(duree = 2.8) {
   if (typeof sonActif !== "undefined" && !sonActif) return;
   try {
@@ -682,7 +815,7 @@ function sonnerie(duree = 2.8) {
       const o = ac.createOscillator(); o.type = type; o.frequency.value = f;
       const og = ac.createGain(); og.gain.value = g; o.connect(og).connect(marteau); o.start(t0); o.stop(t0 + duree);
     });
-    marteau.connect(sortie).connect(ac.destination); lfo.start(t0); lfo.stop(t0 + duree);
+    marteau.connect(sortie).connect(ac.destination); ambiance(); lfo.start(t0); lfo.stop(t0 + duree);
   } catch (e) { /* pas de son disponible : le jeu continue */ }
 }
 
@@ -692,22 +825,56 @@ let etapeIntro = "titre";
 function ouvrirIntro() {
   const h = (window.QUETES && window.QUETES.histoire) || { titre: "", lignes: [] };
   const el = document.getElementById("intro"), appel = document.getElementById("etatIntro");
-  document.getElementById("prologue").innerHTML = '<h1>' + h.titre + '</h1><div class="filets">Prologue</div>' + h.lignes.map((l) => "<p>" + l + "</p>").join("");
-  appel.textContent = "Appuyer sur une touche"; appel.classList.add("pret");
-  el.onclick = fermerIntro;
+  document.getElementById("prologue").innerHTML = '<img class="sceau" src="interface/icone.png" alt=""><h1>' + h.titre + '</h1><div class="filets">Prologue</div>' + h.lignes.map((l) => "<p>" + l + "</p>").join("");
+  appel.textContent = ""; appel.classList.add("pret"); el.classList.add("menu");
+  el.onclick = () => { if (etapeIntro === "prologue") fermerIntro(); };
+  dessinerTitre();
 }
+// Le menu de l'écran titre : Commencer, Commandes, Options, Crédits. Flèches ou Z/S, Entrée ; la souris marche aussi.
+let ecranTitre = "racine", choixTitre = 0, sensib = 1;
+const SENSIB = [["lente", 1250], ["normale", 850], ["vive", 600]];
+function reglerCamera() { cam.angularSensibilityX = SENSIB[sensib][1]; cam.angularSensibilityY = SENSIB[sensib][1] * 1.35; }
+const COMMANDES = [["Z Q S D · flèches", "marcher"], ["Maj", "courir"], ["Espace", "sauter"], ["Souris", "regarder autour"], ["R", "examiner, ouvrir, parler"], ["C", "jouer l’autre élève"], ["J", "carnet"], ["1 à 9", "choisir un sujet"], ["G", "coup de pouce, si proposé"], ["Échap", "pause"]];
+function lignesTitre() {
+  return ecranTitre === "racine" ? [["jouer", "Commencer"], ["commandes", "Commandes"], ["options", "Options"], ["credits", "Crédits"]]
+       : ecranTitre === "options" ? [["son", "Son", sonActif ? "activé" : "coupé"], ["camera", "Caméra", SENSIB[sensib][0]], ["retour", "Retour"]] : [["retour", "Retour"]];
+}
+function dessinerTitre() {
+  const texte = ecranTitre === "commandes" ? COMMANDES.map((c) => "<p><b>" + c[0] + "</b>" + c[1] + "</p>").join("")
+    : ecranTitre === "credits" ? '<p class="seul">Un jeu du Convergence Lab, Efrei Bordeaux, décembre 2026.</p><p class="seul">Décors modélisés et éclairés dans Blender. Moteur : Babylon.js. Polices : Shippori Mincho et Montserrat (licence OFL). Sonnerie synthétisée. Le jeu ne collecte aucune donnée.</p>' : "";
+  document.getElementById("menuTitre").innerHTML = (texte ? '<div class="texte">' + texte + "</div>" : "") +
+    lignesTitre().map(([id, t, info], k) => '<button data-m="' + id + '" class="' + (k === choixTitre ? "choisi" : "") + '">' + t + (info ? "<small>" + info + "</small>" : "") + "</button>").join("");
+}
+function actionTitre(id) {
+  son("clic"); if (id === "jouer") { fermerIntro(); return; }
+  if (id === "retour") { ecranTitre = "racine"; choixTitre = 0; }
+  else if (id === "son") { sonActif = !sonActif; reglerSon(); }
+  else if (id === "camera") { sensib = (sensib + 1) % 3; reglerCamera(); }
+  else { ecranTitre = id; choixTitre = 0; }
+  dessinerTitre();
+}
+function toucheTitre(code) {
+  const L = lignesTitre();
+  if (["ArrowUp", "KeyW"].includes(code)) choixTitre = (choixTitre + L.length - 1) % L.length;
+  else if (["ArrowDown", "KeyS"].includes(code)) choixTitre = (choixTitre + 1) % L.length;
+  else if (["Enter", "Space", "KeyR"].includes(code)) { actionTitre(L[choixTitre][0]); return; }
+  else if (code === "Escape" && ecranTitre !== "racine") { actionTitre("retour"); return; }
+  dessinerTitre();
+}
+document.getElementById("menuTitre").addEventListener("click", (e) => { const b = e.target.closest("button"); e.stopPropagation(); if (b && joueur) actionTitre(b.dataset.m); });
+document.getElementById("menuTitre").addEventListener("mousemove", (e) => { const b = e.target.closest("button"); if (!b) return; const k = [...b.parentNode.querySelectorAll("button")].indexOf(b); if (k !== choixTitre) { choixTitre = k; dessinerTitre(); } });
 function fermerIntro() {
   const el = document.getElementById("intro");
   if (!enPause || !joueur) return;
   if (etapeIntro === "titre") {                              // du logo au prologue
-    etapeIntro = "prologue";
+    etapeIntro = "prologue"; el.classList.remove("menu"); document.getElementById("etatIntro").textContent = "Appuyer sur une touche";
     document.getElementById("titre").classList.add("cache"); document.getElementById("prologue").classList.remove("cache");
     return;
   }
   etapeIntro = "jeu";
   el.style.opacity = 0; setTimeout(() => (el.style.display = "none"), 1000);
   enPause = false; departBoucle();
-  document.body.classList.remove("accueil");
+  document.body.classList.remove("accueil"); setTimeout(() => document.body.classList.add("joue"), 40000);   // le rappel des touches s'efface
   setTimeout(() => basculerAide(true), 2600); setTimeout(() => basculerAide(false), 11000);
 }
 // Braises : de petites étincelles qui montent, sur l'écran titre, le menu et les annonces. Rien n'est dessiné en jeu.
@@ -737,10 +904,26 @@ function fermerIntro() {
 })();
 // Calques plein écran : ils prennent le clavier tant qu'ils sont ouverts.
 function calque(e) {
-  if (menuOuvert) { if (e.code === "Escape" && !boucleBrisee) fermerMenu(); e.preventDefault(); return true; }
-  if (enPause) { e.preventDefault(); if (!["ShiftLeft", "ShiftRight", "MetaLeft", "MetaRight", "AltLeft", "ControlLeft"].includes(e.code)) fermerIntro(); return true; }
+  if (menuOuvert) {
+    const B = [...document.querySelectorAll("#menuBoite button")];
+    if (e.code === "Escape" && !boucleBrisee) fermerMenu();
+    else if (["ArrowUp", "KeyW"].includes(e.code)) { choixMenu = (choixMenu + B.length - 1) % B.length; dessinerMenu(boucleBrisee); }
+    else if (["ArrowDown", "KeyS"].includes(e.code)) { choixMenu = (choixMenu + 1) % B.length; dessinerMenu(boucleBrisee); }
+    else if (["Enter", "Space"].includes(e.code) && !e.repeat && B[choixMenu]) B[choixMenu].click();
+    e.preventDefault(); return true;
+  }
+  if (enPause) {
+    e.preventDefault(); if (e.repeat || ["ShiftLeft", "ShiftRight", "MetaLeft", "MetaRight", "AltLeft", "ControlLeft"].includes(e.code)) return true;
+    if (etapeIntro === "titre") { if (joueur) toucheTitre(e.code); } else fermerIntro();
+    return true;
+  }
   if (pageOuverte) { if (["KeyR", "Escape", "Enter"].includes(e.code)) fermerPage(); e.preventDefault(); return true; }
   if (carnetOuvert && !["KeyJ", "Escape"].includes(e.code)) { e.preventDefault(); return true; }
+  if (dialogue) {                                         // un dialogue : chiffre = sujet ; Échap, R ou Entrée = fermer ; on peut aussi s'éloigner
+    const k = /^(Digit|Numpad)([1-9])$/.exec(e.code);
+    if (k) { if (!e.repeat) poserSujet(+k[2] - 1); e.preventDefault(); return true; }
+    if (["Escape", "KeyR", "Enter"].includes(e.code)) { if (!e.repeat) fermerDialogue(); e.preventDefault(); touches[e.code] = true; return true; }
+  }
   return false;
 }
 // 16 h : voile, retour au départ. Les indices, étapes et pièces débloquées restent (c'est la mémoire de Sam & Inès).
@@ -749,15 +932,15 @@ function finBoucle() {
   enReset = true;
   const v = document.getElementById("voile");
   v.style.transition = "opacity 1.2s"; v.style.opacity = 1;
-  annoncer("16:00", "Tout recommence", 2400);
+  annoncer("16:00", "Tout recommence", 2400); son("boucle");
   setTimeout(() => {
     nBoucle++; tBoucle = 0; PORTES.forEach((p) => { p.ouverture = 0; p.voulue = 0; });
     if (spectre) { const h = horaireFantome(BOUCLE.debut); if (h) spectre.pivot.position.set(h.position[0], 0.05, h.position[1]); }
-    placerPnj(); sac.clear();
+    placerPnj(); sac.clear(); for (const k in verrous) delete verrous[k]; fermerDialogue(); fermerFiche();
     Q.defis.forEach((d) => { if (!defiFini(d)) d.etapes.forEach((e) => { if (e.parBoucle) faites.delete(d.id + "/" + e.id); }); });
     dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
     corps.position.copyFrom(DEPART); cap = Math.PI; vit.set(0, 0, 0); vy = 0;
-    ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.set(0, CAP_AMI, 0); jouer(ami, "Repos");
+    ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.set(0, CAP_AMI, 0); jouer(ami, "Repos"); fil.length = 0;
     cam.alpha = Math.PI / 2; cam.beta = 1.3;
     v.style.opacity = 0;
     setTimeout(() => { v.style.transition = "opacity .25s"; enReset = false; departBoucle(); }, 1200);
@@ -820,6 +1003,14 @@ Q.defis = (Q.defis || []).concat((Q.souvenirs || []).map((d) => Object.assign({ 
 Q.indices = Q.indices || []; Q.pistes = Q.pistes || {};
 const sac = new Set();                                   // ce qu'on a en poche ; se vide à 16 h
 const faites = new Set(), trouves = new Set(), pistes = new Set();
+const regards = new Set(), temoignages = new Set();     // « indice/Sam » : qui l'a regardé ; « pnj/indice » : qui en a parlé
+const resolues = new Set(), reponses = {}, questionsVues = new Set();
+// Une erreur coûte une heure d'horloge : un groupe d'objets ou une question se ferme jusqu'à l'heure suivante.
+const verrous = {};
+function verrouille(g) { return !!verrous[g] && minutesBoucle() < verrous[g]; }
+function verrouiller(g) { verrous[g] = Math.min(BOUCLE.fin, (Math.floor(minutesBoucle() / 60) + 1) * 60); return heureCourte(verrous[g]); }
+function heureCourte(m) { return Math.floor(m / 60) + " h"; }
+const tAide = {}, aides = new Set();                    // secondes sans avancer, par quête ; quêtes dont le coup de pouce est demandé
 const defi = (id) => Q.defis.find((d) => d.id === id);
 const dH = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);                       // distance au sol
 function pieceA(p) {
@@ -839,18 +1030,19 @@ function defiRevele(d) { return !d.revelePar || [].concat(d.revelePar).every((p)
 function etapeCourante(d) { return d.etapes.find((e) => !faites.has(d.id + "/" + e.id)); }
 function etapeDe(id) { const d = defi(id); return d && defiDispo(d) ? etapeCourante(d) : null; }
 
-function apprendre(ids) {
+function apprendre(ids, muet) {
   (ids || []).forEach((p) => {
     if (pistes.has(p)) return;
     pistes.add(p);
-    toast("Nouvelle piste", (Q.pistes[p] || {}).texte || p, "piste");
+    if (!muet) toast("Nouvelle piste", (Q.pistes[p] || {}).texte || p, "piste");
     Q.defis.forEach((d) => { if (d.revelePar && [].concat(d.revelePar).includes(p) && defiRevele(d) && !defiFini(d)) toast("Nouveau défi · " + (d.qui || ""), d.titre, "defi"); });
   });
   majPiste(); if (carnetOuvert) dessinerCarnet();
 }
 function valider(d, e) {
-  faites.add(d.id + "/" + e.id);
+  faites.add(d.id + "/" + e.id); tAide[d.id] = 0; aides.delete(d.id);
   if (defiFini(d)) {
+    son("juste");
     if (d.annonce) annoncer(d.annonce[0], d.annonce[1], 4200);
     else annoncer(d.defi ? "Défi réussi" : "C’est fait", d.titre, 3000);
     apprendre(d.revele);
@@ -863,7 +1055,37 @@ function ensemble(e) {                                    // l'élève joué et 
   const a = corps.position, b = ami.pivot.position;
   const zoneOk = (p) => e.zone !== "horloge" || (p.z < -26 && Math.abs(p.x) < 2.6);
   const m = minutesBoucle(), h = e.heures || ["00:00", "24:00"];
-  return zoneOk(a) && zoneOk(b) && dH(a, b) < 2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
+  return zoneOk(a) && zoneOk(b) && dH(a, b) < 3.2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
+}
+// Les questions du carnet : on choisit une réponse par ligne, puis on conclut. Une erreur ferme la question jusqu'à l'heure suivante.
+function questionVisible(q) { const c = q.si || {}; return (c.indices || []).every((i) => trouves.has(i)) && (c.defis || []).every((id) => defiFini(defi(id))); }
+function conclure(q) {
+  const r = reponses[q.id] || [];
+  if (resolues.has(q.id) || verrouille(q.id) || q.parts.some((_, k) => r[k] === undefined)) return;
+  son(q.parts.every((pt, k) => r[k] === pt.bon) ? "juste" : "faux");
+  if (q.parts.every((pt, k) => r[k] === pt.bon)) { resolues.add(q.id); toast("Déduction", q.conclusion, "piste"); apprendre(q.revele, true); }
+  else { const h = verrouiller(q.id); delete reponses[q.id]; toast("Ça ne tient pas", "Quelque chose cloche dans ce raisonnement. Laissez-le reposer jusqu’à " + h + ".", ""); }
+  majPiste(); dessinerCarnet();
+}
+function majQuestions() {
+  for (const q of Q.questions || []) if (!questionsVues.has(q.id) && questionVisible(q)) { questionsVues.add(q.id); toast("Une question se pose", q.titre + " · carnet (J)", "defi"); majPiste(); }
+}
+// Le coup de pouce : proposé après trois minutes sans avancer sur une quête, jamais donné d'office.
+function suivie(d) { return !d.mission && defiRevele(d) && defiDispo(d) && ouvert(d) && !defiFini(d); }
+function aideDispo() {
+  let m = null;
+  for (const d of Q.defis) { const e = suivie(d) ? etapeCourante(d) : null; if (e && e.aide && !aides.has(d.id) && (tAide[d.id] || 0) >= (Q.aideApres || 180) && (!m || tAide[d.id] > tAide[m.id])) m = d; }
+  return m;
+}
+function majAide(dt) {
+  let change = false;
+  for (const d of Q.defis) { if (!suivie(d)) continue; const av = tAide[d.id] || 0; tAide[d.id] = av + dt; if (av < (Q.aideApres || 180) && tAide[d.id] >= (Q.aideApres || 180)) change = true; }
+  if (change) majPiste();
+}
+function coupDePouce(d) {
+  d = d || aideDispo(); if (!d || enReset || enPause || boucleBrisee) return;
+  const e = etapeCourante(d); if (!e || !e.aide) return;
+  son("pouce"); aides.add(d.id); fiche("Coup de pouce", e.aide, d.titre); majPiste(); if (carnetOuvert) dessinerCarnet();
 }
 // Un souvenir ne commence que lorsque son indice l'a ouvert : avant, rien ne s'y coche tout seul.
 function ouvert(d) { return !d.souvenir || [].concat(d.revelePar || []).every((p) => pistes.has(p)); }
@@ -893,17 +1115,28 @@ function signaler(type, cible) {
 }
 // Ce qu'on affiche en haut à droite : le défi en cours, sinon la dernière piste ouverte.
 function majPiste() {
+  const el = document.getElementById("piste"), avant = el.innerHTML;
+  majPisteTexte();
+  if (el.innerHTML !== avant) montrerPiste();
+}
+// L'objectif n'occupe pas l'écran en permanence : il apparaît quand il change, puis s'efface. J, H ou un coup de pouce le rappellent.
+function montrerPiste() {
+  const el = document.getElementById("piste"); el.classList.remove("discret"); clearTimeout(montrerPiste.t);
+  montrerPiste.t = setTimeout(() => { if (!aideDispo()) el.classList.add("discret"); }, 9000);
+}
+function majPisteTexte() {
   const el = document.getElementById("piste");
   if (boucleBrisee) { el.innerHTML = '<b>Fin</b><span>' + Q.fin.titre + "</span>"; return; }
   const d = Q.defis.find((x) => defiRevele(x) && defiDispo(x) && !defiFini(x) && etapeCourante(x).type !== "a_definir");
-  if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + texteEtape(d, etapeCourante(d)) + "</em>"; return; }
-  const p = [...pistes].reverse().map((id) => Q.pistes[id]).find(Boolean);
-  el.innerHTML = p ? "<b>Piste</b><span>" + p.texte + "</span><em>→ " + p.vers + "</em>" : "<b>Piste</b><span>Explorer le lycée.</span><em>R pour examiner ce qui brille</em>";
+  const pouce = aideDispo() ? "<i>G · coup de pouce</i>" : "";
+  if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + texteEtape(d, etapeCourante(d)) + "</em>" + pouce; return; }
+  const nq = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id)).length;
+  el.innerHTML = "<b>Enquête</b><span>" + (nq ? "Une question attend dans le carnet." : "Observer, interroger, déduire.") + "</span><em>R : examiner, parler · J : carnet</em>" + pouce;
 }
 
 // ---------------------------------------------------------------- AIDES LUMINEUSES
-// Une fois qu'un indice a ouvert un défi, ce que vise son étape en cours s'entoure d'un halo : un anneau au sol, une colonne
-// de lumière et une lueur à hauteur de l'objet. Sans indice, rien ne brille : il faut d'abord comprendre.
+// Rien ne brille pour montrer le chemin. Le halo (anneau au sol, colonne de lumière, lueur à hauteur de l'objet) n'apparaît
+// que sur la cible d'une quête dont le joueur a demandé le coup de pouce, et s'éteint dès que l'étape est franchie.
 function texDegrade(nom, dessiner) { const tx = new BABYLON.DynamicTexture(nom, 256, scene, true); dessiner(tx.getContext()); tx.update(); tx.hasAlpha = true; return tx; }
 const texAnneau = texDegrade("haloAnneau", (g) => { const r = g.createRadialGradient(128, 128, 60, 128, 128, 126); r.addColorStop(0, "rgba(255,225,150,0)"); r.addColorStop(0.72, "rgba(255,225,150,.95)"); r.addColorStop(0.86, "rgba(255,210,120,.35)"); r.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
 const texLueur = texDegrade("haloLueur", (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 126); r.addColorStop(0, "rgba(255,238,190,.95)"); r.addColorStop(0.3, "rgba(255,220,140,.4)"); r.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
@@ -939,7 +1172,7 @@ function majHalos() {
   const pts = [];
   if (courant === "fantome" && !boucleBrisee && !enReset)
     for (const d of Q.defis) {
-      if (!d.revelePar || !defiRevele(d) || !defiDispo(d) || defiFini(d)) continue;       // un indice doit avoir ouvert le défi
+      if (!aides.has(d.id) || !defiRevele(d) || !defiDispo(d) || defiFini(d)) continue;      // seulement après un coup de pouce
       pts.push(...ciblesEtape(d, etapeCourante(d)));
     }
   halos.forEach((h, i) => {
@@ -960,8 +1193,9 @@ const reperes = Q.indices.filter((i) => i.position).map((i) => {
   s.position = V3.FromArray(i.position); s.material = matIndice; s.isPickable = false;
   return { i, s };
 });
+function regard(i) { return i[joueur.nom === "Sam" ? "sam" : "ines"]; }
 function indicePresent(i) {
-  if (trouves.has(i.id)) return false;
+  if (trouves.has(i.id) && (!regard(i) || regards.has(i.id + "/" + joueur.nom))) return false;   // l'autre élève peut encore y poser son regard
   if (i.monde && i.monde !== "les deux" && i.monde !== courant) return false;
   if (i.heures) { const m = minutesBoucle(); if (m < enMinutes(i.heures[0]) || m > enMinutes(i.heures[1])) return false; }
   return true;
@@ -977,20 +1211,62 @@ function majFantome(dt) {                                // elle traverse les mu
 // Les PNJ : fantômes à heures fixes pendant la boucle, humains à leur place une fois la boucle brisée.
 function horairePnj(n, m) { return n.d.horaires.find((h) => m >= enMinutes(h.de) && m < enMinutes(h.a)) || n.d.horaires[n.d.horaires.length - 1]; }
 function butPnj(n) { return courant === "humain" ? n.d.humain.position : horairePnj(n, minutesBoucle()).position; }
-function placerPnj() { pnjs.forEach((n) => { const b = butPnj(n); n.pivot.position.set(b[0], 0, b[1]); n.enRoute = false; }); }
+function placerPnj() { pnjs.forEach((n) => { const b = butPnj(n); n.pivot.position.set(b[0], 0, b[1]); n.enRoute = false; n.cle = b[0] + "/" + b[1]; n.route = []; }); }
+// Un PNJ ne coupe plus à travers les murs : pour changer de pièce, il sort par la porte, longe le couloir et entre par la porte.
+const PASSAGES = { hall: [[0, 3.6], [0, 1.2]], salle_classe: [[-3.9, -7.5], [-1.5, -7.5]], bibliotheque: [[-3.9, -18.2], [-1.5, -18.2]] };   // [dans la pièce, côté couloir]
+function chemin(a, b) {
+  const pa = pieceA(a), pb = pieceA({ x: b[0], z: b[1] }), r = [];
+  if (pa !== pb && courant !== "humain") {
+    if (PASSAGES[pa]) r.push(PASSAGES[pa][0], PASSAGES[pa][1]);
+    if (PASSAGES[pb]) r.push(PASSAGES[pb][1], PASSAGES[pb][0]);
+  }
+  r.push(b); return r;
+}
 function majPnj(dt) {
   pnjs.forEach((n, i) => {
-    const p = n.pivot.position, b = butPnj(n), dx = b[0] - p.x, dz = b[1] - p.z, l = Math.hypot(dx, dz);
+    const p = n.pivot.position, b = butPnj(n), cle = b[0] + "/" + b[1];
+    if (n.cle !== cle) { n.cle = cle; n.route = chemin(p, b); n.attente = 0.6 * i; }      // ils ne partent pas tous au même instant
     const loin = dH(corps.position, p) > 22;                        // hors de vue : ni affiché, ni animé
     if (n.pivot.isEnabled() === loin) n.pivot.setEnabled(!loin);
-    n.enRoute = l > 0.08;
-    if (n.enRoute) { const k = Math.min(l, dt * 1.25) / l; p.x += dx * k; p.z += dz * k; }
+    let dx = 0, dz = 0; n.enRoute = false;
+    if (n.attente > 0) n.attente -= dt;
+    else if (n.route && n.route.length) {
+      const c = n.route[0]; dx = c[0] - p.x; dz = c[1] - p.z; const l = Math.hypot(dx, dz);
+      if (l < 0.12) { n.route.shift(); }
+      else {
+        const gene = dH(corps.position, p) < 0.9 && (corps.position.x - p.x) * dx + (corps.position.z - p.z) * dz > 0;   // le joueur est devant : il attend
+        if (!gene) { const v = (1.1 + 0.08 * i) * (n.route.length === 1 ? Math.min(1, 0.35 + l) : 1); const k = Math.min(l, dt * v) / l; p.x += dx * k; p.z += dz * k; n.enRoute = true; }
+      }
+    }
     p.y = n.fantome ? 0.04 + 0.035 * Math.sin(t * 1.3 + i * 1.7) : 0;
     if (loin) return;
     jouer(n, n.enRoute ? "Marche" : "Repos", n.enRoute ? 0.9 : 0.7);
     const vx = n.enRoute ? dx : corps.position.x - p.x, vz = n.enRoute ? dz : corps.position.z - p.z;
-    if (n.enRoute || Math.hypot(vx, vz) < 4.5) n.pivot.rotation.y = tournerVers(n.pivot.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * 3));
+    if (n.enRoute || Math.hypot(vx, vz) < 4.5) n.pivot.rotation.y = tournerVers(n.pivot.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * (n.enRoute ? 5 : 3)));
   });
+}
+// Sam et Inès ne sont pas des PNJ : celui qu'on ne joue pas accompagne l'autre. Il suit ses pas (donc les mêmes portes),
+// s'arrête à deux pas, presse l'allure si on le distance, et se tourne vers lui à l'arrêt.
+const fil = [];
+function majAmi(dt) {
+  if (!ami || !joueur || enReset || enPause) return;
+  const p = ami.pivot.position, c = corps.position, der = fil[fil.length - 1];
+  if (!der || Math.hypot(c.x - der.x, c.z - der.z) > 0.35) { fil.push({ x: c.x, z: c.z }); if (fil.length > 600) fil.shift(); }
+  while (fil.length > 1 && Math.hypot(fil[0].x - p.x, fil[0].z - p.z) < 0.95) fil.shift();
+  const d = dH(c, p); let v = 0, dx = c.x - p.x, dz = c.z - p.z;
+  if (d > 40) { p.x = c.x - Math.sin(cap) * 1.2; p.z = c.z - Math.cos(cap) * 1.2; fil.length = 0; }          // trop loin : il rejoint
+  else if (d > (ami.marche ? 1.5 : 2.3) && fil.length) {                                                     // repart un peu plus tard qu'il ne s'arrête
+    // Il marche un peu de côté, pour ne pas se placer entre la caméra et le joueur ; dans une embrasure, il reprend la trace.
+    const b = fil[0], s2 = fil[Math.min(2, fil.length - 1)], ux = s2.x - b.x, uz = s2.z - b.z, ul = Math.hypot(ux, uz);
+    const etroit = Object.values(PASSAGES).some((q) => q.some((m) => Math.hypot(m[0] - b.x, m[1] - b.z) < 1.8)) || ul < 0.01;
+    const k2 = etroit ? 0 : 0.75 / ul;
+    dx = b.x + uz * k2 - p.x; dz = b.z - ux * k2 - p.z; const l = Math.hypot(dx, dz) || 1;
+    v = d > 5 ? 4.8 : d > 2.3 ? 3.0 : 1.9; const k = Math.min(l, v * dt) / l; p.x += dx * k; p.z += dz * k;
+  }
+  ami.marche = v > 0;
+  p.y = ami.fantome ? 0.04 + 0.03 * Math.sin(t * 1.3 + 2) : 0;
+  jouer(ami, v === 0 ? "Repos" : v > 3 ? "Course" : "Marche", v === 0 ? 0.7 : v > 3 ? v / 3.6 : v / 1.45);
+  ami.pivot.rotation.y = tournerVers(ami.pivot.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * (v ? 7 : 2.5)));
 }
 function parler(n) {
   const dp = defi("photo_classe"), ep = dp && courant === "fantome" && defiRevele(dp) ? etapeCourante(dp) : null;
@@ -999,13 +1275,41 @@ function parler(n) {
     signaler("interaction", "pnj_" + n.d.id); return;
   }
   const h = courant === "humain" ? n.d.humain : horairePnj(n, minutesBoucle());
-  fiche(n.d.nom, "« " + h.texte + " »", n.d.role + " · " + (Q.pieces[pieceA(n.pivot.position)] || ""));
+  const ap = courant === "fantome" && Object.keys(n.d.apres || {}).find((id) => defiFini(defi(id)));
+  const lieu = n.d.role + " · " + (Q.pieces[pieceA(n.pivot.position)] || "");
+  if (courant === "humain") { fiche(n.d.nom, "«\u00a0" + h.texte + "\u00a0»", lieu); return; }
+  ouvrirDialogue(n, ap ? n.d.apres[ap] : h.texte, lieu);
   if (h.revele) setTimeout(() => apprendre(h.revele), 900);
 }
+// Le dialogue : on choisit un sujet parmi ce qu'on a observé. Chacun ne sait que certaines choses.
+let dialogue = null;
+function sujets() { return Q.indices.filter((i) => i.sujet && trouves.has(i.id)).slice(0, 9); }
+function ouvrirDialogue(n, texte, lieu) { son("voix"); fermerFiche(); dialogue = { n, texte, lieu }; dessinerDialogue(); document.getElementById("dialogue").classList.add("vu"); }
+function fermerDialogue() { if (!dialogue) return; dialogue = null; document.getElementById("dialogue").classList.remove("vu"); }
+function dessinerDialogue() {
+  const n = dialogue.n, l = sujets();
+  document.getElementById("dialogue").innerHTML = '<button class="fermer" data-fermer>Fermer · Échap</button><small>' + dialogue.lieu + "</small><b>" + n.d.nom + "</b><p>«\u00a0" + dialogue.texte + "\u00a0»</p>" +
+    (l.length ? "<h5>Lui parler de…</h5><div class=\"sujets\">" + l.map((i, k) => '<button data-sujet="' + k + '" class="' + (temoignages.has(n.d.id + "/" + i.id) ? "dit" : "") + '"><i>' + (k + 1) + "</i>" + i.sujet + "</button>").join("") + "</div>"
+              : "<h5>Vous n’avez encore rien à lui montrer. Observez le lycée.</h5>");
+}
+function poserSujet(k) {
+  if (!dialogue) return; const i = sujets()[k]; if (!i) return;
+  const n = dialogue.n, r = (n.d.sait || {})[i.id];
+  dialogue.texte = r || n.d.ignore || "Je ne sais pas."; son("voix");
+  if (r) temoignages.add(n.d.id + "/" + i.id);
+  dessinerDialogue();
+}
+document.getElementById("dialogue").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.fermer !== undefined) fermerDialogue(); else if (b.dataset.sujet) poserSujet(+b.dataset.sujet);
+});
 function posIndice(i) { return i.cible === "spectre" ? (spectre ? spectre.pivot.position : null) : V3.FromArray(i.position); }
 function examiner(i) {
-  trouves.add(i.id);
-  fiche(i.titre, i.texte, i.lieu);
+  const neuf = !trouves.has(i.id), r = regard(i); son("indice");
+  trouves.add(i.id); if (r) regards.add(i.id + "/" + joueur.nom);
+  queteVue = i.quete || "_libres";                                  // le carnet s'ouvrira sur la quête de ce qu'on vient de regarder
+  fiche(i.titre, i.texte + (r ? "<em><u>" + joueur.nom + "</u>" + r + "</em>" : ""), i.lieu);
+  if (!neuf) { if (carnetOuvert) dessinerCarnet(); return; }
   setTimeout(() => apprendre(i.revele), 900);
   if (carnetOuvert) dessinerCarnet();
 }
@@ -1045,7 +1349,7 @@ const objets = (Q.objets || []).map((d) => {
   } else if (d.forme === "aucune") {                       // un point du décor cuit (casier, boîtier) : rien à dessiner
     m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { size: 0.01 }, scene); m.isVisible = false;
   } else {                                                 // un livre
-    mat.diffuseColor = new BABYLON.Color3(0.42, 0.1, 0.09); mat.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04);
+    mat.diffuseColor = d.couleur ? BABYLON.Color3.FromArray(d.couleur) : new BABYLON.Color3(0.42, 0.1, 0.09); mat.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04);
     const [w, h, p] = d.taille || [0.17, 0.035, 0.23];
     m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: w, height: h, depth: p }, scene);
     if (!d.taille) m.rotation.set(0, 0.35, -0.14);
@@ -1061,6 +1365,7 @@ function objetVisible(d) {
   if (d.monde && d.monde !== "les deux" && d.monde !== courant) return false;
   if (d.si && !pistes.has(d.si)) return false;                         // pas encore de raison de le remarquer
   if (d.donne && (sac.has(d.donne) || (d.pour && defiFini(defi(d.pour))))) return false;   // déjà en poche, ou plus utile
+  if (d.leurre && d.pour && defiFini(defi(d.pour))) return false;       // le bon a été trouvé : les autres n'ont plus d'intérêt
   if (d.quand) { const q = defi(d.quand[0]), e = q && ouvert(q) && defiRevele(q) && defiDispo(q) ? etapeCourante(q) : null; if (!e || e.id !== d.quand[1]) return false; }
   return true;
 }
@@ -1155,7 +1460,7 @@ function finAtteinte() { return !!Q.fin && Q.fin.requiert.every((id) => defiFini
 function finJeu() {
   if (boucleBrisee) return;
   boucleBrisee = true;
-  sonnerie(1.2);
+  sonnerie(1.2); setTimeout(() => son("fin"), 1600); fileToasts.length = Math.min(fileToasts.length, 1);   // la fin se regarde sans messages en attente
   const v = document.getElementById("voile");
   v.style.transition = "opacity 2s"; v.style.background = "#fff2dc"; v.style.opacity = 1;
   setTimeout(() => {
@@ -1184,15 +1489,19 @@ function cibleProche() {
   const ec = etapeDe("couple");
   if (ec && ec.cible === "main" && ensemble(defi("couple").etapes.find((e) => e.type === "ensemble")))
     return { type: "main", texte: "Prendre la main " + (joueur.nom === "Sam" ? "d’Inès" : "de Sam") };
-  for (const o of objets) if (objetVisible(o.d) && (!o.d.perso || o.d.perso === joueur.nom) && dH(corps.position, o.m.position) < 1.4)
-    return o.d.requiert && !sac.has(o.d.requiert) && !defiFini(defi(o.d.id)) ? { type: "verrou", o, texte: "Fermé à clé · " + o.d.nom }
-                                                    : { type: "objet", o, texte: (o.d.verbe || "Ouvrir") + " " + o.d.nom };
+  let o = null, dO = 1e9;                                   // l'objet le plus proche : plusieurs cahiers, plusieurs livres se côtoient
+  for (const x of objets) { const dd = dH(corps.position, x.m.position); if (objetVisible(x.d) && (!x.d.perso || x.d.perso === joueur.nom) && dd < (x.d.portee || 1.4) && dd < dO) { dO = dd; o = x; } }
   let pres = null, dMin = 1e9;                              // l'indice le plus proche, s'il y en a plusieurs à portée
   for (const i of Q.indices) {
     const p = indicePresent(i) && posIndice(i), dist = p ? dH(corps.position, p) : 1e9;
     if (dist < (i.rayon || 1.3) && dist < dMin) { dMin = dist; pres = i; }
   }
-  if (pres) return { type: "indice", i: pres, texte: "Examiner · " + pres.titre };
+  if (pres && (!o || dMin < dO)) return { type: "indice", i: pres, texte: "Examiner · " + pres.titre };   // de l'objet ou de l'indice, le plus proche
+  if (o) {
+    if (o.d.groupe && verrouille(o.d.groupe) && !defiFini(defi(o.d.pour || o.d.id))) return { type: "attente", o, texte: ((Q.groupes || {})[o.d.groupe] || {}).attente + " · pas avant " + heureCourte(verrous[o.d.groupe]) };
+    return o.d.requiert && !sac.has(o.d.requiert) && !defiFini(defi(o.d.id)) ? { type: "verrou", o, texte: "Fermé à clé · " + o.d.nom }
+                                                    : { type: "objet", o, texte: (o.d.verbe || "Ouvrir") + " " + o.d.nom };
+  }
   return pnjProche();
 }
 function pnjProche() {
@@ -1205,19 +1514,25 @@ function pnjProche() {
 }
 function interagir() {
   if (enReset || enPause) return;
+  if (dialogue) { fermerDialogue(); return; }
+  if (ficheOuverte()) { fermerFiche(); return; }          // R referme ce qu'on lit avant d'agir à nouveau
   const c = boucleBrisee ? pnjProche() : cibleProche(); if (!c) return;     // après la fin, il reste les vivants à qui parler
   if (c.type === "pnj") { parler(c.n); return; }
+  if (c.type === "attente") { fiche("Pas maintenant", c.texte.replace(" · pas avant ", ". Il faudra attendre ") + ".", Q.pieces[pieceActuelle()]); return; }
+  if (c.type === "fermee" || c.type === "verrou" || c.type === "attente") son("ferme");
   if (c.type === "fermee") { fiche("Porte fermée", c.texte.replace("Fermée · ", "La bibliothèque est ") + ". Il faudra revenir à la bonne heure.", "Couloir"); return; }
-  if (c.type === "porte") { c.p.voulue = 1; signaler("interaction", c.p.id); }
+  if (c.type === "porte") { c.p.voulue = 1; son("porte"); signaler("interaction", c.p.id); }
   else if (c.type === "tableau") {
     if (joueur.nom === "Sam") { dessinAuTableau = true; ecrireTableau(); fiche("Le tableau noir", "Sam dessine Inès à la craie. À 16 h, le tableau sera effacé.", "Salle de classe"); }
     else if (Q.tableau) ouvrirPage({ image: Q.tableau.image, texte: Q.tableau.texte }, true);
     signaler("interaction", "tableau");
   }
-  else if (c.type === "main") signaler("interaction", "main");
+  else if (c.type === "main") { son("prise"); signaler("interaction", "main"); }
   else if (c.type === "verrou") fiche(c.o.d.nom.charAt(0).toUpperCase() + c.o.d.nom.slice(1), c.o.d.ferme || "C’est fermé à clé.", Q.pieces[pieceActuelle()]);
   else if (c.type === "objet") {
-    const d = c.o.d;
+    const d = c.o.d, Nom = d.nom.charAt(0).toUpperCase() + d.nom.slice(1);
+    son(d.leurre ? "faux" : d.donne ? "prise" : "page");
+    if (d.leurre) { const h = verrouiller(d.groupe); fiche(Nom, d.leurre + " " + ((Q.groupes || {})[d.groupe] || {}).erreur + " : pas avant " + h + ".", Q.pieces[pieceActuelle()]); return; }
     if (d.page) ouvrirPage(d.page); else if (d.texte) fiche(d.nom.charAt(0).toUpperCase() + d.nom.slice(1), d.texte, Q.pieces[pieceActuelle()]);
     if (d.donne) { sac.add(d.donne); toast("En poche", d.nom.charAt(0).toUpperCase() + d.nom.slice(1), "piste"); }
     signaler("interaction", d.id);
@@ -1225,7 +1540,7 @@ function interagir() {
   else if (c.type === "indice") examiner(c.i);
 }
 function majInvite() {
-  const c = enReset || enPause || pageOuverte || carnetOuvert ? null : boucleBrisee ? pnjProche() : cibleProche();
+  const c = enReset || enPause || pageOuverte || carnetOuvert || dialogue ? null : boucleBrisee ? pnjProche() : cibleProche();
   const el = document.getElementById("invite");
   el.classList.toggle("vu", !!c);
   if (c) el.querySelector("span").textContent = c.texte;
@@ -1234,23 +1549,33 @@ function majInvite() {
 // ---------------------------------------------------------------- interface : fiche d'indice, notifications
 function fiche(titre, texte, lieu) {
   const el = document.getElementById("fiche");
-  el.innerHTML = "<small>" + (lieu || "") + "</small><b>" + titre + "</b><p>" + texte + "</p>";
-  el.classList.add("vu"); clearTimeout(fiche.t); fiche.t = setTimeout(() => el.classList.remove("vu"), 7000);
+  fermerDialogue();
+  el.innerHTML = '<button class="fermer">Fermer · R</button><small>' + (lieu || "") + "</small><b>" + titre + "</b><p>" + texte + "</p>";
+  el.classList.add("vu"); clearTimeout(fiche.t); fiche.t = setTimeout(fermerFiche, 6000 + 55 * texte.length);   // le temps de lire
 }
-function toast(titre, texte, genre) {
+function ficheOuverte() { return document.getElementById("fiche").classList.contains("vu"); }
+function fermerFiche() { clearTimeout(fiche.t); document.getElementById("fiche").classList.remove("vu"); }
+document.getElementById("fiche").addEventListener("click", fermerFiche);
+const fileToasts = [];
+function toast(titre, texte, genre) { fileToasts.push([titre, texte, genre]); if (fileToasts.length === 1) toastSuivant(); }
+function toastSuivant() {
+  const m = fileToasts[0]; if (!m) return;
   const z = document.getElementById("toasts"), el = document.createElement("div");
-  el.className = "toast verre " + (genre || "");
-  el.innerHTML = "<b>" + titre + "</b><span>" + texte + "</span>";
+  el.className = "toast verre " + (m[2] || "");
+  el.innerHTML = "<b>" + m[0] + "</b><span>" + m[1] + "</span>";
   z.appendChild(el); requestAnimationFrame(() => el.classList.add("vu"));
-  setTimeout(() => { el.classList.remove("vu"); setTimeout(() => el.remove(), 600); }, 5200);
+  setTimeout(() => { el.classList.remove("vu"); setTimeout(() => { el.remove(); fileToasts.shift(); toastSuivant(); }, 500); }, Math.max(2600, 4600 - 500 * fileToasts.length));
 }
 let aideOuverte = false;
-function basculerAide(oui) { aideOuverte = oui === undefined ? !aideOuverte : oui; document.getElementById("aide").classList.toggle("vu", aideOuverte); }
+function basculerAide(oui) { montrerPiste(); aideOuverte = oui === undefined ? !aideOuverte : oui; document.getElementById("aide").classList.toggle("vu", aideOuverte); }
 
 // ---------------------------------------------------------------- le carnet (J) : défis à gauche, indices et pistes à droite
-let carnetOuvert = false;
+let carnetOuvert = false, queteVue = "_libres";
+// Chaque indice et chaque question se rangent sous leur quête ; avant qu'elle soit découverte, sous « autres observations ».
+function queteDe(x) { const q = x.quete && defi(x.quete); return q && defiRevele(q) && ouvert(q) ? x.quete : "_libres"; }
 function basculerCarnet(oui) {
-  carnetOuvert = oui === undefined ? !carnetOuvert : oui;
+  if ((oui === undefined ? !carnetOuvert : oui) !== carnetOuvert) son("page");
+  carnetOuvert = oui === undefined ? !carnetOuvert : oui; montrerPiste();
   document.getElementById("carnet").classList.toggle("vu", carnetOuvert);
   if (carnetOuvert) { dessinerCarnet(); for (const k in touches) touches[k] = false; }
 }
@@ -1259,30 +1584,60 @@ function dessinerCarnet() {
   let g = "";
   for (const d of Q.defis) {
     const vu = defiRevele(d), fini = defiFini(d), dispo = defiDispo(d);
+    const nI = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === d.id).length;
     if (!vu) { g += '<div class="carte cachee"><small>' + esc(d.qui || "Défi") + "</small><b>? ? ?</b><p>Une piste manque pour découvrir ce défi.</p></div>"; continue; }
     const etat = fini ? "réussi" : dispo ? "en cours" : "plus tard";
-    g += '<div class="carte ' + (fini ? "fini" : "") + '"><small>' + esc(d.qui || "Mission") + '<i class="etat">' + etat + "</i></small><b>" + esc(d.titre) + "</b>";
+    g += '<div class="carte ' + (fini ? "fini" : "") + (queteVue === d.id ? " choisie" : "") + '" data-quete="' + d.id + '"><small>' + esc(d.qui || "Mission") + '<i class="etat">' + (nI ? nI + " indice" + (nI > 1 ? "s" : "") + " · " : "") + etat + "</i></small><b>" + esc(d.titre) + "</b>";
     if (d.description) g += "<p>" + esc(d.description) + "</p>";
+    const ec = etapeCourante(d);                           // on ne lit que ce qui est fait et l'étape en cours : la suite reste à découvrir
     g += "<ul>" + d.etapes.map((e) => {
       const f = faites.has(d.id + "/" + e.id);
+      if (!f && e !== ec && !d.mission) return '<li class="avenir"><i></i>· · ·</li>';
       return '<li class="' + (f ? "ok" : "") + '"><i>' + (f ? "✓" : "") + "</i>" + esc(texteEtape(d, e)) + (e.parBoucle && !f ? ' <em>dans la même boucle</em>' : "") + "</li>";
-    }).join("") + "</ul></div>";
+    }).join("") + "</ul>";
+    if (!fini && dispo && ec && ec.aide) {
+      if (aides.has(d.id)) g += '<p class="rien">Coup de pouce : ' + esc(ec.aide) + "</p>";
+      else if ((tAide[d.id] || 0) >= (Q.aideApres || 180)) g += '<button class="conclure" data-aide="' + d.id + '">Demander un coup de pouce</button>';
+    }
+    g += "</div>";
   }
   let dr = "";
-  const tous = Q.indices.filter((i) => trouves.has(i.id));
+  const libres = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === "_libres").length;
+  g += '<div class="carte' + (queteVue === "_libres" ? " choisie" : "") + '" data-quete="_libres"><small>Hors quête<i class="etat">' + libres + " indice" + (libres > 1 ? "s" : "") + "</i></small><b>Autres observations</b><p>Ce qui ne se rattache encore à aucune quête, et ce que vous avez compris.</p></div>";
+  if (queteVue !== "_libres" && !(defi(queteVue) && defiRevele(defi(queteVue)))) queteVue = "_libres";
+  const dv = defi(queteVue), titreVue = dv ? dv.titre : "Autres observations";
+  const qs = (Q.questions || []).filter((q) => questionVisible(q) && queteDe(q) === queteVue);
+  if (qs.length) dr += qs.map((q) => {
+    if (resolues.has(q.id)) return '<div class="question resolue"><b>' + esc(q.titre) + "</b><p>" + esc(q.conclusion) + "</p></div>";
+    const ferme = verrouille(q.id), r = reponses[q.id] || [];
+    return '<div class="question"><b>' + esc(q.titre) + "</b>" + q.parts.map((pt, k) => (pt.libelle ? "<small>" + esc(pt.libelle) + "</small>" : "") + '<div class="choix">' +
+      pt.choix.map((c, j) => '<button data-q="' + q.id + '" data-p="' + k + '" data-c="' + j + '"' + (r[k] === j ? ' class="choisi"' : "") + (ferme ? " disabled" : "") + ">" + esc(c) + "</button>").join("") + "</div>").join("") +
+      (ferme ? '<p>Ce raisonnement ne tenait pas. On y repensera à ' + heureCourte(verrous[q.id]) + ".</p>"
+             : '<button class="conclure" data-conclure="' + q.id + '"' + (q.parts.some((_, k) => r[k] === undefined) ? " disabled" : "") + ">Conclure</button>") + "</div>";
+  }).join("") + "<h4>Indices</h4>";
+  const tous = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === queteVue);
   dr += tous.length ? tous.map((i) => '<div class="indice"><small>' + esc(i.lieu || "") + "</small><b>" + esc(i.titre) + "</b><p>" + esc(i.texte) + "</p>" +
-        (i.revele || []).filter((p) => pistes.has(p)).map((p) => '<div class="lien">→ ' + esc(Q.pistes[p].texte) + "</div>").join("") + "</div>").join("")
-       : '<p class="rien">Aucun indice pour l’instant. Examinez ce qui brille faiblement dans le décor (R).</p>';
-  const autres = [...pistes].filter((p) => !Q.indices.some((i) => trouves.has(i.id) && (i.revele || []).includes(p)));
-  if (autres.length) dr += '<h4>Déductions</h4>' + autres.map((p) => '<div class="indice"><b>' + esc(Q.pistes[p].vers) + "</b><p>" + esc(Q.pistes[p].texte) + "</p></div>").join("");
-  const rest = Q.indices.length - tous.length;
+        ["Sam", "Inès"].filter((n) => regards.has(i.id + "/" + n)).map((n) => '<div class="pensee"><u>' + n + "</u>" + esc(i[n === "Sam" ? "sam" : "ines"]) + "</div>").join("") +
+        (Q.pnj || []).filter((n) => temoignages.has(n.id + "/" + i.id)).map((n) => '<div class="temoin"><u>' + esc(n.nom) + "</u>«\u00a0" + esc(n.sait[i.id]) + "\u00a0»</div>").join("") + "</div>").join("")
+       : '<p class="rien">' + (trouves.size ? "Aucun indice rattaché ici pour l’instant." : "Aucun indice pour l’instant. Examinez ce qui brille faiblement dans le décor (R), avec Sam puis avec Inès : ils ne remarquent pas la même chose.") + "</p>";
+  const autres = queteVue === "_libres" ? [...pistes] : [];
+  if (autres.length) dr += "<h4>Ce que vous avez compris</h4>" + autres.map((p) => '<div class="indice"><p>' + esc(Q.pistes[p].texte) + "</p></div>").join("");
+  const cles = Q.indices.filter((i) => !i.decor), rest = cles.length - cles.filter((i) => trouves.has(i.id)).length;
   document.getElementById("carnet").innerHTML =
-    '<header><b>Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · lycée réparé " + nbReparees() + " / " + piecesAReparer().length + "</span></header>" +
+    '<header><b><img src="interface/logo-mot.webp" alt="Echoes">Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · lycée réparé " + nbReparees() + " / " + piecesAReparer().length + "</span></header>" +
     '<section><h3>Défis</h3>' + g + "</section>" +
-    '<section><h3>Indices <span class="compte">' + tous.length + " / " + Q.indices.length + "</span></h3>" + dr +
-    (rest && tous.length ? '<p class="rien">Il reste ' + rest + " indice" + (rest > 1 ? "s" : "") + " à trouver.</p>" : "") + "</section>" +
+    '<section><h3>' + esc(titreVue) + ' <span class="compte">' + tous.length + " indice" + (tous.length > 1 ? "s" : "") + "</span></h3>" + dr +
+    (rest && queteVue === "_libres" ? '<p class="rien">Il reste ' + rest + " indice" + (rest > 1 ? "s" : "") + " à trouver.</p>" : "") + "</section>" +
     "<footer>Ce que vous avez compris reste d’une boucle à l’autre. · J ou Échap : fermer</footer>";
 }
+document.getElementById("carnet").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) { const c = e.target.closest("[data-quete]"); if (c) { queteVue = c.dataset.quete; dessinerCarnet(); } return; }
+  if (b.disabled) return;
+  if (b.dataset.aide) { basculerCarnet(false); coupDePouce(defi(b.dataset.aide)); return; }
+  if (b.dataset.conclure) { conclure(Q.questions.find((q) => q.id === b.dataset.conclure)); return; }
+  if (b.dataset.q) { (reponses[b.dataset.q] = reponses[b.dataset.q] || [])[+b.dataset.p] = +b.dataset.c; dessinerCarnet(); }
+});
 
 function piecesAReparer() { return [...new Set((Q.cendres || []).map((c) => c.piece))]; }
 function nbReparees() { return piecesAReparer().filter(pieceReparee).length; }
@@ -1300,9 +1655,9 @@ function majHorlogeUI(minutes) {
 }
 
 // ---------------------------------------------------------------- menu pause (Échap) et écran de fin
-let menuOuvert = false, sonActif = true, aConfirmer = null;
+let menuOuvert = false, sonActif = true, aConfirmer = null, choixMenu = 0;
 function ouvrirMenu(fin) {
-  menuOuvert = true; aConfirmer = null; for (const k in touches) touches[k] = false;
+  son("clic"); menuOuvert = true; aConfirmer = null; choixMenu = 0; for (const k in touches) touches[k] = false;
   basculerCarnet(false); basculerAide(false);
   dessinerMenu(fin); document.getElementById("menu").classList.add("vu");
 }
@@ -1312,21 +1667,24 @@ function dessinerMenu(fin) {
   const nb = Q.defis.filter((d) => d.defi && defiFini(d)).length, tot = Q.defis.filter((d) => d.defi).length;
   const bouton = (id, txt, info, cls) => '<button id="m_' + id + '" class="' + (cls || "") + '">' + txt + "<small>" + (info || "") + "</small></button>";
   b.innerHTML = fin
-    ? '<div class="etiq">Fin</div><h2>' + Q.fin.titre + '</h2><div class="sous">En ' + nBoucle + " boucle" + (nBoucle > 1 ? "s" : "") + " · " + trouves.size + " indice" + (trouves.size > 1 ? "s" : "") + " sur " + Q.indices.length + "</div>" +
+    ? '<img class="logo" src="interface/logo-compact.webp" alt="Echoes of Love"><div class="etiq">Fin</div><h2>' + Q.fin.titre + '</h2><div class="sous">En ' + nBoucle + " boucle" + (nBoucle > 1 ? "s" : "") + " · " + trouves.size + " indice" + (trouves.size > 1 ? "s" : "") + " sur " + Q.indices.length + "</div>" +
       bouton("rester", "Sortir dans la cour", "par la grande porte du hall", "principal") + bouton("nouvelle", "Rejouer depuis le début", "")
-    : '<div class="etiq">Pause</div><h2>Le temps s’arrête</h2><div class="sous">Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · " + nb + " / " + tot + " défis</div>" +
+    : '<img class="logo" src="interface/logo-compact.webp" alt="Echoes of Love"><div class="etiq">Pause</div><h2>Le temps s’arrête</h2><div class="sous">Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · " + nb + " / " + tot + " défis</div>" +
       bouton("reprendre", "Reprendre", "Échap", "principal") +
       bouton("carnet", "Carnet", "J") +
       bouton("aide", "Commandes", "H") +
       bouton("son", "Son", sonActif ? "activé" : "coupé") +
+      bouton("camera", "Caméra", SENSIB[sensib][0]) +
       bouton("boucle", aConfirmer === "boucle" ? "Confirmer : retour à 9 h" : "Recommencer la boucle", "garde ce qui est compris", aConfirmer === "boucle" ? "confirmer" : "") +
-      bouton("nouvelle", aConfirmer === "nouvelle" ? "Confirmer : tout effacer" : "Nouvelle partie", "efface tout", aConfirmer === "nouvelle" ? "confirmer" : "");
+      bouton("nouvelle", aConfirmer === "nouvelle" ? "Confirmer : tout effacer" : "Écran titre", "efface la partie", aConfirmer === "nouvelle" ? "confirmer" : "");
   const sur = (id, f) => { const el = document.getElementById("m_" + id); if (el) el.onclick = f; };
   sur("reprendre", fermerMenu);
   sur("rester", fermerMenu);
   sur("carnet", () => { fermerMenu(); basculerCarnet(true); });
   sur("aide", () => { fermerMenu(); basculerAide(true); });
-  sur("son", () => { sonActif = !sonActif; dessinerMenu(); });
+  sur("son", () => { sonActif = !sonActif; reglerSon(); dessinerMenu(); });
+  sur("camera", () => { sensib = (sensib + 1) % 3; reglerCamera(); dessinerMenu(); });
+  [...b.querySelectorAll("button")].forEach((x, k) => { x.classList.toggle("choisi", k === choixMenu); x.onmouseenter = () => { if (choixMenu !== k) { choixMenu = k; [...b.querySelectorAll("button")].forEach((y, j) => y.classList.toggle("choisi", j === k)); } }; });
   sur("boucle", () => { if (aConfirmer !== "boucle") { aConfirmer = "boucle"; dessinerMenu(); return; } fermerMenu(); recommencerBoucle(); });
   sur("nouvelle", () => { if (!fin && aConfirmer !== "nouvelle") { aConfirmer = "nouvelle"; dessinerMenu(); return; } nouvellePartie(); });
 }
@@ -1352,7 +1710,8 @@ function majJeu(dt) {
     const vu = indicePresent(r.i) && dH(corps.position, r.s.position) < 8.5;
     r.s.setEnabled(vu); if (vu) r.s.scaling.setAll(0.8 + 0.35 * Math.sin(t * 2.4) ** 2);
   });
-  if (!enReset && !enPause && !boucleBrisee) verifierEtapes();
+  if (!enReset && !enPause && !boucleBrisee) { verifierEtapes(); majQuestions(); if (!menuOuvert && !carnetOuvert) majAide(dt); }
+  if (dialogue && (enReset || boucleBrisee || dH(corps.position, dialogue.n.pivot.position) > 2.6)) fermerDialogue();   // s'éloigner referme le dialogue
   objets.forEach((o) => { o.m.setEnabled(objetVisible(o.d)); o.mat.emissiveColor.copyFrom(o.base).scaleInPlace(1 + 0.5 * Math.sin(t * 2.5)); });
   majHalos();
   majInvite();

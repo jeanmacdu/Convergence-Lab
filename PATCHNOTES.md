@@ -5,6 +5,67 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 15 décembre 2026, nuit — l'enquête
+
+Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'arrive que si on la demande.
+
+### Ce qui change pour le joueur
+
+- **Deux regards.** Sam et Inès ne remarquent pas la même chose. Chaque indice se regarde deux fois, et chacun y laisse une pensée : c'est par là que l'histoire se raconte.
+- **Interroger.** Parler à quelqu'un ouvre un dialogue. On choisit un sujet parmi ce qu'on a observé (touches 1 à 9 ou clic). Chacun ne sait que certaines choses : il faut trouver à qui demander. Théo se trompe sur l'origine du feu.
+- **Déduire.** Le carnet pose trois questions (comment répondre à Inès ; où, quand et comment briser la boucle ; d'où le feu est parti). On choisit, on conclut. Une erreur ferme la question jusqu'à l'heure suivante de l'horloge.
+- **Choisir.** Cinq cahiers sur les pupitres, six livres au fond de la bibliothèque. Le bon n'est pas désigné : il faut se rappeler la couleur, le rang, le titre, le classement par auteur. Une erreur coûte une heure.
+- **Plus de liberté.** La clé du casier est à sa place dès le début : qui fouille la trouve sans qu'on le lui dise. Les étapes à venir d'une quête ne sont plus affichées.
+- **L'aide, seulement au besoin.** Plus aucun halo ne montre le chemin. Après 3 minutes sans avancer sur une quête, « G · coup de pouce » apparaît : le joueur choisit de le demander, et seulement alors le texte d'aide et le halo s'affichent.
+- **Le carnet par quête.** On clique une quête à gauche : à droite, ses questions, ses indices, les pensées de Sam et d'Inès, et ce que les témoins en ont dit.
+- **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
+- **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
+
+### Sam et Inès ensemble, PNJ qui passent par les portes
+
+- **L'élève qu'on ne joue pas n'est plus un PNJ planté là** : il accompagne l'autre. Il suit ses pas (donc les mêmes portes), marche un peu de côté pour ne pas boucher la vue, presse l'allure s'il est distancé, s'arrête à deux pas.
+- **Les PNJ ne traversent plus les murs.** Pour changer de pièce ils sortent par la porte, longent le couloir, entrent par la porte. Ils ne partent plus tous au même instant, ralentissent en arrivant, et attendent si le joueur est devant eux.
+
+### Interface : une chose à la fois
+
+Principes repris de jeux d'aventure connus, sans rien en copier : un affichage qui s'efface quand on n'en a pas besoin, un carnet comme seul écran d'information, un message à la fois.
+
+- **Écran titre avec un vrai menu** : Commencer, Commandes, Options (son, vitesse de la caméra), Crédits. Flèches ou Z/S, Entrée, ou la souris.
+- **Menu pause** : logo, Reprendre, Carnet, Commandes, Son, Caméra, Recommencer la boucle, Écran titre. Navigable au clavier.
+- **Le logo décliné** : complet sur l'écran titre ; compact (ECHOES / OF LOVE) en pause et à la fin ; le mot seul dans l'en-tête du carnet ; le sceau à l'horloge sur le prologue et l'onglet. Exports faits avec PhotoCraft.
+- **Moins d'informations à l'écran** : l'objectif apparaît quand il change puis s'efface (J ou H le rappellent) ; le rappel des touches disparaît après 40 s ; les messages passent un par un au lieu de s'empiler ; la ligne « monde fantôme » est retirée.
+
+### Son
+
+Tout est synthétisé dans le navigateur : aucun fichier, aucun droit à gérer.
+
+- **Ambiance** : vent dans le lycée vide, bourdon grave.
+- **Musique** : un motif de boîte à musique en mineur, chaque note revenant en écho. Quand la boucle est brisée, le bourdon se tait et le motif passe en majeur.
+- **Bruitages** : pas (plus sourds en fantôme, plus rapprochés en courant), réception d'un saut, grincement de porte, serrure qui résiste, indice, page, clé, murmure des témoins, bonne et mauvaise déduction, coup de pouce, aspiration de 16 h, accord de fin, clics de menu. La sonnerie existait déjà.
+- Le réglage « Son » des menus coupe tout.
+
+### Porte d'entrée du hall (corrigé)
+
+- Bande noire en damier en haut de la porte : les vantaux montaient dans le tympan, sur le même plan. Ils s'arrêtent dessous.
+- Traits noirs le long des montants : le cadre de pierre était à fleur du mur. Il dépasse maintenant de 6 cm.
+- Jour entre les deux vantaux : fermé. La poutre tombée ne traverse plus le sol.
+- Hall recuit dans les deux mondes.
+
+### Vérifié
+
+- Chaque mécanique rejouée par script : regards, sujets, quatre façons de fermer un dialogue, faux cahier et faux livre (blocage puis déblocage à l'heure suivante), les trois questions (erreur puis bonne réponse), coup de pouce à 3 minutes et halo, quête principale jusqu'à la fin, casier, origine du feu.
+- Porte d'entrée contrôlée à l'écran après recuisson, monde fantôme et monde humain.
+- Compagnon : suit à 2,3 m en marche, s'arrête à 1,5 m, aucun rappel de sécurité. PNJ : trajets hall → couloir → bibliothèque relevés pièce par pièce.
+- Menus : navigation au clavier rejouée (titre, options, commandes, pause). Sons : les 14 bruitages se déclenchent sans erreur, contexte audio actif.
+
+### Limites
+
+- Personne n'a encore joué cette version à la main : la difficulté réelle (trop dur, trop simple) reste à régler avec l'équipe. Les réglages sont dans `quetes.js` (`aideApres`, réponses, textes).
+- Le coût d'une erreur (une heure d'horloge, environ 1 min 25 réelle) est une proposition.
+- Les cahiers et les livres sont des formes simples colorées.
+- **Le son n'a pas été écouté** : il est vérifié par script (déclenchement, absence d'erreur), pas à l'oreille. Volumes et timbres sont à régler en l'écoutant.
+- À l'intérieur d'une pièce, les PNJ vont encore en ligne droite et peuvent traverser un meuble. Le compagnon ne subit pas les collisions.
+
 ## 15 décembre 2026, soir
 
 ### Interface : la direction artistique du logo

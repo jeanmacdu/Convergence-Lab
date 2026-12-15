@@ -102,9 +102,32 @@ Les trois idées notées par l'équipe sont en jeu. Elles ne conditionnent pas l
 
 Justification : l'horloge arrêtée à 16 h et la boucle qui recommence à 16 h étaient déjà dans le jeu ; faire partir le feu de cette horloge relie les deux sans rien ajouter au lore. L'origine de l'incendie n'est pas dans le brief : c'est à valider avec l'équipe.
 
-### Aides lumineuses (demande du 15/12)
+### L'enquête : observer, interroger, déduire (demande du 15/12, nuit)
 
-Tant qu'aucun indice n'a ouvert un défi, rien ne brille en dehors des indices eux-mêmes. Une fois le défi ouvert, la cible de son étape en cours s'entoure d'un halo : un anneau au sol, une colonne de lumière et une lueur à hauteur de l'objet (porte, livre, tableau, clé, casier, PNJ à qui montrer la photo, point de rendez-vous sous l'horloge). Le halo suit l'étape : il passe de la clé au casier dès que la clé est en poche. Six halos au plus en même temps.
+Demande : moins de guidage, plus d'actions et de réflexion, une vraie histoire ; l'aide seulement au besoin, après 3 minutes par quête.
+
+PROPOSITION — tout ce qui suit est un choix de conception à valider par l'équipe. Les données sont dans `assets3d/web/quetes.js`.
+
+| Mécanique | Ce que fait le joueur | Pourquoi |
+|---|---|---|
+| Deux regards | Examine chaque indice avec Sam, puis avec Inès : chacun y laisse une pensée différente. | L'histoire d'amour se raconte par ce que chacun remarque, sans cinématique. Donne une raison de changer de personnage. |
+| Sujets | Parle à un témoin et choisit un sujet parmi ses observations. Chacun ne sait que certaines choses. | « Chercher à qui demander » : le joueur apprend qui fréquente quoi. Théo donne une fausse piste (les lanternes). |
+| Questions du carnet | Répond lui-même à trois questions, au lieu de recevoir la conclusion. | Principe de Return of the Obra Dinn : la déduction est l'action de jeu. |
+| Leurres | Choisit le bon cahier parmi cinq, le bon livre parmi six. | « Se rappeler du livre à prendre » : la couleur, le rang, le titre et le classement viennent des témoins et du décor. |
+| Coût d'une erreur | Une mauvaise réponse ou un mauvais objet ferme l'essai jusqu'à l'heure suivante de l'horloge. | Empêche d'essayer au hasard sans punir d'une boucle entière ; l'horloge du logo devient une ressource. |
+| Coup de pouce | Après 3 minutes sans avancer sur une quête, « G » est proposé. Le halo n'apparaît qu'alors. | L'aide existe mais ne s'impose jamais. Remplace les halos automatiques du 15/12. |
+| Carnet par quête | Clique une quête : ses indices, pensées, témoignages et questions. | Demande du 15/12 : des indices identifiables, rattachés à leur quête. |
+
+Fil de l'histoire ajouté : une pensée au réveil de chaque boucle ; le cahier d'appel (« Absents depuis 16 h ») ; la fiche de « Cyrano » que Sam n'a prise qu'une fois ; Mme Aubert, qui avait signalé l'horloge et ne se le pardonne pas, jusqu'à ce qu'on lui apporte la preuve.
+
+Limite : la difficulté n'a été jouée que par script. Elle doit être réglée après un essai à la main.
+
+### Compagnon, PNJ, interface calme, son (demandes du 15/12, nuit)
+
+- Sam et Inès sont un duo : celui qu'on ne joue pas suit l'autre au lieu d'attendre comme un PNJ. PROPOSITION : la réunion sous l'horloge devient une question de lieu et d'heure, plus de va-et-vient entre deux personnages.
+- Les PNJ changent de pièce par les portes et le couloir (points de passage dans `index.html`, `PASSAGES`).
+- Interface : l'objectif s'efface après 9 s, un message à la fois, menu complet sur l'écran titre, logo décliné en quatre formats (`assets3d/web/interface/`).
+- Son synthétisé (Web Audio) : ambiance, motif musical avec écho (mineur, puis majeur à la fin), bruitages. PROPOSITION : l'écho sur chaque note est la traduction sonore du titre.
 
 ### Décor du monde fantôme (demande du 15/12)
 

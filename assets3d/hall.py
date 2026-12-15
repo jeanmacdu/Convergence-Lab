@@ -64,12 +64,14 @@ PE = (3.0, 0.0, 3.4)
 percer(murS, prism("baie", arch_pts(*PE), "XZ", Y0 - E - 0.2, E + 0.4, None))
 for sx in (-1, 1):
     # « battantEntree » : un maillage à part, que le jeu retire quand la boucle est brisée (la porte s'ouvre sur la cour)
-    box("battantEntree", (sx * PE[0] / 4, Y0 - 0.25, PE[2] / 2 + 0.3), (PE[0] / 2 - 0.02, 0.1, PE[2] + 0.6), M_DOOR, 0.01)
+    # Les vantaux s'arrêtent sous le tympan (même plan : plus haut, les deux surfaces se disputaient l'affichage) et se touchent au milieu.
+    box("battantEntree", (sx * PE[0] / 4, Y0 - 0.25, PE[2] / 2 - 0.005), (PE[0] / 2 - 0.004, 0.1, PE[2] - 0.01), M_DOOR, 0.004)
     for z in (1.1, 2.6):
         box("battantEntree", (sx * PE[0] / 4, Y0 - 0.19, z), (PE[0] / 2 - 0.2, 0.02, 0.07), M_IRON, 0.004)
     cyl("battantEntree", (sx * 0.25, Y0 - 0.17, 1.15), 0.07, 0.02, M_IRON, "Y", 20)
 prism("tympan", [(u, z) for u, z in arch_pts(*PE) if z >= PE[2] - 0.01], "XZ", Y0 - 0.3, 0.1, M_DOOR)
-ring("cadreEntree", arch_pts(PE[0] + 0.5, -0.05, PE[2]), "XZ", Y0 - 0.1, 0.1, 0.25, M_STONE)
+# Le cadre dépasse de 6 cm dans le hall : à fleur du mur, sa face et celle du mur se disputaient l'affichage (traits noirs).
+ring("cadreEntree", arch_pts(PE[0] + 0.5, -0.05, PE[2]), "XZ", Y0 - 0.06, 0.12, 0.25, M_STONE)
 # est : trois grandes ogives, la lumière entre par là
 WIN_W, SILL, SPRING = 1.7, 1.1, 3.4
 WIN_Y = [Y0 + 2.6, YC, Y1 - 2.6]
@@ -234,7 +236,7 @@ else:
         s = random.uniform(0.15, 0.55)
         g = box("gravat", (random.gauss(0, 1.0), Y0 + 0.4 + abs(random.gauss(0, 0.8)), s * 0.35), (s, s * random.uniform(0.6, 1.1), s * 0.7), M_GRAVAT, 0.02)
         g.rotation_euler = (random.uniform(-0.6, 0.6), random.uniform(-0.6, 0.6), random.uniform(0, math.pi))
-    poutre = box("gravatPoutre", (0.4, Y0 + 1.0, 0.5), (3.4, 0.3, 0.3), M_WOOD, 0.02)
+    poutre = box("gravatPoutre", (0.4, Y0 + 1.0, 0.62), (3.4, 0.3, 0.3), M_WOOD, 0.02)   # posée sur les gravats, sans traverser le sol
     poutre.rotation_euler = (0, 0.32, 0.4)
     # bougies sur le banc et au pied de l'escalier
     bougie_allumee(X1 - 0.55, BY - 0.9, 0.5, 18, 0.18)

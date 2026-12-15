@@ -8,7 +8,7 @@ Un incendie a ravagé le lycée. Sam et Inès se retrouvent dans l'établissemen
 
 Le jeu repose sur la **progression par la connaissance** : d'une boucle à l'autre, rien ne s'emporte, sauf ce que Sam et Inès ont compris.
 
-- On examine le décor (R) → on trouve un **indice** → il ouvre une **piste** dans le carnet (J) → la piste révèle un **défi**, ou la façon de le réussir. Les défis ne sont pas donnés d'avance.
+- C'est une **enquête** : on examine le décor (R) avec Sam puis avec Inès, qui ne remarquent pas la même chose ; on interroge les fantômes en choisissant un sujet (chacun ne sait que certaines choses) ; on répond soi-même aux questions du carnet (J) ; on choisit le bon cahier, le bon livre. Une erreur coûte une heure d'horloge. Rien ne montre le chemin : un coup de pouce (G) est proposé après 3 minutes sans avancer sur une quête.
 - Une boucle dure **10 minutes réelles** ; l'horloge avance de 9 h à 16 h et reste visible ; à 16 h, retour au départ et **sonnerie**. Les étapes marquées « dans la même boucle » sont alors à refaire.
 - Pièces : le **hall d'entrée** (départ de chaque boucle, d'après les images de Sarah-Marie), le **couloir**, la **salle de classe** et la **bibliothèque**, ouverte de 11 h à 14 h seulement.
 - Chaîne des quêtes :
@@ -71,4 +71,4 @@ Aperçu rapide d'une pièce, sans export : `$B -b -P hall.py -- apercu.png fanto
 
 ## Outils et droits
 
-Blender (GPL), Babylon.js (Apache 2.0), pack « École de quartier » fourni par l'équipe (voir `assets3d/ecole/Lire-moi.txt`), pack « Végétation + sols » fourni par l'équipe (voir `assets3d/exterieur/Lire-moi.txt`), polices Shippori Mincho et Montserrat (SIL Open Font License, textes dans `assets3d/web/polices/`), logo et icône de l'équipe exportés avec PhotoCraft, MPFB (GPL pour le code), contenus MakeHuman (CC0), ffmpeg. La sonnerie est synthétisée dans le navigateur (Web Audio) : aucun fichier son, aucun droit à gérer. Le jeu ne collecte aucune donnée personnelle et ne sauvegarde rien. Produit avec l'assistant Claude : à noter au journal d'IA demandé par le guide des studios.
+Blender (GPL), Babylon.js (Apache 2.0), pack « École de quartier » fourni par l'équipe (voir `assets3d/ecole/Lire-moi.txt`), pack « Végétation + sols » fourni par l'équipe (voir `assets3d/exterieur/Lire-moi.txt`), polices Shippori Mincho et Montserrat (SIL Open Font License, textes dans `assets3d/web/polices/`), logo et icône de l'équipe exportés avec PhotoCraft, MPFB (GPL pour le code), contenus MakeHuman (CC0), ffmpeg. Tout le son (sonnerie, ambiance, musique, bruitages) est synthétisé dans le navigateur (Web Audio) : aucun fichier son, aucun droit à gérer. Le jeu ne collecte aucune donnée personnelle et ne sauvegarde rien. Produit avec l'assistant Claude : à noter au journal d'IA demandé par le guide des studios.
