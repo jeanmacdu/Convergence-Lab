@@ -1,26 +1,97 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --obsidian: #0b0c10;
+  --charcoal: #14161d;
+  --slate: #262935;
+  --border-key: #3a3d4a;
+  --amber: #e2a72e;
+  --amber-bright: #f3c96b;
+  --ice: #bfd3ea;
+  --sage: #5e8a6f;
+  --sage-light: #8dbb9f;
+  --forest: #1f3a2c;
+  --forest-deep: #18301f;
+  --bone: #ece6d8;
+  --sand-muted: #c9c5ba;
+  --ash: #b5b2aa;
+  --steel: #9a9da8;
+
+  --background: var(--obsidian);
+  --foreground: var(--bone);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-obsidian: var(--obsidian);
+  --color-charcoal: var(--charcoal);
+  --color-slate: var(--slate);
+  --color-border-key: var(--border-key);
+  --color-amber: var(--amber);
+  --color-amber-bright: var(--amber-bright);
+  --color-ice: var(--ice);
+  --color-sage: var(--sage);
+  --color-sage-light: var(--sage-light);
+  --color-forest: var(--forest);
+  --color-forest-deep: var(--forest-deep);
+  --color-bone: var(--bone);
+  --color-sand-muted: var(--sand-muted);
+  --color-ash: var(--ash);
+  --color-steel: var(--steel);
+
+  --font-display: var(--font-barlow-condensed), system-ui, sans-serif;
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--obsidian);
+  color: var(--bone);
+  font-family: var(--font-sans);
+}
+
+.clip-btn {
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.clip-badge {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.clip-hero-box {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 48px) 100%, 0 100%);
+}
+
+.clip-hero-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+}
+
+.clip-diag-up {
+  clip-path: polygon(0 40px, 100% 0, 100% 100%, 0 100%);
+}
+
+.clip-diag-down {
+  clip-path: polygon(0 0, 100% 40px, 100% 100%, 0 100%);
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #3a3d4a;
+  border-bottom-width: 4px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #ece6d8;
+  background: #14161d;
 }
