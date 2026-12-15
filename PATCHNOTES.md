@@ -24,8 +24,9 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 ### L'incendie se voit et s'observe
 
 - **Les cendres s'examinent** : quatre tas (salle de classe, bibliothèque, deux dans le couloir) racontent par où le feu est passé. Ils se rangent sous l'enquête « D'où est parti le feu » et aident à répondre à sa question. Ils disparaissent avec la réparation de la pièce.
-- **Effets en jeu** : chaque tas laisse monter des braises et un filet de fumée ; des flocons de cendre tombent autour du joueur tant que la boucle tient. Tout s'arrête dans une pièce réparée et à la fin. Coût mesuré : 3,1 ms par image dans le couloir, 147 particules.
-- **Prologue** : le brasier monte, vacille, puis retombe en pluie de cendres pendant que le texte arrive ligne à ligne, avec un grondement et des craquements synthétisés.
+- **Effets en jeu** : chaque tas est un foyer qui couve encore. Lit de braises qui rougeoie par vagues, flammèches, étincelles qui montent en zigzag, fumée, lueur orangée au sol ; des flocons de cendre tombent autour du joueur tant que la boucle tient. Tout s'arrête dans une pièce réparée et à la fin. Coût mesuré : 4,0 ms par image dans le couloir avec 7 foyers actifs et 616 particules (maximum 8,8 ms).
+- **Prologue** : de vraies flammes, dessinées par un shader de feu (bruit fractal). Elles montent d'un coup, tiennent cinq secondes, puis retombent et couvent sous une pluie de cendres, avec un grondement et des craquements synthétisés. Le texte complet est affiché en 3 secondes ; l'icône est l'horloge du logo, sans fond.
+- Les fiches et les dialogues apparaissent presque instantanément (0,14 s au lieu de 0,35 s).
 - **Plus de point lumineux vu de loin** : un indice ne se signale que lorsqu'on est à portée de l'examiner, et un objet ne pulse que lorsqu'on peut le prendre. Il faut chercher.
 - Le panneau des commandes ne s'ouvre plus tout seul au début : il est dans le menu de l'écran titre et sous la touche H.
 
