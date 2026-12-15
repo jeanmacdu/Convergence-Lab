@@ -343,6 +343,7 @@ window.QUETES = {
   // Les crédits de l'écran titre.
   credits: {
     cadre: "Convergence Lab · Efrei Bordeaux · 14 – 18 décembre 2026",
+    dev: { par: "Developed by", nom: "Juste1MecChill", avatar: "interface/avatar-dev.webp" },
     lignes: [
       ["Musique de fond", "« Mysterious Melody Loop », ncone"],
       ["Musique des défis", "« Funny Comedy Sneaky Music », mfcc"],

@@ -218,6 +218,10 @@
   #menuTitre .texte p b { font: 600 10px/1.9 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os); white-space: nowrap; }
   #menuTitre .texte p.seul { display: block; border: 0; font: 400 13px/1.65 var(--serif); color: var(--os3); text-align: center; padding-top: 10px; }
   #menuTitre .texte h5 { margin: 0 0 12px; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--braise); text-align: center; }
+  #menuTitre .dev { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 14px; }
+  #titre #menuTitre .dev img { display: block; flex: none; width: 54px; height: 54px; margin: 0; animation: none; border-radius: 50%; object-fit: cover; border: 1px solid var(--braise); }
+  #menuTitre .dev span { text-align: left; font: 600 17px/1.2 var(--serif); letter-spacing: .04em; color: var(--os); }
+  #menuTitre .dev small { display: block; font: 600 9px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); margin-bottom: 4px; }
   #intro.large #menuTitre { width: min(470px, 88vw); }
   #carnet h4.vif { color: var(--braise2); }
   .question.ouverte { border: 1px solid rgba(224, 102, 46, .5); background: rgba(224, 102, 46, .07); padding: 15px 17px 17px; margin: 0 0 14px; }
@@ -934,7 +938,7 @@ function lignesTitre() {
 function dessinerTitre() {
   document.getElementById("intro").classList.remove("large");
   const texte = ecranTitre === "commandes" ? COMMANDES.map((c) => "<p><b>" + c[0] + "</b>" + c[1] + "</p>").join("")
-    : ecranTitre === "credits" ? ((C) => '<h5>' + C.cadre + '</h5>' +
+    : ecranTitre === "credits" ? ((C) => '<h5>' + C.cadre + '</h5>' + (C.dev ? '<div class="dev"><img src="' + C.dev.avatar + '" alt=""><span><small>' + C.dev.par + "</small>" + C.dev.nom + "</span></div>" : "") +
         C.lignes.map((l) => "<p><b>" + l[0] + "</b>" + l[1] + "</p>").join("") + '<p class="seul">Le jeu ne collecte aucune donnée.</p>')(window.QUETES.credits) : "";
   document.getElementById("menuTitre").innerHTML = (texte ? '<div class="texte">' + texte + "</div>" : "") +
     lignesTitre().map(([id, t, info], k) => '<button data-m="' + id + '" class="' + (k === choixTitre ? "choisi" : "") + '">' + t + (info ? "<small>" + info + "</small>" : "") + "</button>").join("");
