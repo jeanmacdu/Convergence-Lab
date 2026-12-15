@@ -224,6 +224,15 @@ else:
     e = pupitre(ROWS[2] + 0.2, Y1 - 0.5, 1.7)
     e.rotation_euler = (0, 0, 1.7)
 
+# ------------------------------------------------------------------ pack « École de quartier » : radiateurs, panneau, corbeille
+for x in WIN_X:
+    ecole("radiateur", x, Y1 - 0.12, 0.03)
+ecole("affichage", X1 - 1.0, Y0 + 0.04, 1.3, 180)
+ecole("corbeille", BX - 0.1, BY + 1.25, 0.18)
+if HUM:
+    ecole("cartable", ROWS[1] - 0.5, YC - 0.15, 0, 100)
+    ecole("cartable", ROWS[2] - 0.45, YC + 0.25, 0, 75)
+
 # ------------------------------------------------------------------ lumière : le jour entre par les fenêtres nord
 world = bpy.data.worlds.new("monde")
 world.use_nodes = True

@@ -8,6 +8,9 @@ from mathutils import Vector
 AIGUILLES = os.environ.get("AIGUILLES", "1") == "1"
 # Porte de la salle de classe (mur droit, y = 7.5) : percée dans le mur, battant séparé pour pouvoir l'ouvrir dans le jeu.
 PORTE_CLASSE_Y = 7.5
+PORTE_BIBLIO_Y = 18.2
+BATTANTS = {PORTE_CLASSE_Y: "Classe", PORTE_BIBLIO_Y: "Biblio"}   # portes que le jeu ouvre
+ARCHE_HALL = (2.8, 0.0, 2.7)        # passage vers le hall d'entrée (largeur, appui, naissance de l'arc)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, WORLD, W, Hh, SAMPLES = argv[0], argv[1], int(argv[2]), int(argv[3]), int(argv[4])
@@ -156,14 +159,17 @@ def add(me, name, m, bevel=0.0, smooth=False):
 
 
 def box(name, c, s, m, bevel=0.012):
-    x, y, z = c
+    """Boîte de taille s centrée en c. Son origine est son centre : une rotation la fait pivoter sur place."""
+    x = y = z = 0.0
     a, b, d = s[0] / 2, s[1] / 2, s[2] / 2
     v = [(x-a, y-b, z-d), (x+a, y-b, z-d), (x+a, y+b, z-d), (x-a, y+b, z-d),
          (x-a, y-b, z+d), (x+a, y-b, z+d), (x+a, y+b, z+d), (x-a, y+b, z+d)]
     f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
-    return add(me, name, m, bevel)
+    ob = add(me, name, m, bevel)
+    ob.location = c
+    return ob
 
 
 def cyl(name, c, r, h, m, axis="Z", seg=32, smooth=True):
@@ -292,9 +298,9 @@ def pile(x, y, z, n, mats, s=(0.2, 0.28, 0.045)):
         rz = random.uniform(-0.35, 0.35)
         loc = (x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), z + h / 2)
         b = box("livre", (0, 0, 0), (s[0] * k, s[1] * k, h), random.choice(mats), 0.004)
-        t = box("tranche", (0.012, 0, 0), (s[0] * k * 0.96, s[1] * k * 0.96, h * 0.7), M_PAGE, 0)
-        for o in (b, t):
-            o.location = loc
+        t = box("tranche", (0, 0, 0), (s[0] * k * 0.96, s[1] * k * 0.96, h * 0.7), M_PAGE, 0)
+        for o, dec in ((b, 0.0), (t, 0.012)):     # la tranche des pages dépasse du côté opposé au dos
+            o.location = (loc[0] + dec * math.cos(rz), loc[1] + dec * math.sin(rz), loc[2])
             o.rotation_euler = (0, 0, rz)
         z += h
     return z
@@ -303,6 +309,65 @@ def sac(x, y, z, m):
     box("sacCorps", (x, y, z + 0.21), (0.17, 0.30, 0.42), m, 0.05)
     box("sacPoche", (x - 0.1, y, z + 0.14), (0.06, 0.22, 0.2), m, 0.025)
     box("sacPoignee", (x, y, z + 0.435), (0.03, 0.09, 0.03), M_DARK, 0.008)
+
+
+# ------------------------------------------------------------------ mobilier du pack « École de quartier » (assets3d/ecole/*.glb)
+# Modèles fournis par l'équipe, en mètres, face avant vers -Y. Importés une fois, puis copiés ; chez les fantômes,
+# leurs couleurs sont assombries et refroidies pour rester dans la même lumière que le reste du lycée.
+_ECOLE = {}
+
+
+def _ecole_source(nom):
+    if nom not in _ECOLE:
+        avant = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else _ICI, "ecole", nom + ".glb"))
+        neufs = [o for o in bpy.data.objects if o not in avant]
+        mesh = next(o for o in neufs if o.type == "MESH")
+        mw = mesh.matrix_world.copy()
+        mesh.parent = None
+        mesh.matrix_world = mw
+        for o in neufs:
+            if o is not mesh:
+                bpy.data.objects.remove(o, do_unlink=True)
+        if not HUM:
+            for m in mesh.data.materials:
+                if m and m.use_nodes and not m.get("terni"):
+                    m["terni"] = True
+                    nt = m.node_tree
+                    b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if not b:
+                        continue
+                    mix = nt.nodes.new("ShaderNodeMix")
+                    mix.data_type = "RGBA"
+                    mix.blend_type = "MULTIPLY"
+                    mix.inputs[0].default_value = 1.0
+                    mix.inputs[7].default_value = (0.32, 0.34, 0.4, 1)
+                    lien = b.inputs["Base Color"].links
+                    if lien:
+                        nt.links.new(lien[0].from_socket, mix.inputs[6])
+                    else:
+                        mix.inputs[6].default_value = b.inputs["Base Color"].default_value
+                    nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+        mesh.hide_render = True
+        mesh.hide_viewport = True
+        for c in mesh.users_collection:
+            c.objects.unlink(mesh)
+        _ECOLE[nom] = mesh
+    return _ECOLE[nom]
+
+
+def ecole(nom, x, y, z=0.0, rz=0.0, s=1.0):
+    """Pose un modèle du pack : origine à la base, rz en degrés (0 : face vers -Y)."""
+    o = _ecole_source(nom).copy()
+    o.data = o.data.copy()
+    o.name = "ecole_" + nom
+    o.hide_render = o.hide_viewport = False
+    col.objects.link(o)
+    o.location = (x, y, z)
+    o.rotation_mode = "XYZ"                 # l'import glTF laisse les objets en quaternions : l'angle serait ignoré
+    o.rotation_euler = (0, 0, math.radians(rz))
+    o.scale = (s, s, s)
+    return o
 
 
 # dimensions
@@ -359,22 +424,29 @@ for y in WIN_Y:
 
 # mur droit et mur du fond
 murD = box("murD", (XR + WT / 2, L / 2, CH / 2), (WT, L + 4, CH), M_PLASTER, 0)
-# baie de la porte de classe, traversant tout le mur (même profil que le battant)
-baie = prism("baie", [(u + PORTE_CLASSE_Y, z) for u, z in arch_pts(1.25, -0.1, 2.05)], "YZ", XR - 0.3, WT + 0.6, None)
-bb = murD.modifiers.new("baie", "BOOLEAN")
-bb.object = baie
-bb.solver = "EXACT"
-with bpy.context.temp_override(object=murD, active_object=murD):
-    bpy.ops.object.modifier_apply(modifier="baie")
-bpy.data.objects.remove(baie, do_unlink=True)
+# baies des portes de la classe et de la bibliothèque, traversant tout le mur (même profil que le battant)
+def percer(obj, coupe):
+    bb = obj.modifiers.new("baie", "BOOLEAN")
+    bb.object = coupe
+    bb.solver = "EXACT"
+    with bpy.context.temp_override(object=obj, active_object=obj):
+        bpy.ops.object.modifier_apply(modifier="baie")
+    bpy.data.objects.remove(coupe, do_unlink=True)
+
+
+for y in BATTANTS:
+    percer(murD, prism("baie", [(u + y, z) for u, z in arch_pts(1.25, -0.1, 2.05)], "YZ", XR - 0.3, WT + 0.6, None))
 box("murFond", (0, L + WT / 2, CH / 2), (CW + 2 * WT, WT, CH), M_PLASTER, 0)
-box("murDos", (0, -2.2, CH / 2), (CW + 2 * WT, 0.4, CH), M_PLASTER, 0)
+# mur du départ : une grande arche donne sur le hall d'entrée
+murDos = box("murDos", (0, -2.2, CH / 2), (CW + 2 * WT, 0.4, CH), M_PLASTER, 0)
+percer(murDos, prism("baie", arch_pts(*ARCHE_HALL), "XZ", -2.6, 0.8, None))
+ring("cadreHall", arch_pts(ARCHE_HALL[0] + 0.3, -0.05, ARCHE_HALL[2]), "XZ", -2.05, 0.1, 0.15, M_STONE)
 
 
 def le_long(nom, x, z, ep, h, m, bev, marge=0.8):
-    """Élément courant le long du mur droit, interrompu devant la porte de classe."""
-    a, b = PORTE_CLASSE_Y - marge, PORTE_CLASSE_Y + marge
-    for y0, y1 in ((0.0, a), (b, L)):
+    """Élément courant le long du mur droit, interrompu devant les portes qui s'ouvrent."""
+    bornes = [0.0] + [v for y in sorted(BATTANTS) for v in (y - marge, y + marge)] + [L]
+    for y0, y1 in zip(bornes[0::2], bornes[1::2]):
         box(nom, (x, (y0 + y1) / 2, z), (ep, y1 - y0, h), m, bev)
 
 
@@ -406,10 +478,10 @@ DOOR_Y = [7.5, 18.2]
 for y in DOOR_Y:
     p = [(u + y, z) for u, z in arch_pts(1.25, 0.0, 2.05)]
     # le battant de la salle de classe porte le préfixe « battant » : l'export le garde à part, le jeu l'ouvre
-    nom = "battantClasse" if y == PORTE_CLASSE_Y else "porteClasse"
+    nom = "battant" + BATTANTS[y] if y in BATTANTS else "porteClasse"
     prism(nom, p, "YZ", XR - 0.07, 0.07, M_DOOR, 0.008)
     ring("cadreClasse", [(u + y, z) for u, z in arch_pts(1.5, -0.05, 2.05)], "YZ", XR - 0.13, 0.13, 0.14, M_WOOD)
-    cyl("battantPoignee" if y == PORTE_CLASSE_Y else "poigneeC", (XR - 0.1, y - 0.45, 1.05), 0.028, 0.06, M_BRASS, "X")
+    cyl("battantPoignee" + BATTANTS[y] if y in BATTANTS else "poigneeC", (XR - 0.1, y - 0.45, 1.05), 0.028, 0.06, M_BRASS, "X")
 
 if HUM:
     # casiers

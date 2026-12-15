@@ -1,0 +1,113 @@
+# Sam & Inès et la Boucle Temporelle — document de conception du jeu
+
+Branche `jeu-complet`. Ce document fixe l'intrigue, les pièces, les quêtes et l'interface, et justifie chaque choix.
+
+## 1. Sources
+
+| Source | Ce qu'elle fixe |
+|---|---|
+| Brief de Lucine Marchand (Discord #général, 15/12) | Incendie, lycée peuplé de fantômes, boucle de 10 min (9 h → 16 h), sonnerie, cendres, journal d'Inès avec le dessin de Sam, défi d'Inès à définir, fin : défis + couple → monde humain |
+| Sondage « IP Convergence Lab » (Aymeric, clos le 15/12) | *Sam & Inès et la Boucle Temporelle* gagnante (35 %) |
+| Images de Sarah-Marie (15/12, 11 h 32) | Direction artistique : façade gothique d'automne, nuit, lune, fantômes ; hall voûté en pierre, grand escalier, lanternes, sol en damier, banc et plaid rouge, branches d'automne, blason au livre et aux lauriers |
+| Branche `v1-poudlard` | Couloir gothique en 3D, deux mondes (fantôme / humain), deux élèves jouables |
+| Pack « École de quartier » (fourni par l'équipe, 15/12) | 24 modèles de mobilier scolaire en GLB, en mètres (voir § 8) |
+
+Tout ce qui n'est pas dans ces sources est marqué **proposition**, à valider par l'équipe.
+
+## 2. Références
+
+Des principes empruntés, rien de recopié.
+
+| Œuvre | Ce qu'on prend |
+|---|---|
+| *Outer Wilds* (2019) | Seule la connaissance survit à la boucle. Le carnet relie indices et pistes. |
+| *The Legend of Zelda: Majora's Mask* (2000) | Un couple à réunir avant la catastrophe (Anju et Kafei), le carnet des horaires, une horloge toujours lisible. |
+| *The Sexy Brutale* (2017) | Les habitants rejouent leur journée à heure fixe : on apprend leurs horaires. |
+| *Eternal Threads* (2021) | Un incendie, et des pièces qui changent à mesure qu'on répare le passé. Chez nous, les cendres disparaissent salle par salle. |
+| *Return of the Obra Dinn* (2018) | Le carnet comme outil de déduction. |
+| *Twelve Minutes* (2021) | Une boucle courte en temps réel tient si chaque essai apprend quelque chose. |
+| *La Traversée du temps* (Hosoda, 2006) | Une lycéenne, le temps qui se répète, une romance qui se révèle tard. |
+
+## 3. Pièces du lycée
+
+Toutes sont modélisées dans Blender, en deux mondes, avec la lumière précalculée.
+
+| Pièce | Rôle | Ce qu'on y trouve |
+|---|---|---|
+| **Hall d'entrée** (nouveau) | Point de départ de chaque boucle. La sonnerie y retentit à 9 h. | Voûtes de pierre, grand escalier à rampe de fer, lanternes, damier, banc et plaid rouge, branches d'automne, blason, porte d'entrée, **panneau d'affichage** (horaires du jour). Chez les fantômes, la porte d'entrée est bloquée par des gravats. |
+| **Couloir** | La liaison entre les pièces | L'horloge du fond (arrêtée sur 16 h chez les fantômes), l'élève fantôme, les portes de la classe et de la bibliothèque |
+| **Salle de classe** | Défi de Sam ; le tableau pour le dernier acte | Pupitres, tableau noir, cendres, journal d'Inès |
+| **Bibliothèque** (nouveau) | Défi d'Inès. **Ouverte de 11 h à 14 h seulement** (proposition). | Rayonnages, tables de lecture, lampes, échelle, registre des prêts, cendres |
+| **Cour d'entrée** (nouveau) | L'épilogue. On n'y sort qu'une fois la boucle brisée : dans le monde fantôme, la grande porte du hall est close et barrée par les gravats de l'incendie. | Façade gothique à pignon et tourelles (référence de Sarah-Marie), horloge du pignon qui a dépassé 16 h, allée pavée, arbres d'automne, réverbères, bancs, grille |
+
+**Pourquoi des horaires.** La boucle est l'axe central. Une pièce ouverte à certaines heures oblige à planifier ses 10 minutes, et le panneau du hall apprend ces horaires (principe de *The Sexy Brutale* et de *Majora's Mask*).
+
+## 4. Intrigue en trois actes
+
+**Prologue.** Le lycée brûle. Sam et Inès se réveillent dans le hall, à 9 h, au son de la sonnerie, dans un lycée peuplé de fantômes (brief).
+
+**Acte I — Comprendre la boucle.**
+- Le panneau du hall donne les horaires du jour, dont ceux de la bibliothèque.
+- L'élève fantôme du couloir fixe l'horloge du fond.
+- L'horloge est arrêtée sur 16 h, l'heure où tout recommence.
+- Ce qu'on en déduit : c'est à 16 h, sous l'horloge, que la boucle pourrait se briser.
+
+**Acte II — Les défis**, qui font évoluer la relation (brief).
+- **Défi de Sam : le journal d'Inès** (brief). Dans les cendres de la salle de classe, une page brûlée porte l'écriture d'Inès. Elle mène au journal. Sam l'ouvre et y trouve le dessin de lui.
+- **Défi d'Inès : la fiche de prêt** (proposition). La bibliothèque n'est ouverte que de 11 h à 14 h. Inès y cherche le livre qu'elle emprunte toujours. Sur la fiche de prêt, après chacun de ses emprunts, il y a le nom de Sam : il le lisait juste après elle. C'est le miroir du défi de Sam : chacun découvre les sentiments de l'autre par une trace écrite.
+- Chaque défi réussi efface les cendres de sa pièce, et ces cendres ne reviennent plus. Le lycée se répare sous les yeux du joueur (principe d'*Eternal Threads*).
+
+**Acte III — Ensemble** (proposition). Il faut tout faire dans une même boucle de 10 minutes :
+1. Sam dessine Inès au tableau ; à 16 h, le tableau est effacé.
+2. Inès voit le dessin avant 16 h.
+3. Ils se retrouvent sous l'horloge du couloir entre 15 h 30 et 16 h et se prennent la main.
+
+À 16 h, la boucle ne recommence pas. Le lycée retrouve son état d'avant l'incendie, dans le monde humain (brief). Un écran de fin donne le bilan. La grande porte du hall s'ouvre alors sur la cour d'entrée : le joueur peut sortir du lycée avec Sam et Inès, sous l'horloge du pignon qui a enfin dépassé 16 h. PROPOSITION : le brief dit que tout le monde retourne dans le monde humain ; sortir par la porte le montre au lieu de le dire.
+
+### Règle des deux mondes (demande du 15/12)
+
+- Tant que la boucle tient, le lycée est le monde fantôme, et Sam et Inès y sont des fantômes, comme tous ceux qui s'y trouvent. Le joueur ne peut choisir ni le monde ni la forme de son personnage.
+- Le monde humain n'apparaît qu'une fois : à la fin, quand les défis sont réussis et que Sam et Inès sont ensemble. Ils y retrouvent leur corps. C'est ce que dit le brief (« tout le monde retourne dans le monde des humains »).
+- Avant la fin, le monde humain se devine pièce par pièce : une pièce « réparée » perd ses cendres. PROPOSITION, pour que le joueur voie son avancée sans quitter le monde fantôme.
+- Les touches d'essai (E, F) ont été retirées du jeu. `?test` dans l'adresse rend la touche E aux développeurs.
+
+## 5. Ce qui rend le jeu ludique
+
+- **La progression par la connaissance.** Indice (R) → piste → défi révélé. Un défi pas encore découvert apparaît en « ? ? ? » dans le carnet.
+- **Le temps comme ressource.** L'horloge reste visible. La dernière demi-heure est signalée. Certaines pièces n'ouvrent qu'à certaines heures. Certaines étapes doivent se faire dans une même boucle.
+- **La progression visible.** Les cendres disparaissent pièce par pièce, et le carnet indique « Lycée réparé : n / 3 pièces ».
+- **Jouer à deux.** Avec C, on passe de Sam à Inès. L'autre reste là où on l'a laissé, et certaines actions demandent l'un ou l'autre.
+- **Le bilan de fin.** Nombre de boucles, d'indices trouvés et temps total.
+
+## 6. Interface (glassmorphism)
+
+- Verre dépoli : flou de 18 px, liseré clair, reflet en haut. Les polices sont celles du système : Iowan Old Style et Palatino pour le récit, Avenir pour les étiquettes.
+- Horloge de la boucle en haut à gauche : cadran à aiguilles et anneau de progression, qui passe en braise à partir de 15 h 45.
+- Défi ou piste en cours en haut à droite.
+- Notifications sur le côté (nouvelle piste, nouveau défi, pièce réparée).
+- Fiche d'indice et invite d'action en bas : « R · Examiner ».
+- Carnet (J) : défis à gauche, indices et pistes à droite.
+- Menu pause (Échap) : reprendre, carnet, commandes, son, recommencer la boucle, nouvelle partie. Écran de fin avec bilan.
+- Écran de chargement avec progression réelle.
+
+## 7. Technique
+
+- Babylon.js (WebGL 2). Les décors sont en GLB, avec la lumière de Cycles cuite dans les textures.
+- Collisions sur des boîtes exportées depuis Blender pour chaque meuble, plutôt que sur les maillages (voir `audit-performance-affichage.md`).
+- Seules les lumières de la pièce où l'on se trouve sont allumées.
+- Les quêtes sont des données (`assets3d/web/quetes.js`). Le dialogue reste dans le jeu, sans bibliothèque : inkjs (MIT) a été étudié et pourra servir si les dialogues grossissent.
+- Aucune donnée personnelle, aucune sauvegarde hors du navigateur.
+
+## 8. Intégration du pack « École de quartier »
+
+Le pack fourni par l'équipe compte 24 modèles en GLB : mètres, axe Y vertical, textures de 512 px, de 240 à 20 000 triangles. Les modèles retenus sont copiés dans `assets3d/ecole/` et posés dans les scènes Blender par `ecole()` (dans `couloir.py`). Ils sont donc cuits avec la même lumière que le reste. Chez les fantômes, leurs couleurs sont assombries et refroidies.
+
+| Modèle | Où | Pourquoi |
+|---|---|---|
+| Panneau d'affichage | Hall (c'est l'indice des horaires) ; salle de classe, mur sud | L'objet de l'indice existe en vrai dans le décor |
+| Radiateur | Sous les ogives du hall, de la classe et de la bibliothèque | Un lycée en service, chauffé : détail du monde humain |
+| Console, manuels, lampe | Hall, contre le mur nord ; manuels sur les tables de la bibliothèque | Remplissent le bas-côté sans masquer l'escalier |
+| Plante | Hall, monde humain seulement | Chez les fantômes, rien de vivant |
+| Corbeille, cartable | Hall, classe, bibliothèque | Traces du quotidien des élèves |
+
+Écartés : le mur, le dallage, la porte, la fenêtre, la grille, le pilier, la colonne, l'escalier et le garde-corps. Ils sont trop modernes pour le lycée gothique, qui a déjà les siens, modélisés d'après les images de Sarah-Marie. Pupitre, chaise, banc, tableau, casiers et bibliothèque doublent ceux déjà en place. On pourra les échanger si l'équipe préfère ce style.
