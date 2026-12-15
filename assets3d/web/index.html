@@ -240,6 +240,8 @@
   #cartons big { display: block; font: 800 clamp(34px, 5vw, 62px)/1.1 var(--serif); letter-spacing: .16em; text-transform: uppercase; margin: 18px 0 20px; text-shadow: var(--echo); }
   #cartons p { margin: 6px auto; max-width: 620px; font: 400 clamp(16px, 1.6vw, 21px)/1.6 var(--serif); color: var(--os); }
   #cartons .filets { margin-top: 26px; }
+  #cartons img { display: block; width: 132px; height: 132px; margin: 0 auto 26px; border-radius: 50%; object-fit: cover; border: 1px solid var(--braise); box-shadow: 0 0 0 6px rgba(224, 102, 46, .12), 0 0 44px rgba(224, 102, 46, .3); }
+  #cartons img ~ big { font-size: clamp(28px, 4vw, 48px); letter-spacing: .08em; text-transform: none; margin: 14px 0 0; }
   #tuto { position: fixed; left: 50%; bottom: 7%; transform: translate(-50%, 8px); display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 14px; opacity: 0; pointer-events: none; transition: opacity .5s, transform .5s;
           font: 500 12.5px var(--sans); letter-spacing: .08em; color: var(--os); white-space: nowrap; }
   #tuto.vu { opacity: 1; transform: translate(-50%, 0); }
@@ -914,7 +916,7 @@ function cartonSuivant() {
   const c = C[iCarton];
   el.style.opacity = 0;
   tEcrit = setTimeout(() => {
-    el.innerHTML = (c.petit ? "<small>" + c.petit + "</small>" : "") + (c.gros ? "<big>" + c.gros + "</big>" : "") + (c.lignes || []).map((l) => "<p>" + l + "</p>").join("") + (c.bas ? '<div class="filets">' + c.bas + "</div>" : "");
+    el.innerHTML = (c.avatar ? '<img src="' + c.avatar + '" alt="">' : "") + (c.petit ? "<small>" + c.petit + "</small>" : "") + (c.gros ? "<big>" + c.gros + "</big>" : "") + (c.lignes || []).map((l) => "<p>" + l + "</p>").join("") + (c.bas ? '<div class="filets">' + c.bas + "</div>" : "");
     el.style.opacity = 1;
   }, iCarton ? 450 : 0);
   tCarton = setTimeout(cartonSuivant, 4200);

@@ -328,6 +328,7 @@ window.QUETES = {
   // Affichée pendant le chargement ; une touche passe au carton suivant.
   ouverture: [
     { petit: "Efrei Bordeaux", gros: "Convergence Lab", bas: "présente" },
+    { avatar: "interface/avatar-dev.webp", petit: "Developed by", gros: "Juste1MecChill" },
     { lignes: ["Un jeu imaginé et réalisé en une semaine,", "du 14 au 18 décembre 2026,", "par les étudiants du Convergence Lab."], bas: "Une histoire originale de l’équipe" },
     { lignes: ["Ce jeu parle d’un incendie et de ceux qui y sont restés.", "Rien de violent n’y est montré.", "Casque conseillé."], bas: "Aucune donnée n’est collectée · rien n’est sauvegardé" },
   ],
