@@ -10,6 +10,7 @@ Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix
 - Pitch deck et storyboard (19 diapositives, direction artistique du jeu) : https://claude.ai/artifact/2sNrDFRPnG8CBdBMwwgWaL (privé, à partager depuis la page).
 - `docs/visuels/` : quatre vues du monde fantôme prises dans le jeu (hall, couloir et cendres, salle de classe, bibliothèque), en 1280 × 720.
 - Les deux maquettes de la cour fantôme ont été éclaircies pour rester lisibles sur un écran. Ce sont des maquettes : cet extérieur n'existe pas dans le jeu.
+- `docs/pitch/` : le deck en PDF et ses 19 pages en 3840 × 2160, exportées avec PhotoCraft, à importer dans Canva ou DesignCraft.
 - Aucun changement dans le jeu lui-même.
 
 ## 15 décembre 2026, nuit — l'enquête
