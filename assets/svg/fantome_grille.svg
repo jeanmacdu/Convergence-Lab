@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<rect x="20" y="40" width="26" height="200" fill="#5d6b7d" stroke="#141a24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="210" y="40" width="26" height="200" fill="#5d6b7d" stroke="#141a24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="14" y="28" width="38" height="16" fill="#9aa8b6" stroke="#141a24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="204" y="28" width="38" height="16" fill="#9aa8b6" stroke="#141a24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="60" y1="106" x2="60" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M54 110 L60 94 L66 110 Z" fill="#1f2733"/>
+<line x1="58.5" y1="114" x2="58.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="77" y1="97" x2="77" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M71 101 L77 85 L83 101 Z" fill="#1f2733"/>
+<line x1="75.5" y1="105" x2="75.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="94" y1="88" x2="94" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M88 92 L94 76 L100 92 Z" fill="#1f2733"/>
+<line x1="92.5" y1="96" x2="92.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="111" y1="79" x2="111" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M105 83 L111 67 L117 83 Z" fill="#1f2733"/>
+<line x1="109.5" y1="87" x2="109.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="128" y1="70" x2="128" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M122 74 L128 58 L134 74 Z" fill="#1f2733"/>
+<line x1="126.5" y1="78" x2="126.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="145" y1="79" x2="145" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M139 83 L145 67 L151 83 Z" fill="#1f2733"/>
+<line x1="143.5" y1="87" x2="143.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="162" y1="88" x2="162" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M156 92 L162 76 L168 92 Z" fill="#1f2733"/>
+<line x1="160.5" y1="96" x2="160.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="179" y1="97" x2="179" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M173 101 L179 85 L185 101 Z" fill="#1f2733"/>
+<line x1="177.5" y1="105" x2="177.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<line x1="196" y1="106" x2="196" y2="236" stroke="#1f2733" stroke-width="6" stroke-linecap="round"/>
+<path d="M190 110 L196 94 L202 110 Z" fill="#1f2733"/>
+<line x1="194.5" y1="114" x2="194.5" y2="232" stroke="#46536a" stroke-width="1.5"/>
+<path d="M50 118 Q128 74 206 118" fill="none" stroke="#1f2733" stroke-width="7"/>
+<path d="M50 200 L206 200" stroke="#1f2733" stroke-width="7"/>
+<circle cx="92" cy="150" r="13" fill="none" stroke="#1f2733" stroke-width="5"/>
+<circle cx="128" cy="150" r="13" fill="none" stroke="#1f2733" stroke-width="5"/>
+<circle cx="164" cy="150" r="13" fill="none" stroke="#1f2733" stroke-width="5"/>
+</svg>

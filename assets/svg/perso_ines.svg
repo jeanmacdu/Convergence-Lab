@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 512" width="256" height="512">
+
+<defs>
+  <pattern id="hach-fantome" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#141a24" stroke-width="2.2"/></pattern>
+  <pattern id="hach-humain" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+    <line x1="0" y1="0" x2="0" y2="9" stroke="#2a2118" stroke-width="1.6"/></pattern>
+  <pattern id="hach-croise" width="6" height="6" patternUnits="userSpaceOnUse">
+    <path d="M0 0L6 6M6 0L0 6" stroke="#141a24" stroke-width="1.1"/></pattern>
+  <radialGradient id="lueur"><stop offset="0" stop-color="#f28a2e" stop-opacity="0.55"/>
+    <stop offset="0.45" stop-color="#f28a2e" stop-opacity="0.16"/><stop offset="1" stop-color="#f28a2e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vignette" cx="0.5" cy="0.48" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+    <stop offset="1" stop-color="#0a0d14" stop-opacity="0.42"/></radialGradient>
+  <linearGradient id="brume-fantome" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#9aa8b6" stop-opacity="0"/>
+    <stop offset="0.52" stop-color="#9aa8b6" stop-opacity="0.2"/><stop offset="0.8" stop-color="#9aa8b6" stop-opacity="0"/></linearGradient>
+  <linearGradient id="brume-humain" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#ffd889" stop-opacity="0"/>
+    <stop offset="0.5" stop-color="#ffd889" stop-opacity="0.22"/><stop offset="0.8" stop-color="#ffd889" stop-opacity="0"/></linearGradient>
+  <filter id="encre" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+    <feColorMatrix values="0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0 0.06  0 0 0 -1.5 1.02"/></filter>
+  <clipPath id="cadre"><rect width="1100" height="620" rx="6"/></clipPath>
+</defs>
+<style>
+  text{fill:#1d1b18}
+  .didot{font-family:Didot,"Bodoni 72","Times New Roman",serif}
+  .fut{font-family:Futura,"Avenir Next","Helvetica Neue",sans-serif}
+  .cap{font-family:Futura,"Avenir Next",sans-serif;font-size:15px;letter-spacing:2.6px;font-weight:500}
+  .body{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-size:17px}
+  .small{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-size:13.5px;fill:#5a544b}
+  .hex{font-family:Menlo,monospace;font-size:11.5px;fill:#6b655d}
+</style>
+<g filter="url(#encre)"><path d="M81.0 283.79999999999995 L123.30000000000001 283.79999999999995 L120.95 485.9 L83.35000000000001 485.9 Z" fill="#d9a62e" stroke="#2a2118" stroke-width="6.58" stroke-linejoin="round"/>
+<rect x="78.65" y="483.55" width="51.7" height="16.450000000000003" rx="5.64" fill="#2a2118"/>
+<path d="M132.7 283.79999999999995 L175.0 283.79999999999995 L172.65 485.9 L135.04999999999998 485.9 Z" fill="#d9a62e" stroke="#2a2118" stroke-width="6.58" stroke-linejoin="round"/>
+<rect x="130.35" y="483.55" width="51.7" height="16.450000000000003" rx="5.64" fill="#2a2118"/>
+<path d="M71.6 147.5 L48.099999999999994 293.2" stroke="#2a2118" stroke-width="35.25" stroke-linecap="round"/>
+<path d="M71.6 147.5 L48.099999999999994 293.2" stroke="#23262b" stroke-width="25.85" stroke-linecap="round"/>
+<path d="M184.4 147.5 L207.9 293.2" stroke="#2a2118" stroke-width="35.25" stroke-linecap="round"/>
+<path d="M184.4 147.5 L207.9 293.2" stroke="#23262b" stroke-width="25.85" stroke-linecap="round"/>
+<path d="M66.9 133.39999999999998 L189.1 133.39999999999998 L182.05 293.2 L73.94999999999999 293.2 Z" fill="#23262b" stroke="#2a2118" stroke-width="6.58" stroke-linejoin="round"/>
+<rect x="73.94999999999999" y="279.1" width="108.10000000000001" height="14.1" fill="#d9a62e"/>
+<path d="M104.5 133.39999999999998 L128 171.0 L151.5 133.39999999999998" fill="#f3e7cf" stroke="#2a2118" stroke-width="4.606"/>
+<circle cx="128" cy="163.95" r="7.5200000000000005" fill="#d9a62e"/>
+<circle cx="135.05" cy="91.10000000000002" r="39.95" fill="#c98f6b" stroke="#2a2118" stroke-width="6.58"/>
+<path d="M88.05000000000001 124.0 Q78.65 34.69999999999999 135.05 39.400000000000034 Q191.45000000000002 34.69999999999999 182.05 124.0 L167.95000000000002 124.0 Q167.95000000000002 67.59999999999997 135.05 65.25 Q102.15 67.59999999999997 102.15 124.0 Z" fill="#1d1613"/>
+<rect x="189.1" y="265.0" width="39.95" height="51.7" rx="4.7" fill="#b8613f" stroke="#2a2118" stroke-width="4.606"/></g>
+</svg>

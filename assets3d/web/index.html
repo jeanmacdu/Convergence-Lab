@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le couloir — scène jouable (Babylon.js)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; font-family: Futura, "Avenir Next", system-ui, sans-serif; }
+  canvas { width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
+  #hud { position: fixed; left: 16px; bottom: 16px; color: #f3e7cf; font-size: 13px; background: rgba(10, 12, 18, .62); padding: 10px 14px; border-radius: 6px; line-height: 1.55; max-width: 330px; }
+  #hud b { letter-spacing: .1em; font-size: 15px; }
+  button { font: inherit; margin-top: 6px; padding: 6px 12px; border: 1px solid #f3e7cf; background: transparent; color: #f3e7cf; border-radius: 4px; cursor: pointer; }
+  #voile { position: fixed; inset: 0; background: #c9b3ff; opacity: 0; pointer-events: none; transition: opacity .25s; }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="voile"></div>
+<div id="hud">
+  <b id="monde">CHARGEMENT…</b><br>
+  ZQSD ou flèches : marcher · Maj : courir · Espace : sauter<br>
+  Glisser la souris : tourner la caméra · molette : zoom<br>
+  C : changer de personnage · F : forme fantôme<br>
+  <span id="perso"></span><br>
+  <button id="bascule">Changer de monde (E)</button>
+</div>
+<!-- Test local : Babylon.js (Apache 2.0) chargé depuis son CDN officiel. En production : npm install @babylonjs/core @babylonjs/loaders. -->
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+<script>
+// Repère de la scène : 1 unité = 1 mètre, sol à Y = 0, le couloir file vers -Z, les fenêtres sont à +X.
+const V3 = BABYLON.Vector3;
+const canvas = document.getElementById("c");
+const engine = new BABYLON.Engine(canvas, true);
+const scene = new BABYLON.Scene(engine);
+scene.collisionsEnabled = true;
+
+// ---------------------------------------------------------------- caméra à la 3e personne
+const cam = new BABYLON.ArcRotateCamera("cam", Math.PI / 2, 1.38, 3.4, new V3(-0.3, 1.35, -2.5), scene);
+cam.minZ = 0.05; cam.fov = 0.95;
+cam.lowerBetaLimit = 0.55; cam.upperBetaLimit = 1.6;
+cam.panningSensibility = 0; cam.angularSensibilityX = cam.angularSensibilityY = 700;
+cam.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+cam.inputs.removeByType("ArcRotateCameraMouseWheelInput");
+cam.attachControl(canvas, true);
+let rayonVoulu = 3.4;
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); rayonVoulu = Math.min(5.5, Math.max(1.4, rayonVoulu + e.deltaY * 0.004)); }, { passive: false });
+
+// ---------------------------------------------------------------- lumière des personnages (le décor, lui, a sa lumière cuite)
+const ciel = new BABYLON.HemisphericLight("ciel", new V3(0, 1, 0), scene);
+const soleil = new BABYLON.DirectionalLight("soleil", new V3(-1, -0.66, -0.42).normalize(), scene);
+soleil.position = new V3(6, 6, 0);
+const ombres = new BABYLON.ShadowGenerator(1024, soleil);
+ombres.useBlurExponentialShadowMap = true; ombres.blurKernel = 24;
+soleil.shadowMinZ = 1; soleil.shadowMaxZ = 30;
+const sol = BABYLON.MeshBuilder.CreateGround("solOmbre", { width: 5.2, height: 30 }, scene);
+sol.position.set(0, 0.012, -15); sol.receiveShadows = true; sol.isPickable = false;
+const matOmbre = new BABYLON.ShadowOnlyMaterial("ombre", scene);
+matOmbre.activeLight = soleil; sol.material = matOmbre;
+const bougies = [3.6, 10.8, 14.6, 21.6, 26.0].map((y, i) => {
+  const l = new BABYLON.PointLight("bougie" + i, new V3(-2.3, 2.47, -y), scene);
+  l.diffuse = new BABYLON.Color3(1.0, 0.5, 0.16); l.specular = l.diffuse; l.range = 6; l.intensity = 9;
+  return l;
+});
+
+// ---------------------------------------------------------------- rendu : bloom, grain, vignette (pipeline natif)
+const pipe = new BABYLON.DefaultRenderingPipeline("rendu", true, scene, [cam]);
+pipe.fxaaEnabled = true;
+pipe.bloomEnabled = true; pipe.bloomThreshold = 0.72; pipe.bloomWeight = 0.35; pipe.bloomKernel = 48; pipe.bloomScale = 0.5;
+pipe.grainEnabled = true; pipe.grain.intensity = 7; pipe.grain.animated = true;
+pipe.imageProcessing.vignetteEnabled = true; pipe.imageProcessing.vignetteWeight = 1.6;
+pipe.imageProcessing.toneMappingEnabled = false;
+
+// ---------------------------------------------------------------- les deux mondes
+const MONDES = {
+  fantome: { nom: "MONDE FANTÔME", fond: [0.045, 0.06, 0.09], brume: 0.05, ciel: [0.42, 0.52, 0.8], cielI: 0.55, sol: [0.2, 0.12, 0.06], soleil: [0.5, 0.65, 1.0], soleilI: 0.7, ombre: 0.35, bougies: true },
+  humain:  { nom: "MONDE HUMAIN",  fond: [0.80, 0.70, 0.52], brume: 0.012, ciel: [1.0, 0.93, 0.8], cielI: 1.1, sol: [0.55, 0.4, 0.25], soleil: [1.0, 0.85, 0.62], soleilI: 2.2, ombre: 0.45, bougies: false },
+};
+const racines = {};
+const seulement = { fantome: [], humain: [] };       // nœuds visibles dans un seul monde
+let courant = new URLSearchParams(location.search).get("monde") === "humain" ? "humain" : "fantome";
+
+function montrer(nom) {
+  courant = nom;
+  const m = MONDES[nom];
+  for (const k in racines) racines[k].setEnabled(k === nom);
+  for (const k in seulement) seulement[k].forEach((n) => n.setEnabled(k === nom));
+  scene.clearColor = new BABYLON.Color4(...m.fond, 1);
+  scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogColor = new BABYLON.Color3(...m.fond); scene.fogDensity = m.brume;
+  ciel.diffuse = new BABYLON.Color3(...m.ciel); ciel.groundColor = new BABYLON.Color3(...m.sol); ciel.intensity = m.cielI;
+  soleil.diffuse = new BABYLON.Color3(...m.soleil); soleil.intensity = m.soleilI;
+  matOmbre.alpha = m.ombre;
+  bougies.forEach((l) => l.setEnabled(m.bougies));
+  document.getElementById("monde").textContent = m.nom;
+}
+function basculer() {
+  const v = document.getElementById("voile");
+  v.style.opacity = 0.85;
+  setTimeout(() => { montrer(courant === "fantome" ? "humain" : "fantome"); v.style.opacity = 0; }, 250);
+}
+
+// ---------------------------------------------------------------- personnages
+async function charger(fichier) {
+  const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", fichier, scene);
+  const pivot = new BABYLON.TransformNode("pivot_" + fichier, scene);
+  r.meshes[0].parent = pivot;
+  const anims = {};
+  r.animationGroups.forEach((g) => {
+    g.stop(); anims[g.name] = g;
+    g.targetedAnimations.forEach((t) => { t.animation.enableBlending = true; t.animation.blendingSpeed = 0.12; });
+  });
+  r.meshes.forEach((m) => {
+    m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
+    if (m.material) m.material.maxSimultaneousLights = 8;
+    if (m.getTotalVertices() > 0) ombres.addShadowCaster(m);
+  });
+  return { pivot, anims, meshes: r.meshes, anim: null };
+}
+function jouer(p, nom, vitesse = 1) {
+  if (p.anim !== nom) { for (const k in p.anims) p.anims[k].stop(); p.anims[nom].start(true, vitesse); p.anim = nom; }
+  p.anims[nom].speedRatio = vitesse;
+}
+// Forme fantôme : le même personnage, translucide et bleuté, sans ombre portée. On garde les réglages d'origine pour revenir.
+function formeFantome(p, oui) {
+  p.fantome = oui;
+  p.meshes.forEach((m) => {
+    const mat = m.material; if (!mat) return;
+    if (!mat._origine) mat._origine = { alpha: mat.alpha, mode: mat.transparencyMode, emissif: mat.emissiveColor.clone(), albedo: mat.albedoColor.clone(), pre: mat.needDepthPrePass };
+    const o = mat._origine;
+    if (oui) {
+      if (o.mode !== 1) { mat.alpha = 0.55; mat.transparencyMode = 2; mat.needDepthPrePass = true; }   // cheveux, cils : découpe conservée
+      mat.emissiveColor = new BABYLON.Color3(0.16, 0.26, 0.48); mat.albedoColor = new BABYLON.Color3(0.6, 0.76, 1.0);
+      ombres.removeShadowCaster(m, false);
+    } else {
+      mat.alpha = o.alpha; mat.transparencyMode = o.mode; mat.needDepthPrePass = o.pre;
+      mat.emissiveColor = o.emissif.clone(); mat.albedoColor = o.albedo.clone();
+      if (m.getTotalVertices() > 0) ombres.addShadowCaster(m, false);
+    }
+  });
+}
+// Changer de personnage : l'autre élève devient le joueur, là où il se trouve ; le premier reste sur place.
+function changerPerso() {
+  if (!joueur || !ami) return;
+  joueur.pivot.rotation.set(0, cap, 0); jouer(joueur, "Repos");
+  [joueur, ami] = [ami, joueur];
+  corps.position.set(joueur.pivot.position.x, joueur.pivot.position.y + 0.83, joueur.pivot.position.z);
+  cap = joueur.pivot.rotation.y; vit.set(0, 0, 0); vy = 0; penche = 0;
+  legende();
+}
+function legende() {
+  const e = document.getElementById("perso");
+  if (e && joueur) e.textContent = joueur.nom + (joueur.fantome ? " · forme fantôme" : "");
+}
+const touches = {};
+window.addEventListener("keydown", (e) => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
+  if (!touches[e.code] && e.code === "Space") sautDemande = 0.15;          // petite mémoire de la touche
+  if (!touches[e.code] && (e.code === "KeyE" || e.code === "Tab")) basculer();
+  if (!touches[e.code] && e.code === "KeyC") changerPerso();
+  if (!touches[e.code] && e.code === "KeyF" && joueur) { formeFantome(joueur, !joueur.fantome); legende(); }
+  touches[e.code] = true;
+});
+window.addEventListener("keyup", (e) => { touches[e.code] = false; });
+window.addEventListener("blur", () => { for (const k in touches) touches[k] = false; });
+let sourisActive = 0;
+canvas.addEventListener("pointermove", (e) => { if (e.buttons) sourisActive = 1.2; });
+
+// Réglages du déplacement, en mètres et en secondes.
+const R = { marche: 1.9, course: 4.2, accel: 14, frein: 18, accelAir: 4, virage: 9, gravite: 20, saut: 6.0 };
+
+const corps = BABYLON.MeshBuilder.CreateBox("corpsJoueur", { size: 0.1 }, scene);   // volume de collision, invisible
+corps.isVisible = false; corps.isPickable = false;
+corps.position.set(-0.3, 0.83, -2.5);
+corps.ellipsoid = new V3(0.27, 0.8, 0.27);
+let joueur = null, ami = null, spectre = null, t = 0;
+let cap = Math.PI;                    // direction regardée (0 = vers +Z) ; au départ, vers le fond du couloir
+const vit = new V3(0, 0, 0);          // vitesse horizontale
+let vy = 0, auSol = true, sautDemande = 0, penche = 0;
+
+function ecart(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+function tournerVers(actuel, voulu, k) { return actuel + ecart(actuel, voulu) * k; }
+
+scene.onBeforeRenderObservable.add(() => {
+  if (!joueur) return;
+  const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  t += dt; sourisActive = Math.max(0, sourisActive - dt); sautDemande = Math.max(0, sautDemande - dt);
+
+  // 1. direction voulue, relative à la caméra
+  const av = (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0);
+  const co = (touches.KeyD || touches.ArrowRight ? 1 : 0) - (touches.KeyA || touches.ArrowLeft ? 1 : 0);
+  const devant = cam.target.subtract(cam.position); devant.y = 0; devant.normalize();
+  const droite = V3.Cross(BABYLON.Axis.Y, devant);
+  const dir = devant.scale(av).add(droite.scale(co));
+  const veut = dir.lengthSquared() > 0.001;
+  if (veut) dir.normalize();
+  const course = touches.ShiftLeft || touches.ShiftRight;
+
+  // 2. inertie : la vitesse rejoint la vitesse voulue, elle ne saute pas
+  const cible = veut ? dir.scale(course ? R.course : R.marche) : V3.Zero();
+  const delta = cible.subtract(vit);
+  const pas = (auSol ? (veut ? R.accel : R.frein) : R.accelAir) * dt;
+  if (delta.length() <= pas) vit.copyFrom(cible); else vit.addInPlace(delta.normalize().scale(pas));
+  const allure = Math.hypot(vit.x, vit.z);
+
+  // 3. saut et gravité
+  if (auSol && sautDemande > 0) { vy = R.saut; auSol = false; sautDemande = 0; }
+  vy -= R.gravite * dt;
+  const yAvant = corps.position.y;
+  corps.moveWithCollisions(new V3(vit.x * dt, vy * dt, vit.z * dt));
+  const tombe = vy < 0 && corps.position.y - yAvant > vy * dt * 0.5;
+  if (tombe) { auSol = true; vy = -1.5; } else if (vy < -3) auSol = false;
+  if (vy > 0 && corps.position.y - yAvant < vy * dt * 0.5) vy = 0;                 // tête contre une poutre
+
+  // 4. le corps se tourne vers là où il va, à vitesse de virage limitée, et s'incline dans le virage
+  let tourne = 0;
+  if (veut) {
+    const voulu = Math.atan2(dir.x, dir.z);
+    const e = ecart(cap, voulu);
+    tourne = Math.sign(e) * Math.min(Math.abs(e), R.virage * dt * (auSol ? 1 : 0.4));
+    cap += tourne;
+  }
+  penche += ((-tourne / dt) * 0.018 * Math.min(1, allure / R.marche) - penche) * Math.min(1, dt * 8);
+  joueur.pivot.position.set(corps.position.x, corps.position.y - 0.8 + (joueur.fantome ? 0.04 + 0.03 * Math.sin(t * 1.6) : 0), corps.position.z);
+  joueur.pivot.rotation.set(0, cap, Math.max(-0.2, Math.min(0.2, penche)));
+
+  // 5. animation choisie d'après la vitesse réelle, pas d'après les touches
+  if (!auSol) jouer(joueur, "Course", 0.35);
+  else if (allure < 0.15) jouer(joueur, "Repos");
+  else if (allure < 2.6) jouer(joueur, "Marche", Math.max(0.5, allure / 1.45));
+  else jouer(joueur, "Course", allure / 3.6);
+
+  // 6. caméra : suit le personnage, revient doucement derrière lui, évite les murs
+  const viser = new V3(corps.position.x, corps.position.y + 0.52, corps.position.z);
+  cam.target = V3.Lerp(cam.target, viser, Math.min(1, dt * 7));
+  if (allure > 0.5 && sourisActive === 0) {
+    const derriere = Math.atan2(-vit.z, -vit.x);
+    const e = ecart(cam.alpha, derriere);
+    cam.alpha += e * Math.abs(Math.sin(e)) * dt * 0.9;       // rien si on court vers la caméra : pas de demi-tour brutal
+  }
+  const vers = cam.position.subtract(cam.target).normalize();
+  const touche = scene.pickWithRay(new BABYLON.Ray(cam.target, vers, rayonVoulu + 0.3), (m) => m.checkCollisions && m.isEnabled());
+  const r = touche && touche.hit ? Math.max(0.7, touche.distance - 0.25) : rayonVoulu;
+  cam.radius += (Math.min(r, rayonVoulu) - cam.radius) * Math.min(1, dt * 10);
+
+  // 7. la jeune fille fantôme flotte et regarde le joueur
+  if (spectre) {
+    spectre.pivot.position.y = 0.05 + 0.05 * Math.sin(t * 1.3);
+    const d = corps.position.subtract(spectre.pivot.position);
+    spectre.pivot.rotation.y = tournerVers(spectre.pivot.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 1.5));
+  }
+});
+
+// ---------------------------------------------------------------- chargement
+(async () => {
+  await Promise.all(Object.keys(MONDES).map(async (k) => {
+    const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", "couloir_" + k + ".glb", scene);
+    racines[k] = r.meshes[0];
+    r.meshes.forEach((m) => { m.checkCollisions = true; m.freezeWorldMatrix(); });
+  }));
+  joueur = await charger("eleve_garcon.glb"); joueur.nom = "Le garçon";
+  ami = await charger("eleve_fille.glb"); ami.nom = "La fille";
+  ami.pivot.position.set(1.55, 0, -8.6); ami.pivot.rotation.y = -1.9; jouer(ami, "Repos");
+  spectre = await charger("jeune_fille_fantome.glb");
+  spectre.pivot.position.set(0.5, 0.05, -20); jouer(spectre, "Repos", 0.6);
+  spectre.meshes.forEach((m) => {
+    ombres.removeShadowCaster(m);
+    if (m.material) { m.material.alpha = 0.5; m.material.transparencyMode = 2; m.material.emissiveColor = new BABYLON.Color3(0.45, 0.65, 1.0); m.material.backFaceCulling = true; }
+  });
+  seulement.fantome.push(spectre.pivot);
+  montrer(courant); legende();
+  window.ETAT = () => ({ perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+  window.PRET = true;
+})();
+
+document.getElementById("bascule").onclick = basculer;
+engine.runRenderLoop(() => scene.render());
+window.addEventListener("resize", () => engine.resize());
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 512" width="256" height="512">
+
+<defs>
+  <pattern id="hach-fantome" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#141a24" stroke-width="2.2"/></pattern>
+  <pattern id="hach-humain" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+    <line x1="0" y1="0" x2="0" y2="9" stroke="#2a2118" stroke-width="1.6"/></pattern>
+  <pattern id="hach-croise" width="6" height="6" patternUnits="userSpaceOnUse">
+    <path d="M0 0L6 6M6 0L0 6" stroke="#141a24" stroke-width="1.1"/></pattern>
+  <radialGradient id="lueur"><stop offset="0" stop-color="#f28a2e" stop-opacity="0.55"/>
+    <stop offset="0.45" stop-color="#f28a2e" stop-opacity="0.16"/><stop offset="1" stop-color="#f28a2e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vignette" cx="0.5" cy="0.48" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+    <stop offset="1" stop-color="#0a0d14" stop-opacity="0.42"/></radialGradient>
+  <linearGradient id="brume-fantome" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#9aa8b6" stop-opacity="0"/>
+    <stop offset="0.52" stop-color="#9aa8b6" stop-opacity="0.2"/><stop offset="0.8" stop-color="#9aa8b6" stop-opacity="0"/></linearGradient>
+  <linearGradient id="brume-humain" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#ffd889" stop-opacity="0"/>
+    <stop offset="0.5" stop-color="#ffd889" stop-opacity="0.22"/><stop offset="0.8" stop-color="#ffd889" stop-opacity="0"/></linearGradient>
+  <filter id="encre" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+    <feColorMatrix values="0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0 0.06  0 0 0 -1.5 1.02"/></filter>
+  <clipPath id="cadre"><rect width="1100" height="620" rx="6"/></clipPath>
+</defs>
+<style>
+  text{fill:#1d1b18}
+  .didot{font-family:Didot,"Bodoni 72","Times New Roman",serif}
+  .fut{font-family:Futura,"Avenir Next","Helvetica Neue",sans-serif}
+  .cap{font-family:Futura,"Avenir Next",sans-serif;font-size:15px;letter-spacing:2.6px;font-weight:500}
+  .body{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-size:17px}
+  .small{font-family:"Avenir Next","Helvetica Neue",sans-serif;font-size:13.5px;fill:#5a544b}
+  .hex{font-family:Menlo,monospace;font-size:11.5px;fill:#6b655d}
+</style>
+<g filter="url(#encre)"><g opacity="0.82">
+<ellipse cx="128" cy="265.0" rx="112.8" ry="263.20000000000005" fill="#d9dccf" opacity="0.22"/>
+<path d="M76.3 152.2 L179.7 152.2 L222.0 481.2 Q175.0 509.4 128 485.9 Q81.0 509.4 34.0 481.2 Z" fill="#d9dccf" stroke="#9aa8b6" stroke-width="5.64" stroke-linejoin="round"/>
+<path d="M76.3 161.60000000000002 L38.7 302.6 M179.7 161.60000000000002 L217.3 302.6" stroke="#9aa8b6" stroke-width="23.5" stroke-linecap="round" fill="none"/>
+<circle cx="128" cy="95.80000000000001" r="39.95" fill="#d9dccf" stroke="#9aa8b6" stroke-width="5.64"/>
+<circle cx="128" cy="46.44999999999999" r="21.15" fill="#9aa8b6"/>
+<path d="M91.34 79.34999999999997 Q128 34.69999999999999 164.66 79.34999999999997 Z" fill="#9aa8b6"/>
+</g></g>
+</svg>
