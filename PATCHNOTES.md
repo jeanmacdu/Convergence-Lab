@@ -5,6 +5,13 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 16 décembre 2026 — pitch deck Canva, storyboard DesignCraft, maquettes 3D
+
+- **Maquettes 3D** (`docs/visuels/3d/`) : coupes isométriques des quatre pièces dans les deux mondes et de la cour, plus quatre personnages, rendues dans Blender à partir des fichiers GLB du jeu (`rendu_maquette.py`). Fond transparent.
+- **Pitch deck dans Canva** (19 pages, modifiable) : https://www.canva.com/d/-yfCZBiehhjHLep — exports dans `docs/pitch/` (`echoes-of-love-pitch-deck-canva.pdf` et `.pptx`). Toutes les images sont des captures du jeu ou des maquettes 3D ; les images générées par Canva à l'import ont été retirées.
+- **Storyboard mis en page dans DesignCraft** (`docs/storyboard/`) : 6 planches A3 — couverture, univers 3D (lieux et personnages), puis douze plans en quatre actes. `echoes-of-love-storyboard.pdf` est exporté par DesignCraft ; `echoes-of-love-storyboard.idml` est le document source, `Links/` ses images.
+- Limites connues : dans Canva, la police de titre est une serif de remplacement (Shippori Mincho n'y est pas) ; dans DesignCraft, seule la graisse Regular de Shippori Mincho est disponible ; les liens d'images de l'IDML sont des chemins absolus de la machine de travail (à relier depuis `Links/` sur un autre poste).
+
 ## 15 décembre 2026 — pitch deck, storyboard et visuels du monde fantôme
 
 - Pitch deck et storyboard (19 diapositives, direction artistique du jeu) : https://claude.ai/artifact/2sNrDFRPnG8CBdBMwwgWaL (privé, à partager depuis la page).
