@@ -11,3 +11,13 @@ services:
       - /app/.next
     ports:
       - "3000:3000"
+
+
+  echoes-of-love:
+    image: echoes-of-love-convergence-lab
+    build:
+      context: ./assets3d/web
+      dockerfile: dockerfile
+    ports:
+      - "8765:80"
+
