@@ -380,6 +380,7 @@
 <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
 <script src="quetes.js"></script>
+<script src="tenues.js"></script>
 <script>
 // Repère de la scène : 1 unité = 1 mètre, sol à Y = 0, le couloir file vers -Z, les fenêtres sont à +X.
 const V3 = BABYLON.Vector3;
@@ -2215,8 +2216,8 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
   horloges.push(Object.assign(creerHorloge(new V3(0, 4.0, -29.84), new V3(0, 0, 1), 0.17, 0.27), { arreteeChezFantomes: true }));   // fond du couloir
   horloges.push(creerHorloge(new V3(-10.77, 3.25, -7.5), new V3(1, 0, 0), 0.15, 0.24));      // au-dessus du tableau
   creerTableau();
-  joueur = await charger("eleve_garcon.glb"); joueur.nom = "Sam";
-  ami = await charger("eleve_fille.glb"); ami.nom = "Inès";
+  joueur = await charger("eleve_garcon.glb"); joueur.nom = "Sam"; await appliquerTenue(joueur, "eleve_garcon.glb", scene);
+  ami = await charger("eleve_fille.glb"); ami.nom = "Inès"; await appliquerTenue(ami, "eleve_fille.glb", scene);
   ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.y = CAP_AMI; jouer(ami, "Repos");
   spectre = await charger("jeune_fille_fantome.glb");
   const h0 = horaireFantome(BOUCLE.debut); spectre.pivot.position.set(h0 ? h0.position[0] : 0.5, 0.05, h0 ? h0.position[1] : -20); jouer(spectre, "Repos", 0.6);
@@ -2228,6 +2229,7 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
   for (const d of Q.pnj || []) {
     const n = await instancier(d.modele); n.d = d; n.nom = d.nom;
     if (d.teinte) n.meshes.forEach((m) => { if (m.material && /suit/i.test(m.name)) m.material.albedoColor = new BABYLON.Color3(...d.teinte); });
+    await appliquerTenue(n, d.modele, scene);   // l'uniforme, réglé dans tenues.js (remplace la teinte du pull)
     pnjs.push(n);
   }
   montrer(courant); legende();
