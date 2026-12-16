@@ -1,41 +1,13 @@
-const WEBTOON_PANELS = [
-  {
-    id: "01",
-    bg: "bg-bone",
-    text: "text-obsidian/70",
-    height: "h-[72vh] min-h-[520px]",
-  },
-  {
-    id: "02",
-    bg: "bg-amber",
-    text: "text-obsidian/80",
-    height: "h-[82vh] min-h-[580px]",
-  },
-  {
-    id: "03",
-    bg: "bg-forest",
-    text: "text-bone/75",
-    height: "h-[76vh] min-h-[540px]",
-  },
-  {
-    id: "04",
-    bg: "bg-slate",
-    text: "text-ice/80",
-    height: "h-[85vh] min-h-[600px]",
-  },
-  {
-    id: "05",
-    bg: "bg-charcoal",
-    text: "text-bone/70",
-    height: "h-[90vh] min-h-[640px]",
-  },
-  {
-    id: "06",
-    bg: "bg-ice",
-    text: "text-obsidian/75",
-    height: "h-[72vh] min-h-[520px]",
-  },
-];
+const TOTAL_PAGES = 17;
+
+const WEBTOON_PANELS = Array.from({ length: TOTAL_PAGES }, (_, index) => {
+  const pageNumber = String(index + 1).padStart(4, "0");
+  return {
+    id: pageNumber,
+    src: `/webtoon-pages/Sam-et-Ines-Relief_page-${pageNumber}.jpg`,
+    alt: `Sam et Inès Relief - Planche ${pageNumber}`,
+  };
+});
 
 export default function WebtoonPage() {
   return (
@@ -54,17 +26,19 @@ export default function WebtoonPage() {
         </header>
 
         <div className="flex flex-col md:mt-6 md:border md:border-slate">
-          {WEBTOON_PANELS.map((panel) => (
+          {WEBTOON_PANELS.map((panel, index) => (
             <section
               key={panel.id}
-              aria-label={`Planche ${panel.id}`}
-              className={`relative flex w-full items-end justify-between p-5 ${panel.bg} ${panel.height}`}
+              aria-label={`Planche ${index + 1}`}
+              className="w-full"
             >
-              <span
-                className={`font-mono text-xs tracking-[0.12em] uppercase ${panel.text}`}
-              >
-                Planche {panel.id} · Placeholder
-              </span>
+              <img
+                src={panel.src}
+                alt={panel.alt}
+                loading={index < 2 ? "eager" : "lazy"}
+                decoding="async"
+                className="block h-auto w-full select-none"
+              />
             </section>
           ))}
         </div>
