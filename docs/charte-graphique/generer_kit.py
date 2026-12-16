@@ -25,6 +25,53 @@ def svg(path, w, h, body):
 for src, dst in (("logo-echoes-of-love.webp", "logo-complet"), ("logo-compact.webp", "logo-compact"), ("logo-mot.webp", "logo-mot-echoes"), ("sceau.webp", "sceau")):
     Image.open(WEB + "interface/" + src).convert("RGBA").save(f"{D['01-logos']}/{dst}.png", optimize=True)
 
+# versions pour fond clair : ivoire -> nuit, écho en spectre profond, braise un peu plus sombre ; et monochrome nuit
+import numpy as np
+def clair(src, dst, halo=0.55):
+    a = np.asarray(Image.open(src).convert("RGBA")).astype(np.float32)
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    mx = a[..., :3].max(-1); mn = a[..., :3].min(-1); ch = mx - mn; lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+    bleu = (b > r + 8)
+    braise = (~bleu) & (ch > 60) & (r > b)
+    ivoire = ~(bleu | braise)
+    out = np.zeros_like(a)
+    # ivoire -> nuit : plus le pixel est clair, plus il devient sombre (garde le grain usé des lettres)
+    t = np.clip(1 - lum, 0, 1)[..., None]
+    nuit = np.array([7, 11, 20], np.float32); gris = np.array([70, 76, 92], np.float32)
+    out[..., :3] = np.where(ivoire[..., None], nuit + t * (gris - nuit), 0)
+    out[..., 3] = np.where(ivoire, al, 0)
+    # les braises pâles et les poussières translucides deviennent gris clair, pas des points noirs
+    k = np.clip((150 - al) / 150, 0, 1)[..., None]
+    out[..., :3] = np.where(ivoire[..., None], out[..., :3] * (1 - k) + np.array([150, 150, 156], np.float32) * k, out[..., :3])
+    # écho bleu -> spectre profond, plus discret
+    out[..., :3] = np.where(bleu[..., None], np.array([46, 72, 158], np.float32), out[..., :3])
+    out[..., 3] = np.where(bleu, al * halo, out[..., 3])
+    # braise -> même teinte, 12 % plus sombre pour tenir sur l'ivoire
+    out[..., :3] = np.where(braise[..., None], a[..., :3] * 0.86, out[..., :3])
+    out[..., 3] = np.where(braise, al, out[..., 3])
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").save(dst, optimize=True)
+def mono(src, dst):
+    a = np.asarray(Image.open(src).convert("RGBA")).astype(np.float32)
+    bleu = a[..., 2] > a[..., 0] + 8
+    out = np.zeros_like(a); out[..., :3] = np.array([7, 11, 20], np.float32)
+    al = np.where(bleu, 0, a[..., 3]); al = np.where(al < 60, 0, al)
+    # retire les braises isolées (petites taches), garde les lettres, l'horloge, les filets et la ligne de titre
+    from scipy import ndimage
+    lab, n = ndimage.label(al > 0)
+    taille = ndimage.sum(np.ones_like(al), lab, range(1, n + 1))
+    seuil = (a.shape[0] * a.shape[1]) * 0.00006
+    garde = np.ones(n + 1, bool); garde[0] = False
+    for i, sl in enumerate(ndimage.find_objects(lab), start=1):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        rond = max(h, w) / max(1, min(h, w)) < 1.8 and taille[i - 1] / (h * w) > 0.55
+        if taille[i - 1] < seuil and rond: garde[i] = False
+    al = np.clip(al * 1.35, 0, 255)
+    out[..., 3] = np.where(garde[lab], al, 0)
+    Image.fromarray(out.astype(np.uint8), "RGBA").save(dst, optimize=True)
+for n in ("logo-complet", "logo-compact", "logo-mot-echoes", "sceau"):
+    clair(f"{D['01-logos']}/{n}.png", f"{D['01-logos']}/{n}-fond-clair.png")
+    mono(f"{D['01-logos']}/{n}.png", f"{D['01-logos']}/{n}-monochrome-nuit.png")
+
 # ---------- 02 horloge : le O du logo (même géométrie que l'interface du jeu)
 def horloge_svg(heure=16.0, part=None, fond=True, ivoire=IVOIRE):
     g = []
