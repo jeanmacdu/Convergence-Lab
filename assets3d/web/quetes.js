@@ -373,7 +373,9 @@ window.QUETES = {
   aideApres: 180,                                          // secondes sans avancer sur une quête avant qu'un coup de pouce soit proposé
   // PROPOSITION — au réveil de chaque boucle, une pensée : l'histoire avance même quand on recommence.
   reveils: [
-    ["Sam", "Encore la sonnerie. Encore 9 h. Mais je me souviens de tout, cette fois."],
+    // PROPOSITION — la réplique vient de la bande webtoon de l'équipe (Miro, zone « SÉRIE », 16/12) : après une remise à zéro,
+    // Sam ne reconnaît plus Inès. Ici le trou ne dure qu'un instant, puis la mémoire revient : c'est ce qui les distingue des autres.
+    ["Sam", "“Pardon… On se connaît ?” Une seconde, j’ai regardé Inès comme une inconnue. Puis tout est revenu : la sonnerie, les cendres, elle. Je me souviens de tout, cette fois."],
     ["Inès", "Les autres recommencent sans rien savoir. Nous, on se rappelle. Ça doit vouloir dire quelque chose."],
     ["Sam", "Je connais leurs journées par cœur, maintenant. Je sais où chacun sera à midi."],
     ["Inès", "Combien de fois ai-je entendu cette sonnerie sans oser lui parler ?"],
@@ -489,7 +491,8 @@ window.QUETES = {
   objets: [
     {
       id: "journal_ines", nom: "le cahier rouge", position: [-6.15, 0.83, -8.95], monde: "fantome", perso: "Sam", groupe: "cahiers", portee: 1.0,
-      page: { image: "dessin_sam.png", texte: "Un dessin de Sam. En le voyant, Sam comprend les sentiments d’Inès à son égard." },
+      couleur: [0.66, 0.07, 0.08], signet: true,          // le livre à couverture rouge qu'Inès serre contre elle (planche de l'équipe, 16/12)
+      page: { image: "dessin_sam.png", reliure: "#a3181c", texte: "Un dessin de Sam. En le voyant, Sam comprend les sentiments d’Inès à son égard." },
     },
     {
       id: "livre_ines", nom: "« Le Grand Meaulnes »", position: [-4.75, 1.19, -24.33], taille: [0.045, 0.24, 0.17],

@@ -5,6 +5,16 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 16 décembre 2026, midi — uniformes, journal rouge, réplique du réveil
+
+- **Uniformes marine et gris** pour Sam (blazer, pull, chemise, cravate, boucle d'oreille) et Inès (chemise, nœud, pull sans manches, jupe plissée, chaussettes hautes). Les autres élèves ont la même base, sans blazer, avec un accessoire de couleur. Toutes les teintes se règlent dans `assets3d/web/tenues.js`.
+- Les modèles 3D ne sont pas modifiés : une carte de zones par modèle (`assets3d/web/tenues/`, 290 Ko en tout) est colorée au chargement. `assets3d/tenues_zones.py` régénère ces cartes.
+- **Journal d'Inès** : cahier rouge franc avec signet dans la salle de classe, page ouverte dans sa reliure rouge. La page ne dépasse plus de l'écran en 720p.
+- **« Pardon… On se connaît ? »** : pensée de Sam au réveil de la boucle 2 (PROPOSITION, voir `docs/conception-jeu.md`).
+- Mesures (hall, 2560 × 1440, poste de travail) : 75 images par seconde dans les deux mondes, comme avant. Dossier du jeu : 118 Mo.
+- Non testé : une partie complète avec les nouvelles tenues, la forme fantôme des élèves de près, un autre navigateur que celui de l'application. Les rendus des personnages dans le pitch deck, le storyboard et le kit montrent encore les anciennes tenues. La coupe de cheveux d'Inès n'a pas changé (teinte seulement).
+- En suspens : marine ou vert pour les bas (question posée à Lucine).
+
 ## 16 décembre 2026, midi — corrections après le test de jeu complet
 
 Corrigé (chaque point vérifié dans le navigateur intégré, console sans erreur) :
