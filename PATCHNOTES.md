@@ -5,6 +5,13 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 16 décembre 2026, fin de matinée — kit de la charte graphique
+
+- `docs/charte-graphique/echoes-of-love-charte-graphique.zip` (36 Mo, 122 fichiers) : tous les éléments de la charte **sans fond**, repris de l'interface du jeu. Il contient les logos et le sceau, l'horloge en SVG et en PNG 2048 px (16 h, 9 h, version nuit, trois états de l'arc de la boucle), l'écho, les filets, le verre fumé, les touches, les repères de cadre, les pastilles de plan et la frise de la boucle. S'y ajoutent des calques 4K (braises, halos, vignette), la palette (CSS, JSON, GPL, SVG), les polices avec leur licence OFL, les maquettes 3D et les personnages.
+- `LISEZ-MOI.md` décrit les quatre signes, les couleurs et les règles de mise en page ; `generer_kit.py` régénère le kit.
+- Les éléments ivoire sont faits pour un fond sombre ; seule l'horloge a une version pour fond clair.
+- Dans Canva, les brouillons d'import du pitch deck sont passés à la corbeille ; seul le deck final reste.
+
 ## 16 décembre 2026, matin — pitch deck du jeu refait (analyse de marché), storyboard aux codes de l'interface
 
 - **Pitch deck du jeu, 29 pages**, dans Canva (modifiable) : https://www.canva.com/d/lRAKANghNV8tzy9 — exports dans `docs/pitch/` (`echoes-of-love-pitch-deck.pdf` et `.pptx`). Il remplace le deck de 19 pages ; les fichiers `-canva` sont retirés. Les 19 images `echoes-of-love-NN.jpg` restent celles de la version du 15 décembre.
