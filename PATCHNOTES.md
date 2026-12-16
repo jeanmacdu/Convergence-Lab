@@ -5,6 +5,30 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 16 décembre 2026, midi — corrections après le test de jeu complet
+
+Corrigé (chaque point vérifié dans le navigateur intégré, console sans erreur) :
+
+1. **Questions du carnet** : une question n'apparaît plus qu'avec tous ses déclencheurs, et seulement quand sa quête est découverte et commencée. Elle se range sous le titre de sa quête (plus jamais sous « D'où est parti le feu »). « Comment Sam peut-il répondre ? » demande le journal d'Inès **et** d'avoir parlé à Lina (nouvelle piste « Sam regarde toujours le tableau »). L'énigme de la boucle demande l'horloge arrêtée **et** que Jade en ait parlé (en lui montrant l'horloge, ou à 15 h 30 sous l'horloge : piste « Personne n'y est jamais venu à deux »). Les deux attendent que le défi « Ensemble » soit ouvert. À l'ouverture, le carnet va sur la quête qui a une question en attente.
+2. **Carnet** : cliquer une réponse ne fait plus remonter les panneaux ; on atteint « Conclure » sans redéfiler.
+3. **Le temps s'arrête pendant la lecture** : carnet, fiche, page (journal, fiche de prêt, photo, lettres, dessin au tableau) et dialogue. L'heure passe au bleu du spectre tant qu'elle est suspendue.
+4. **Chevauchements** : « C'est fait » et « Défi réussi » attendent que la fiche ou la page soit refermée. Sur l'écran titre, le menu n'apparaît qu'une fois l'avertissement effacé. La pensée du réveil arrive après la fin de l'annonce de 9 h.
+5. **« Prendre Le Grand Meaulnes »** : le livre pris (et la photo ramassée) quitte sa place ; la consigne disparaît.
+6. **Tableau** : on peut le dessiner ou le regarder depuis tout l'avant de la classe, entre les derniers pupitres et le tableau.
+7. **Fantômes** : élève fantôme et PNJ suivent une grille de marche tirée des zones du lycée et des fichiers `…_collisions.json` (chemin A*). Ils contournent les étagères, les tables et les chaises de la bibliothèque. Malo ne se pose plus dans une chaise. Un fantôme qui passe entre la caméra et le personnage s'estompe.
+8. **Double porte en ogive du fond du couloir** : « Porte verrouillée » quand on s'en approche, une fiche avec R. Quand le personnage a le dos au mur, la caméra pivote d'elle-même vers le côté le plus dégagé au lieu de rester collée dans sa nuque.
+9. **Porte de la salle de classe** : pendant la première mission, une lueur de braise filtre sous la porte (elle disparaît dès qu'on l'ouvre).
+10. **Touche G** : sans coup de pouce disponible, une fiche répond « Pas de coup de pouce pour l'instant ».
+11. **Attendre 16 h** : Sam et Inès côte à côte sous l'horloge, R fait filer le temps (×36). Il s'arrête à 15 h 30 pour le rendez-vous, puis, la main prise, mène à 16 h et à la fin. Bouger ou appuyer de nouveau sur R l'arrête.
+12. **Conclusion de l'enquête du feu** : choix fait, réversible : la conclusion **ne cite que ce que le joueur a trouvé**. Les preuves sont le mur noirci, le mot de Mme Aubert, et la fumée venue du fond (témoignage de Lina ou de Malo, ou cendres du couloir). Exemple avec le seul mur noirci : « Le mur le plus noir : c'est l'horloge. » Pour exiger au contraire toutes les preuves avant que la question n'apparaisse, passer `exigerPreuves` à `true` dans `quetes.js` (question `q_feu`). La piste « p_cause » ne cite plus de preuves.
+
+Pas corrigé, ou à surveiller :
+
+- Les PNJ de la classe et de la bibliothèque se tiennent parfois tout contre un pupitre : leur place d'arrêt n'a pas changé, seul le trajet évite le mobilier. Les portes, elles, se traversent toujours (ce sont des fantômes).
+- La caméra ne se décolle seule que si le joueur est immobile et n'a pas touché la souris depuis 1,8 s ; dans un coin très étroit, elle peut encore se rapprocher.
+- Le temps reste aussi suspendu pendant les quelques secondes où une fiche est affichée, même si l'on marche.
+- Le test a été joué en grande partie par script dans le navigateur intégré (téléportations, touches simulées, rendu image par image), car le panneau était masqué. Une partie entière à la main, de 9 h à la fin, reste à faire.
+
 ## 16 décembre 2026, fin de matinée — kit de la charte graphique
 
 - `docs/charte-graphique/echoes-of-love-charte-graphique.zip` (36 Mo, 122 fichiers) : tous les éléments de la charte **sans fond**, repris de l'interface du jeu. Il contient les logos et le sceau, l'horloge en SVG et en PNG 2048 px (16 h, 9 h, version nuit, trois états de l'arc de la boucle), l'écho, les filets, le verre fumé, les touches, les repères de cadre, les pastilles de plan et la frise de la boucle. S'y ajoutent des calques 4K (braises, halos, vignette), la palette (CSS, JSON, GPL, SVG), les polices avec leur licence OFL, les maquettes 3D et les personnages.

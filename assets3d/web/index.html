@@ -62,6 +62,9 @@
   #nboucle { font: 600 10px/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; color: var(--braise); margin-top: 13px; }
   #lieu { font: 500 11px/1.6 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--os2); margin-top: 8px; }
   #horloge.fin #arc { stroke: var(--braise2); }
+  /* le temps suspendu pendant la lecture (carnet, fiche, page, dialogue) : l'heure passe au bleu du spectre */
+  #heure, #arc { transition: color .4s, stroke .4s, opacity .4s; }
+  #horloge.suspendue #heure { color: var(--spectre); animation: none; } #horloge.suspendue #arc { stroke: var(--spectre); opacity: .7; }
   #horloge.fin #heure { color: var(--braise2); animation: pouls 1.1s ease-in-out infinite; }
   @keyframes pouls { 50% { opacity: .45; } }
 
@@ -740,6 +743,20 @@ scene.onBeforeRenderObservable.add(() => {
   let r = touche && touche.hit ? Math.max(0.7, touche.distance - 0.25) : rayonVoulu;
   // la caméra ne sort ni par une fenêtre ni par une porte fermée : on la rapproche tant qu'elle est hors des zones
   for (let k = 0; k < 6 && r > 0.7 && !dansZones(cam.target.x + vers.x * r, cam.target.z + vers.z * r, 0.22); k++) r = Math.max(0.7, r - 0.45);
+  // Coincée (dos à la double porte du fond, contre un mur) : sans geste de la souris, elle pivote doucement vers le côté
+  // qui laisse le plus de recul et se relève un peu, au lieu de rester plaquée dans la nuque du personnage.
+  if (r < rayonVoulu - 0.3 && sourisActive === 0 && allure < 0.5) {
+    const libreA = (a) => { const sb2 = Math.sin(cam.beta), w = new V3(Math.cos(a) * sb2, Math.cos(cam.beta), Math.sin(a) * sb2);
+      const tc = scene.pickWithRay(new BABYLON.Ray(cam.target, w, rayonVoulu + 0.3), (m) => m.checkCollisions && m.isVisible && m.isEnabled());
+      let rr = tc && tc.hit ? Math.max(0.7, tc.distance - 0.25) : rayonVoulu;
+      for (let k = 0; k < 6 && rr > 0.7 && !dansZones(cam.target.x + w.x * rr, cam.target.z + w.z * rr, 0.22); k++) rr = Math.max(0.7, rr - 0.45);
+      return rr; };
+    // huit directions autour du personnage : on vise la plus dégagée, la plus proche de la vue actuelle à recul égal
+    const essais = []; for (let k = 1; k <= 4; k++) for (const sg of [1, -1]) essais.push([sg * k * Math.PI / 4, libreA(cam.alpha + sg * k * Math.PI / 4)]);
+    const rmax = Math.max(...essais.map((e) => e[1])), mieux = essais.find((e) => e[1] > rmax - 0.2);   // rangés du plus proche au plus loin
+    if (rmax > r + 0.4) cam.alpha += Math.sign(mieux[0]) * Math.min(Math.abs(mieux[0]), dt * 2.4);
+    else if (r < 1.4) cam.beta = Math.max(1.05, cam.beta - dt * 0.4);   // nulle part où reculer : elle se relève un peu
+  }
   const rc = Math.min(r, rayonVoulu);                      // elle se rapproche d'un coup (jamais derrière un mur), s'éloigne en douceur
   cam.radius = rc < cam.radius ? rc : cam.radius + (rc - cam.radius) * Math.min(1, dt * 10);
 
@@ -750,7 +767,7 @@ scene.onBeforeRenderObservable.add(() => {
   if (spectre) {
     spectre.pivot.position.y = 0.05 + 0.05 * Math.sin(t * 1.3);
     const d = corps.position.subtract(spectre.pivot.position);
-    const h = horaireFantome(minutesBoucle()), vers = spectre.enRoute && h ? new V3(h.position[0] - spectre.pivot.position.x, 0, h.position[1] - spectre.pivot.position.z) : d;
+    const vers = spectre.enRoute && spectre.vers ? new V3(spectre.vers[0], 0, spectre.vers[1]) : d;
     spectre.pivot.rotation.y = tournerVers(spectre.pivot.rotation.y, Math.atan2(vers.x, vers.z), Math.min(1, dt * 1.5));
   }
   majPnj(dt); majAmi(dt);
@@ -776,7 +793,7 @@ function annoncer(gros, petit, duree = 2600) {
 function departBoucle() {
   annoncer("09:00", nBoucle === 1 ? "Première boucle" : "Boucle " + nBoucle + " · ce que vous avez compris reste", 3000); sonnerie();
   const r = Q.reveils || [];                              // une pensée au réveil : l'histoire avance même quand on recommence
-  if (nBoucle > 1 && r.length) { const l = r[Math.min(nBoucle - 2, r.length - 1)]; setTimeout(() => fiche(l[0], "«\u00a0" + l[1] + "\u00a0»", "Boucle " + nBoucle + " · 9 h"), 3200); }
+  if (nBoucle > 1 && r.length) { const l = r[Math.min(nBoucle - 2, r.length - 1)]; setTimeout(() => fiche(l[0], "«\u00a0" + l[1] + "\u00a0»", "Boucle " + nBoucle + " · 9 h"), 3800); }
 }
 
 // Le son : bruitages synthétisés dans le navigateur ; sonnerie et musiques, fichiers fournis par l'équipe (dossier audio/).
@@ -923,8 +940,10 @@ function cartonSuivant() {
   clearTimeout(tCarton); clearTimeout(tEcrit); iCarton++;
   if (iCarton >= C.length) {                                 // fin de l'ouverture : l'écran titre
     // le carton s'efface pour de bon (son opacité est posée en ligne : la classe seule ne suffirait pas), puis le titre arrive
-    etapeIntro = "titre"; el.style.opacity = 0; el.classList.add("cache"); setTimeout(() => { el.innerHTML = ""; el.style.display = "none"; }, 700);
-    document.getElementById("titre").classList.remove("cache"); return;
+    // le carton s'efface pour de bon, PUIS le titre arrive : l'avertissement ne passe jamais par-dessus le menu
+    etapeIntro = "titre"; el.style.opacity = 0; el.classList.add("cache");
+    setTimeout(() => { el.innerHTML = ""; el.style.display = "none"; if (etapeIntro === "titre") document.getElementById("titre").classList.remove("cache"); }, 720);
+    return;
   }
   const c = C[iCarton];
   el.style.opacity = 0;
@@ -983,6 +1002,7 @@ function fermerIntro() {
   if (!enPause || !joueur) return;
   if (etapeIntro === "cartons") { iCarton = 99; cartonSuivant(); }
   if (etapeIntro === "titre") {                              // du logo au prologue
+    const ca = document.getElementById("cartons"); ca.innerHTML = ""; ca.style.display = "none";
     etapeIntro = "prologue"; el.classList.remove("menu"); el.classList.add("feu"); window.FEU0 = performance.now(); son("feu"); document.getElementById("etatIntro").textContent = "Appuyer sur une touche";
     document.getElementById("titre").classList.add("cache"); document.getElementById("prologue").classList.remove("cache");
     return;
@@ -1097,7 +1117,7 @@ function finBoucle() {
   annoncer("16:00", "Tout recommence", 2400); son("boucle");
   setTimeout(() => {
     nBoucle++; tBoucle = 0; PORTES.forEach((p) => { p.ouverture = 0; p.voulue = 0; });
-    if (spectre) { const h = horaireFantome(BOUCLE.debut); if (h) spectre.pivot.position.set(h.position[0], 0.05, h.position[1]); }
+    if (spectre) { const h = horaireFantome(BOUCLE.debut); if (h) spectre.pivot.position.set(h.position[0], 0.05, h.position[1]); spectre.cle = null; }
     placerPnj(); sac.clear(); for (const k in verrous) delete verrous[k]; fermerDialogue(); fermerFiche();
     Q.defis.forEach((d) => { if (!defiFini(d)) d.etapes.forEach((e) => { if (e.parBoucle) faites.delete(d.id + "/" + e.id); }); });
     dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
@@ -1205,8 +1225,9 @@ function valider(d, e) {
   faites.add(d.id + "/" + e.id); tAide[d.id] = 0; aides.delete(d.id);
   if (defiFini(d)) {
     son("juste");
-    if (d.annonce) annoncer(d.annonce[0], d.annonce[1], 4200);
-    else annoncer(d.defi ? "Défi réussi" : "C’est fait", d.titre, 3000);
+    // l'annonce plein écran attend que la fiche ou la page en cours soit refermée : elles ne se recouvrent jamais
+    const a = d.annonce ? [d.annonce[0], d.annonce[1], 4200] : [d.defi ? "Défi réussi" : "C’est fait", d.titre, 3000];
+    if (ficheOuverte() || pageOuverte) annoncer.attente = a; else annoncer(...a);
     apprendre(d.revele);
     if (d.repare) setTimeout(() => { majCendres(); if (d.repare !== "couloir") toast("Pièce réparée", (Q.pieces || {})[d.repare] + " : les cendres ont disparu", "repare"); }, 1600);
   }
@@ -1220,12 +1241,29 @@ function ensemble(e) {                                    // l'élève joué et 
   return zoneOk(a) && zoneOk(b) && dH(a, b) < 3.2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
 }
 // Les questions du carnet : on choisit une réponse par ligne, puis on conclut. Une erreur ferme la question jusqu'à l'heure suivante.
-function questionVisible(q) { const c = q.si || {}; return (c.indices || []).every((i) => trouves.has(i)) && (c.defis || []).every((id) => defiFini(defi(id))); }
+// Une question n'apparaît qu'avec tous ses déclencheurs (indices, pistes, défis) et une fois sa quête découverte et commencée.
+function questionVisible(q) {
+  const c = q.si || {}, d = q.quete && defi(q.quete);
+  if (d && !(defiRevele(d) && ouvert(d) && defiDispo(d))) return false;
+  if (q.exigerPreuves && (q.preuves || []).some((p) => !preuveVue(p))) return false;
+  return (c.indices || []).every((i) => trouves.has(i)) && (c.pistes || []).every((p) => pistes.has(p)) && (c.defis || []).every((id) => defiFini(defi(id)));
+}
+// Une preuve citée par une conclusion : un indice trouvé, ou un témoin entendu (« pnj/indice »).
+function preuveVue(p) { return p.si.some((x) => (x.includes("/") ? temoignages.has(x) : trouves.has(x))); }
+// La conclusion ne cite que ce que le joueur a vraiment trouvé ; elle est figée au moment où il conclut.
+const conclusions = {};
+function texteConclusion(q) {
+  if (conclusions[q.id]) return conclusions[q.id];
+  if (!q.preuves) return q.conclusion;
+  const l = q.preuves.filter(preuveVue).map((p) => p.texte);
+  const liste = l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || "les traces";
+  return q.conclusion.replace("{preuves}", liste.charAt(0).toUpperCase() + liste.slice(1));
+}
 function conclure(q) {
   const r = reponses[q.id] || [];
   if (resolues.has(q.id) || verrouille(q.id) || q.parts.some((_, k) => r[k] === undefined)) return;
   son(q.parts.every((pt, k) => r[k] === pt.bon) ? "juste" : "faux");
-  if (q.parts.every((pt, k) => r[k] === pt.bon)) { resolues.add(q.id); toast("Déduction", q.conclusion, "piste"); apprendre(q.revele, true); }
+  if (q.parts.every((pt, k) => r[k] === pt.bon)) { conclusions[q.id] = texteConclusion(q); resolues.add(q.id); toast("Déduction", conclusions[q.id], "piste"); apprendre(q.revele, true); }
   else { const h = verrouiller(q.id); delete reponses[q.id]; toast("Ça ne tient pas", "Quelque chose cloche dans ce raisonnement. Laissez-le reposer jusqu’à " + h + ".", ""); }
   majPiste(); dessinerCarnet();
 }
@@ -1263,8 +1301,9 @@ function majAide(dt) {
   if (change) majPiste();
 }
 function coupDePouce(d) {
-  d = d || aideDispo(); if (!d || enReset || enPause || boucleBrisee) return;
-  const e = etapeCourante(d); if (!e || !e.aide) return;
+  if (enReset || enPause || boucleBrisee) return;
+  d = d || aideDispo(); const e = d && etapeCourante(d);
+  if (!e || !e.aide) { fiche("Coup de pouce", "Pas de coup de pouce pour l’instant. Il en vient un après trois minutes sans avancer sur une quête.", ""); return; }
   son("pouce"); aides.add(d.id); fiche("Coup de pouce", e.aide, d.titre); majPiste(); if (carnetOuvert) dessinerCarnet();
 }
 // Un souvenir ne commence que lorsque son indice l'a ouvert : avant, rien ne s'y coche tout seul.
@@ -1396,12 +1435,15 @@ function indicePresent(i) {
   return true;
 }
 function horaireFantome(m) { return (Q.fantome || []).find((h) => m >= enMinutes(h.de) && m < enMinutes(h.a)) || (Q.fantome || []).slice(-1)[0]; }
-function majFantome(dt) {                                // elle traverse les murs : c'est une fantôme
+function majFantome(dt) {                                // elle suit la grille de marche : plus d'étagère traversée
   if (!spectre) return;
   const h = horaireFantome(minutesBoucle()); if (!h) return;
-  const p = spectre.pivot.position, c = new V3(h.position[0], p.y, h.position[1]);
-  const d = c.subtract(p), l = Math.hypot(d.x, d.z);
-  if (l > 0.05) { const k = Math.min(l, dt * 1.3) / l; p.x += d.x * k; p.z += d.z * k; spectre.enRoute = l > 0.4; } else spectre.enRoute = false;
+  const p = spectre.pivot.position, cle = h.position.join("/");
+  if (spectre.cle !== cle) { spectre.cle = cle; spectre.route = chemin(p, h.position); }
+  const c = (spectre.route && spectre.route[0]) || h.position;
+  const dx = c[0] - p.x, dz = c[1] - p.z, l = Math.hypot(dx, dz);
+  if (l > 0.05) { const k = Math.min(l, dt * 1.3) / l; p.x += dx * k; p.z += dz * k; spectre.enRoute = true; spectre.vers = [dx, dz]; }
+  else if (spectre.route && spectre.route.length > 1) spectre.route.shift(); else spectre.enRoute = false;
 }
 // Les PNJ : fantômes à heures fixes pendant la boucle, humains à leur place une fois la boucle brisée.
 function horairePnj(n, m) { return n.d.horaires.find((h) => m >= enMinutes(h.de) && m < enMinutes(h.a)) || n.d.horaires[n.d.horaires.length - 1]; }
@@ -1409,13 +1451,87 @@ function butPnj(n) { return courant === "humain" ? n.d.humain.position : horaire
 function placerPnj() { pnjs.forEach((n) => { const b = butPnj(n); n.pivot.position.set(b[0], 0, b[1]); n.enRoute = false; n.cle = b[0] + "/" + b[1]; n.route = []; }); }
 // Un PNJ ne coupe plus à travers les murs : pour changer de pièce, il sort par la porte, longe le couloir et entre par la porte.
 const PASSAGES = { hall: [[0, 3.6], [0, 1.2]], salle_classe: [[-3.9, -7.5], [-1.5, -7.5]], bibliotheque: [[-3.9, -18.2], [-1.5, -18.2]] };   // [dans la pièce, côté couloir]
-function chemin(a, b) {
-  const pa = pieceA(a), pb = pieceA({ x: b[0], z: b[1] }), r = [];
-  if (pa !== pb && courant !== "humain") {
-    if (PASSAGES[pa]) r.push(PASSAGES[pa][0], PASSAGES[pa][1]);
-    if (PASSAGES[pb]) r.push(PASSAGES[pb][1], PASSAGES[pb][0]);
+// Les fantômes ne traversent plus le mobilier : une grille de marche (cases de 20 cm) est tirée des zones du lycée et des
+// boîtes de collision de chaque pièce (…_collisions.json, élargies de 30 cm), puis on cherche le chemin le plus court (A*).
+const navBoites = { fantome: [], humain: [] }, NAV = {};
+const NAV_PAS = 0.2, NAV_X0 = -14.6, NAV_Z0 = -30.0, NAV_NX = 147, NAV_NZ = 340;
+function grille(monde) {
+  if (NAV[monde]) return NAV[monde];
+  const libre = new Uint8Array(NAV_NX * NAV_NZ), marge = 0.3;
+  for (let j = 0; j < NAV_NZ; j++) for (let i = 0; i < NAV_NX; i++) {
+    const x = NAV_X0 + (i + 0.5) * NAV_PAS, z = NAV_Z0 + (j + 0.5) * NAV_PAS;
+    libre[j * NAV_NX + i] = ZONES.some(([x0, x1, z0, z1, m]) => (!m || m === monde) && x >= x0 && x <= x1 && z >= z0 && z <= z1) ? 1 : 0;
   }
-  r.push(b); return r;
+  for (const [x, y, z, w, h, d] of navBoites[monde]) {
+    if (y - h / 2 > 1.6 || y + h / 2 < 0.15) continue;                  // tapis, lustres : on passe dessous ou dessus
+    const i0 = Math.floor((x - w / 2 - marge - NAV_X0) / NAV_PAS), i1 = Math.floor((x + w / 2 + marge - NAV_X0) / NAV_PAS);
+    const j0 = Math.floor((z - d / 2 - marge - NAV_Z0) / NAV_PAS), j1 = Math.floor((z + d / 2 + marge - NAV_Z0) / NAV_PAS);
+    for (let j = Math.max(0, j0); j <= Math.min(NAV_NZ - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(NAV_NX - 1, i1); i++) libre[j * NAV_NX + i] = 0;
+  }
+  return (NAV[monde] = libre);
+}
+const navCase = (x, z) => [Math.floor((x - NAV_X0) / NAV_PAS), Math.floor((z - NAV_Z0) / NAV_PAS)];
+function navLibre(g, i, j) { return i >= 0 && j >= 0 && i < NAV_NX && j < NAV_NZ && g[j * NAV_NX + i] === 1; }
+function navProche(g, i, j) {                               // la case libre la plus proche (un but posé contre un meuble)
+  if (navLibre(g, i, j)) return [i, j];
+  for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++)
+    if ((Math.abs(di) === r || Math.abs(dj) === r) && navLibre(g, i + di, j + dj)) return [i + di, j + dj];
+  return null;
+}
+function navVue(g, a, b) {                                  // ligne droite libre entre deux points ?
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 0.08);
+  for (let k = 1; k < n; k++) { const [i, j] = navCase(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); if (!navLibre(g, i, j)) return false; }
+  return true;
+}
+function chemin(a, b) {
+  const g = grille(courant), ca = navProche(g, ...navCase(a.x, a.z)), cb = navProche(g, ...navCase(b[0], b[1]));
+  if (!ca || !cb) return [b];
+  const N = NAV_NX * NAV_NZ, cout = new Float32Array(N).fill(1e9), venu = new Int32Array(N).fill(-1), ferme = new Uint8Array(N);
+  const tas = [], h = (k) => { const di = Math.abs(k % NAV_NX - cb[0]), dj = Math.abs(((k / NAV_NX) | 0) - cb[1]); return Math.max(di, dj) + 0.414 * Math.min(di, dj); };
+  const pousser = (k, f) => { tas.push([f, k]); let i = tas.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (tas[p][0] <= tas[i][0]) break; [tas[p], tas[i]] = [tas[i], tas[p]]; i = p; } };
+  const tirer = () => { const r = tas[0], d = tas.pop(); if (tas.length) { tas[0] = d; let i = 0; for (;;) { const l = 2 * i + 1, rr = l + 1; let m = i; if (l < tas.length && tas[l][0] < tas[m][0]) m = l; if (rr < tas.length && tas[rr][0] < tas[m][0]) m = rr; if (m === i) break; [tas[m], tas[i]] = [tas[i], tas[m]]; i = m; } } return r; };
+  const k0 = ca[1] * NAV_NX + ca[0], k1 = cb[1] * NAV_NX + cb[0]; cout[k0] = 0; pousser(k0, h(k0));
+  while (tas.length) {
+    const [, k] = tirer(); if (ferme[k]) continue; ferme[k] = 1; if (k === k1) break;
+    const i = k % NAV_NX, j = (k / NAV_NX) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const ni = i + di, nj = j + dj;
+      if (!navLibre(g, ni, nj) || (di && dj && (!navLibre(g, i + di, j) || !navLibre(g, i, j + dj)))) continue;   // pas de coin coupé
+      const nk = nj * NAV_NX + ni, c = cout[k] + (di && dj ? 1.414 : 1);
+      if (c < cout[nk]) { cout[nk] = c; venu[nk] = k; pousser(nk, c + h(nk)); }
+    }
+  }
+  if (venu[k1] < 0 && k1 !== k0) return [b];
+  const pts = []; for (let k = k1; k !== -1; k = venu[k]) pts.unshift([NAV_X0 + (k % NAV_NX + 0.5) * NAV_PAS, NAV_Z0 + (((k / NAV_NX) | 0) + 0.5) * NAV_PAS]);
+  const fin = navLibre(g, ...navCase(b[0], b[1])) ? [b[0], b[1]] : pts[pts.length - 1];
+  pts[pts.length - 1] = fin;
+  const r = []; let depuis = [a.x, a.z];                    // on tend le fil : seulement les coins utiles
+  for (let k = 1; k < pts.length; k++) if (!navVue(g, depuis, pts[k])) { r.push(pts[k - 1]); depuis = pts[k - 1]; }
+  r.push(fin); return r;
+}
+const texSeuil = texDegrade("seuil", (g) => { const r = g.createLinearGradient(0, 0, 256, 0); r.addColorStop(0, "rgba(255,150,80,.95)"); r.addColorStop(0.25, "rgba(255,120,60,.45)"); r.addColorStop(1, "rgba(255,110,50,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  const c = g.createLinearGradient(0, 0, 0, 256); c.addColorStop(0, "rgba(0,0,0,1)"); c.addColorStop(0.18, "rgba(0,0,0,0)"); c.addColorStop(0.82, "rgba(0,0,0,0)"); c.addColorStop(1, "rgba(0,0,0,1)"); g.globalCompositeOperation = "destination-out"; g.fillStyle = c; g.fillRect(0, 0, 256, 256); });
+const seuil = BABYLON.MeshBuilder.CreateGround("lueurSeuil", { width: 0.75, height: 1.15 }, scene);
+seuil.position.set(-2.18, 0.02, -7.5); seuil.isPickable = false; seuil.material = matHalo("lueurSeuil", texSeuil);
+seuil.material.emissiveColor = new BABYLON.Color3(0.88, 0.4, 0.18); seuil.setEnabled(false);
+function majRepere() {                                       // la lumière filtre sous la porte tant qu'on cherche la salle de classe
+  const e = etapeDe("salle_de_classe"), p = porte("porte_classe");
+  const on = !!e && e.id !== "entrer" && p.ouverture < 0.2 && !enPause && pieceActuelle() === "couloir";
+  seuil.setEnabled(on); if (on) seuil.material.alpha = 0.55 + 0.25 * Math.sin(t * 1.6) ** 2;
+}
+// Un fantôme (élève fantôme, PNJ) qui passe entre la caméra et le personnage s'estompe, pour ne jamais le cacher.
+function majEstompe(dt) {
+  const c = cam.position, tg = cam.target, v = tg.subtract(c), l2 = v.lengthSquared();
+  [spectre, ...pnjs].forEach((n) => {
+    if (!n || !n.pivot.isEnabled()) return;
+    const p = n.pivot.position, k = ((p.x - c.x) * v.x + (p.y + 1.1 - c.y) * v.y + (p.z - c.z) * v.z) / l2;
+    let gene = false;
+    if (k > 0 && k < 1.02) { const q = c.add(v.scale(k)); gene = Math.hypot(q.x - p.x, q.z - p.z) < 0.55 && q.y > p.y - 0.1 && q.y < p.y + 2.0; }
+    n.voile = (n.voile === undefined ? 1 : n.voile) + ((gene ? 0.18 : 1) - (n.voile === undefined ? 1 : n.voile)) * Math.min(1, dt * 9);
+    if (Math.abs((n.visDerniere || 1) - n.voile) > 0.01 || (n.voile === 1 && n.visDerniere !== 1)) {
+      const vv = n.voile > 0.99 ? 1 : n.voile; n.meshes.forEach((m) => { m.visibility = vv; }); n.visDerniere = vv;
+    }
+  });
 }
 function majPnj(dt) {
   pnjs.forEach((n, i) => {
@@ -1492,6 +1608,7 @@ function poserSujet(k) {
   const n = dialogue.n, r = (n.d.sait || {})[i.id];
   dialogue.texte = r || n.d.ignore || "Je ne sais pas."; son("voix");
   if (r) temoignages.add(n.d.id + "/" + i.id);
+  if (r && (n.d.saitRevele || {})[i.id]) setTimeout(() => apprendre(n.d.saitRevele[i.id]), 900);
   dessinerDialogue();
 }
 document.getElementById("dialogue").addEventListener("click", (e) => {
@@ -1557,7 +1674,9 @@ const objets = (Q.objets || []).map((d) => {
   const h = pointJaune("objetHalo_" + d.id); h.position.copyFrom(m.position); h.position.y += 0.1;
   return { d, m, mat, h, base: mat.diffuseColor.scale(0.35) };
 });
+const pris = new Set();                                  // ce qu'on a pris ou ramassé pour de bon (le livre, la photo) : il n'est plus à sa place
 function objetVisible(d) {
+  if (pris.has(d.id)) return false;
   if (d.monde && d.monde !== "les deux" && d.monde !== courant) return false;
   if (d.si && !pistes.has(d.si)) return false;                         // pas encore de raison de le remarquer
   if (d.donne && (sac.has(d.donne) || (d.pour && defiFini(defi(d.pour))))) return false;   // déjà en poche, ou plus utile
@@ -1747,7 +1866,9 @@ function cibleProche() {
     const h = Q.horaires[p.piece];
     return { type: "fermee", texte: "Fermée · ouverte de " + h[0].replace(":00", " h") + " à " + h[1].replace(":00", " h") };
   }
-  if (pieceActuelle() === "salle_classe" && corps.position.x < -8.2 && Math.abs(corps.position.z + 7.5) < 2.4) {
+  if (attente.k > 1) return { type: "attendre", texte: "Ils attendent ensemble · R pour s’arrêter" };
+  if (attenteDispo()) return { type: "attendre", texte: "Attendre 16 h, ensemble" };
+  if (pieceActuelle() === "salle_classe" && corps.position.x < -6.9 && Math.abs(corps.position.z + 7.5) < 3.4) {   // tout l'avant de la classe : le tableau se voit de partout
     const e = etapeDe("couple");                          // le tableau fait partie du défi « Ensemble »
     if (e && e.cible === "tableau" && e.perso === joueur.nom && (joueur.nom === "Sam" || dessinAuTableau))
       return { type: "tableau", texte: joueur.nom === "Sam" ? "Dessiner Inès au tableau" : "Regarder le tableau" };
@@ -1768,7 +1889,9 @@ function cibleProche() {
     return o.d.requiert && !sac.has(o.d.requiert) && !defiFini(defi(o.d.id)) ? { type: "verrou", o, texte: "Fermé à clé · " + o.d.nom }
                                                     : { type: "objet", o, texte: (o.d.verbe || "Ouvrir") + " " + o.d.nom };
   }
-  return pnjProche();
+  // la double porte en ogive, au fond du couloir : elle ressemble aux autres, mais elle ne s'ouvre pas (en dernier : l'horloge,
+  // le mur noirci et le boîtier, tout proches, passent avant)
+  return pnjProche() || (pieceActuelle() === "couloir" && corps.position.z < -28.3 && Math.abs(corps.position.x) < 1.5 ? { type: "verrouillee", texte: "Porte verrouillée" } : null);
 }
 function pnjProche() {
   let mieux = null, dm = 1.7;
@@ -1785,7 +1908,9 @@ function interagir() {
   const c = boucleBrisee ? pnjProche() : cibleProche(); if (!c) return;     // après la fin, il reste les vivants à qui parler
   if (c.type === "pnj") { parler(c.n); return; }
   if (c.type === "attente") { fiche("Pas maintenant", c.texte.replace(" · pas avant ", ". Il faudra attendre ") + ".", Q.pieces[pieceActuelle()]); return; }
-  if (c.type === "fermee" || c.type === "verrou" || c.type === "attente") son("ferme");
+  if (c.type === "fermee" || c.type === "verrou" || c.type === "attente" || c.type === "verrouillee") son("ferme");
+  if (c.type === "verrouillee") { fiche("Verrouillée", "La double porte du fond ne bouge pas : la serrure a fondu dans la chaleur. Ce qui compte ici, c’est l’horloge au-dessus.", "Couloir, au fond"); return; }
+  if (c.type === "attendre") { if (attente.k > 1) attente.k = 1; else { attente.k = 36; son("clic"); } return; }
   if (c.type === "fermee") { fiche("Porte fermée", c.texte.replace("Fermée · ", "La bibliothèque est ") + ". Il faudra revenir à la bonne heure.", "Couloir"); return; }
   if (c.type === "porte") { c.p.voulue = 1; son("porte"); signaler("interaction", c.p.id); }
   else if (c.type === "tableau") {
@@ -1800,6 +1925,7 @@ function interagir() {
     son(d.leurre ? "faux" : d.donne ? "prise" : "page");
     if (d.leurre) { const h = verrouiller(d.groupe); fiche(Nom, d.leurre + " " + ((Q.groupes || {})[d.groupe] || {}).erreur + " : pas avant " + h + ".", Q.pieces[pieceActuelle()]); return; }
     if (d.page) ouvrirPage(d.page); else if (d.texte) fiche(d.nom.charAt(0).toUpperCase() + d.nom.slice(1), d.texte, Q.pieces[pieceActuelle()]);
+    if (!d.donne && !d.leurre && /^(Prendre|Ramasser)$/.test(d.verbe || "")) pris.add(d.id);
     if (d.donne) { sac.add(d.donne); toast("En poche", d.nom.charAt(0).toUpperCase() + d.nom.slice(1), "piste"); }
     signaler("interaction", d.id);
   }
@@ -1843,7 +1969,11 @@ function basculerCarnet(oui) {
   if ((oui === undefined ? !carnetOuvert : oui) !== carnetOuvert) son("page");
   carnetOuvert = oui === undefined ? !carnetOuvert : oui; montrerPiste(); if (carnetOuvert) tuto.vu.carnet = true;
   document.getElementById("carnet").classList.toggle("vu", carnetOuvert);
-  if (carnetOuvert) { dessinerCarnet(); for (const k in touches) touches[k] = false; }
+  if (carnetOuvert) {
+    const q = (Q.questions || []).find((x) => questionVisible(x) && !resolues.has(x.id) && !verrouille(x.id));
+    if (q && !(Q.questions || []).some((x) => questionVisible(x) && !resolues.has(x.id) && queteDe(x) === queteVue)) queteVue = queteDe(q);
+    dessinerCarnet(); for (const k in touches) touches[k] = false;
+  }
 }
 function dessinerCarnet() {
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -1882,10 +2012,10 @@ function dessinerCarnet() {
       (ferme ? '<p>Ce raisonnement ne tenait pas. On y repensera à ' + heureCourte(verrous[q.id]) + ".</p>"
              : '<button class="conclure" data-conclure="' + q.id + '"' + (q.parts.some((_, k) => r[k] === undefined) ? " disabled" : "") + ">Conclure</button>") + "</div>";
   };
-  const ouvertes = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id));
+  const ouvertes = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id) && queteDe(q) === queteVue);
   if (ouvertes.length) dr += '<h4 class="vif">À trancher</h4>' + ouvertes.map(dessinerQ).join("");
   const faitesQ = (Q.questions || []).filter((q) => resolues.has(q.id) && (queteDe(q) === queteVue || q.quete === queteVue));
-  if (faitesQ.length) dr += "<h4>Déductions</h4>" + faitesQ.map((q) => '<div class="question resolue">' + (q.de ? '<small class="de">' + esc(q.de) + "</small>" : "") + "<b>" + esc(q.titre) + "</b><p>" + esc(q.conclusion) + "</p></div>").join("");
+  if (faitesQ.length) dr += "<h4>Déductions</h4>" + faitesQ.map((q) => '<div class="question resolue">' + (q.de ? '<small class="de">' + esc(q.de) + "</small>" : "") + "<b>" + esc(q.titre) + "</b><p>" + esc(texteConclusion(q)) + "</p></div>").join("");
   if (ouvertes.length || faitesQ.length) dr += "<h4>Indices</h4>";
   const tous = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === queteVue);
   dr += tous.length ? tous.map((i) => '<div class="indice"><small>' + esc(i.lieu || "") + "</small><b>" + esc(i.titre) + "</b><p>" + esc(i.texte) + "</p>" +
@@ -1895,12 +2025,16 @@ function dessinerCarnet() {
   const autres = queteVue === "_libres" ? [...pistes] : [];
   if (autres.length) dr += "<h4>Ce que vous avez compris</h4>" + autres.map((p) => '<div class="indice"><p>' + esc(Q.pistes[p].texte) + "</p></div>").join("");
   const cles = Q.indices.filter((i) => !i.decor), rest = cles.length - cles.filter((i) => trouves.has(i.id)).length;
+  // Redessiner ne fait pas remonter les panneaux : on garde le défilement, sauf quand on change de quête à droite.
+  const avant = [...document.querySelectorAll("#carnet section")].map((x) => x.scrollTop), memeVue = dessinerCarnet.vue === queteVue;
+  dessinerCarnet.vue = queteVue;
   document.getElementById("carnet").innerHTML =
     '<header><b><img src="interface/logo-mot.webp" alt="Echoes">Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · lycée réparé " + nbReparees() + " / " + piecesAReparer().length + "</span></header>" +
     '<section><h3>Défis</h3>' + g + "</section>" +
     '<section><h3>' + esc(titreVue) + ' <span class="compte">' + tous.length + " indice" + (tous.length > 1 ? "s" : "") + "</span></h3>" + dr +
     (rest && queteVue === "_libres" ? '<p class="rien">Il reste ' + rest + " indice" + (rest > 1 ? "s" : "") + " à trouver.</p>" : "") + "</section>" +
     "<footer>Ce que vous avez compris reste d’une boucle à l’autre. · J ou Échap : fermer</footer>";
+  document.querySelectorAll("#carnet section").forEach((x, k) => { if (avant[k] && (k === 0 || memeVue)) x.scrollTop = avant[k]; });
 }
 document.getElementById("carnet").addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -1966,8 +2100,32 @@ function recommencerBoucle() { if (!enReset && !boucleBrisee) { tBoucle = BOUCLE
 function nouvellePartie() { location.replace(location.pathname + location.search.replace(/[?&]sansintro/, "")); }
 
 // ---------------------------------------------------------------- mise à jour, appelée à chaque image
+// Attendre 16 h : une fois Sam et Inès côte à côte sous l'horloge, inutile de rester des minutes sans rien faire.
+// R fait filer le temps ; il s'arrête à 15 h 30 (le rendez-vous), dès qu'on bouge, ou à 16 h (la fin).
+const attente = { k: 1 };
+const sousHorloge = (p) => p.z < -26 && Math.abs(p.x) < 2.6;
+function deuxSousHorloge() { return !!ami && sousHorloge(corps.position) && sousHorloge(ami.pivot.position) && dH(corps.position, ami.pivot.position) < 3.2; }
+function attenteDispo() {
+  if (enReset || enPause || boucleBrisee || !deuxSousHorloge()) return false;
+  const e = etapeDe("couple"), m = minutesBoucle();
+  if (e && e.id === "reunis") return m < enMinutes(e.heures[0]);   // ils sont en place, il est trop tôt
+  return finAtteinte() && m < BOUCLE.fin;                          // tout est fait : il ne reste qu'à voir 16 h
+}
+function majAttente() {
+  if (attente.k === 1) return;
+  const e = etapeDe("couple");
+  const stop = enReset || enPause || boucleBrisee || !deuxSousHorloge() || Math.hypot(vit.x, vit.z) > 0.3 || enLecture() || (e && e.id === "main") ||
+               (e && e.id === "reunis" && minutesBoucle() >= enMinutes(e.heures[0]));
+  if (stop) attente.k = 1;
+}
+// Lire ne coûte pas de temps : carnet, fiche, page (dessin, lettres, photo) ou dialogue ouverts, l'horloge de la boucle s'arrête.
+function enLecture() { return carnetOuvert || pageOuverte || !!dialogue || ficheOuverte(); }
 function majJeu(dt) {
-  if (!enReset && !enPause && !boucleBrisee && !menuOuvert) { tBoucle += dt * vitesse; if (tBoucle >= BOUCLE.dureeReelle) finBoucle(); }
+  const lit = enLecture();
+  document.getElementById("horloge").classList.toggle("suspendue", lit && !enPause && !boucleBrisee);
+  if (!enReset && !enPause && !boucleBrisee && !menuOuvert && !lit) { tBoucle += dt * vitesse * attente.k; if (tBoucle >= BOUCLE.dureeReelle) finBoucle(); }
+  majAttente();
+  if (annoncer.attente && !ficheOuverte() && !pageOuverte) { const a = annoncer.attente; annoncer.attente = null; annoncer(...a); }
   const minutes = minutesBoucle();
   majHorlogeUI(minutes);
   majHorloges(minutes);
@@ -1993,6 +2151,8 @@ function majJeu(dt) {
   });
   majFeu(dt);
   majHalos();
+  majEstompe(dt);
+  majRepere();
   majInvite();
 }
 
@@ -2027,6 +2187,7 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
       if (m.name.endsWith("_humain_porteEntree")) { m.setEnabled(false); m.checkCollisions = false; }
     });
     const groupe = new BABYLON.TransformNode("collisions_" + piece + "_" + k, scene);
+    col.boites.forEach((bx) => navBoites[k] && navBoites[k].push(bx));
     col.boites.forEach(([x, y, z, w, h, d], i) => {
       // On ne grimpe pas sur le mobilier : une boîte qui dépasse 50 cm monte jusqu'à 2,4 m (invisible). Ce qui est
       // accroché en hauteur reste tel quel.

@@ -102,12 +102,14 @@ window.QUETES = {
         horloge_arretee: "On finit tous dessous, à 16 h. Seuls. Personne n’y est jamais venu à deux… Je me demande ce que ça ferait.",
         eleve_fantome: "Elle refait sa journée, comme nous. Et comme nous, elle finit devant l’horloge, juste avant 16 h.",
       },
+      // saitRevele : pistes ouvertes quand le témoin répond sur ce sujet (ici, ce qui ouvre la question de la boucle).
+      saitRevele: { horloge_arretee: ["p_a_deux"] },
       horaires: [
         { de: "09:00", a: "13:00", position: [-1.8, 13.6],
           texte: "La grande porte ne s’ouvre plus depuis l’incendie. Alors on est tous restés." },
         { de: "13:00", a: "15:30", position: [1.5, -22.0],
           texte: "Tu vois l’élève qui flotte, là-bas ? Elle finit toujours devant l’horloge. Comme nous tous." },
-        { de: "15:30", a: "16:00", position: [-1.4, -26.2],
+        { de: "15:30", a: "16:00", position: [-1.4, -26.2], revele: ["p_a_deux"],
           texte: "On finit tous ici, sous l’horloge, à attendre 16 h. Mais personne n’y est jamais venu à deux." },
       ],
       humain: { position: [-1.2, 20.5], texte: "Vous deux. Enfin." },
@@ -122,10 +124,10 @@ window.QUETES = {
         mur_noirci: "La fumée passait sous la porte. Elle venait du fond du couloir, pas du hall.",
       },
       horaires: [
-        { de: "09:00", a: "13:00", position: [-4.4, -10.4],
+        { de: "09:00", a: "13:00", position: [-4.4, -10.4], revele: ["p_regard"],
           texte: "Sam regarde le tableau, jamais Inès. S’il a quelque chose à lui répondre, c’est là qu’elle le verra." },
-        { de: "13:00", a: "16:00", position: [-1.4, -10.5],
-          texte: "À 16 h, tout s’efface : le tableau, la journée. Ce qu’on veut dire, il faut le dire avant." },
+        { de: "13:00", a: "16:00", position: [-1.4, -10.5], revele: ["p_regard"],
+          texte: "Sam fixe le tableau toute la journée, jamais Inès. À 16 h, tout s’efface : le tableau, la journée. Ce qu’on veut dire, il faut le dire avant." },
       ],
       humain: { position: [-4.6, 27.0], texte: "Tu sens ? Ça ne sent plus la fumée." },
     },
@@ -141,7 +143,7 @@ window.QUETES = {
       horaires: [
         { de: "09:00", a: "11:00", position: [-1.3, -15.4], revele: ["p_biblio"],
           texte: "J’attends l’ouverture. 11 h, pas avant : c’est écrit sur le panneau du hall." },
-        { de: "11:00", a: "14:00", position: [-7.2, -21.5],
+        { de: "11:00", a: "14:00", position: [-6.3, -22.4],
           texte: "Inès emprunte toujours le même livre. Le lendemain, c’est Sam qui le prend. Ils ne se croisent jamais." },
         { de: "14:00", a: "16:00", position: [0.5, 5.0],
           texte: "Fermé. Je reviendrai demain. Enfin… « demain »." },
@@ -281,6 +283,8 @@ window.QUETES = {
     p_16h: { texte: "16 h, l’heure où tout recommence. Si la boucle peut se briser, c’est à ce moment-là, sous l’horloge.", vers: "Être sous l’horloge juste avant 16 h" },
     p_journal: { texte: "Inès écrivait dans cette salle. Son journal ne doit pas être loin.", vers: "Fouiller les pupitres (avec Sam)" },
     p_livre: { texte: "Quelqu’un emprunte « Le Grand Meaulnes » juste après Inès, à chaque fois.", vers: "Le rayonnage du fond, avec Inès" },
+    p_regard: { texte: "Sam regarde toujours le tableau, jamais Inès. Ce qu’il y écrirait, elle le verrait.", vers: "Le tableau noir" },
+    p_a_deux: { texte: "Sous l’horloge, à 16 h, chacun finit seul. Personne n’y est jamais venu à deux.", vers: "L’horloge du fond du couloir" },
     p_reponse: { texte: "Inès a dessiné Sam. Il sait ce qu’elle ressent ; à lui de répondre, avant que la boucle n’efface tout.", vers: "Le tableau noir" },
     p_photo: { texte: "La photo de classe est tombée de son cadre. Tous ceux qui sont restés ici doivent y figurer.", vers: "Derrière l’estrade de la salle de classe" },
     p_temoins: { texte: "Tous disent la même chose : les lumières ont sauté, et la fumée est venue du fond du couloir.", vers: "Le fond du couloir" },
@@ -289,23 +293,25 @@ window.QUETES = {
     p_foyer: { texte: "Le feu a brûlé plus fort sous l’horloge que partout ailleurs. Est-ce là qu’il a commencé ?", vers: "Chercher qui savait quelque chose" },
     p_note: { texte: "La bibliothécaire avait signalé l’horloge la veille. Personne n’est passé.", vers: "Interroger ceux qui étaient là" },
     p_origine: { texte: "Le feu est parti de l’horloge, à 16 h précises. La boucle s’est nouée là ; c’est là qu’elle se dénouera.", vers: "Sous l’horloge, avant 16 h" },
-    p_cause: { texte: "Tout désigne l’horloge du couloir : le mur noirci, le mot de Mme Aubert, la fumée venue du fond.", vers: "En avoir la preuve" },
+    p_cause: { texte: "Tout désigne l’horloge du couloir : c’est de là que le feu est parti.", vers: "En avoir la preuve" },
     p_lecteur: { texte: "Sur la fiche, après chaque nom d’Inès : Sam. Il lisait ses livres pour la comprendre.", vers: "Le lui dire" },
   },
 
   // ------------------------------------------------------------ QUESTIONS : ce que le carnet demande de déduire
   // PROPOSITION — le jeu ne donne plus ces conclusions : le joueur les tire lui-même (principe de Return of the Obra Dinn).
-  // si : la question apparaît quand un de ces indices est trouvé (indices) ou que ces défis sont réussis (defis).
+  // si : la question n'apparaît que lorsque TOUS ses déclencheurs sont réunis : indices trouvés (indices), pistes connues
+  // (pistes, souvent ouvertes par un témoin) et défis réussis (defis). Elle attend aussi que sa quête soit découverte et
+  // commencée : le carnet la range sous le titre de cette quête, jamais ailleurs.
   // parts : une liste de choix par ligne ; bon = le rang de la bonne réponse. Une erreur ferme la question jusqu'à l'heure suivante.
   questions: [
     {
-      id: "q_reponse", quete: "couple", titre: "Comment Sam peut-il répondre à Inès ?", si: { defis: ["journal_ines"] },
+      id: "q_reponse", quete: "couple", titre: "Comment Sam peut-il répondre à Inès ?", si: { defis: ["journal_ines"], pistes: ["p_regard"] },
       de: "Sam répond à Inès", intro: "Elle l’a dessiné dans son journal sans jamais rien lui dire. À lui de répondre, d’une façon qu’elle verra.",
       parts: [{ choix: ["Lui écrire une lettre", "Glisser un mot dans son casier", "La dessiner au tableau noir", "Lui rendre son journal", "Lui parler à la bibliothèque"], bon: 2 }],
       conclusion: "Elle l’a dessiné : il la dessinera. Au tableau, là où il regarde toujours, et où elle le verra.", revele: ["p_reponse"],
     },
     {
-      id: "q_boucle", quete: "couple", titre: "Où, quand et comment la boucle peut-elle se briser ?", si: { indices: ["horloge_arretee"] },
+      id: "q_boucle", quete: "couple", titre: "Où, quand et comment la boucle peut-elle se briser ?", si: { indices: ["horloge_arretee"], pistes: ["p_a_deux"] },
       parts: [
         { libelle: "Où", choix: ["Devant la grande porte", "Au tableau de la salle de classe", "Sous l’horloge du couloir", "Au comptoir de la bibliothèque"], bon: 2 },
         { libelle: "Quand", choix: ["À 9 h, à la sonnerie", "À 11 h", "À 14 h", "Juste avant 16 h"], bon: 3 },
@@ -316,7 +322,16 @@ window.QUETES = {
     {
       id: "q_feu", quete: "origine", titre: "D’où le feu est-il parti ?", si: { indices: ["mur_noirci"] },
       parts: [{ choix: ["Des lanternes du hall", "De l’horloge du couloir", "D’un rayonnage de la bibliothèque", "D’une prise de la salle de classe", "De la grande porte"], bon: 1 }],
-      conclusion: "Le mur le plus noir, le mot resté sans réponse, la fumée venue du fond : c’est l’horloge.", revele: ["p_cause"],
+      // PROPOSITION (choix réversible) — la conclusion ne cite que ce que le joueur a trouvé : chaque « preuve » n'y figure
+      // que si son déclencheur est réuni (un indice trouvé, ou un témoin entendu : « pnj/indice »). Pour exiger au contraire
+      // toutes les preuves avant de pouvoir conclure, passer exigerPreuves à true.
+      exigerPreuves: false,
+      preuves: [
+        { si: ["mur_noirci"], texte: "le mur le plus noir" },
+        { si: ["note_entretien"], texte: "le mot resté sans réponse" },
+        { si: ["lina/mur_noirci", "malo/mur_noirci", "cendres_trainee", "cendres_horloge"], texte: "la fumée venue du fond" },
+      ],
+      conclusion: "{preuves} : c’est l’horloge.", revele: ["p_cause"],
     },
   ],
   // Une erreur coûte une heure d'horloge : groupes d'objets parmi lesquels il faut choisir.
