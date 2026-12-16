@@ -1,0 +1,20 @@
+ÉCOLE DE QUARTIER
+24 éléments de décor statiques • 4 angles par élément
+
+Illustrator
+Ouvrir Illustrator.svg pour déplacer séparément les 24 rendus de face en trois-quarts. Ce sont des PNG incorporés de 512 px, sans tracé vectoriel. Pour remplacer un angle, importer le fichier correspondant dans PNG.
+
+Modèles
+Les fichiers GLB utilisent le mètre et l’axe vertical Y. Les textures de couleur sont incorporées. Les matériaux possèdent des valeurs de rugosité et de métal. Les maillages sont statiques, sans collisions ni charnières animées. Le vitrage est opaque. La porte, la grille et les casiers représentent leur état fermé. Les luminaires requièrent une source de lumière dans le moteur.
+Les dimensions du catalogue sont des choix de conception, arrondis au centimètre, dans l’ordre largeur, profondeur, hauteur. Les éléments muraux ont leur origine à la base. Pour suspendre le luminaire, placer son origine à 1,295 m sous le plafond.
+
+Sprites
+ecole.png et ecole.json forment un atlas de 8 colonnes sur 12 lignes. Chaque groupe de 8 objets occupe 4 lignes dans l’ordre SE, SW, NE, NW. Les suffixes 0 à 3 des PNG suivent cet ordre. Vue orthographique à 30 degrés, grille iso 2:1, case de 256 px et marge de 2 px de chaque côté.
+Les objets sont cadrés individuellement pour profiter de la résolution. Utiliser le pivot normalisé de chaque frame (origine en haut à gauche). Pour obtenir une échelle commune de 90,51 pixels par mètre, multiplier la taille de chaque case par 90,51 / pixelsPerMeter. Le dallage d’un mètre de côté occupe alors 128 × 64 px au sol. Le fichier mesures.json décrit les dimensions en mètres et les origines en pixels dans la case de 256. Les PNG individuels d’indice 0 ont une résolution double, à afficher à demi-taille avant application de ce facteur.
+
+Sources
+Pour régénérer les exports sur macOS avec Python 3, NumPy et Pillow, se placer dans Sources, créer Ecole/GLB et Ecole/PNG dans ce dossier puis exécuter
+clang++ -std=c++17 -O3 -dynamiclib rendu.cpp -o rendu.dylib
+python3 ecole.py
+python3 planche.py
+La génération du catalogue utilise Georgia et Arial du système.

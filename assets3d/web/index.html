@@ -1,351 +1,3668 @@
 <!doctype html>
 <html lang="fr">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le lycée — scène jouable (Babylon.js)</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; font-family: Futura, "Avenir Next", system-ui, sans-serif; }
-  canvas { width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
-  #hud { position: fixed; left: 16px; bottom: 16px; color: #f3e7cf; font-size: 13px; background: rgba(10, 12, 18, .62); padding: 10px 14px; border-radius: 6px; line-height: 1.55; max-width: 330px; }
-  #hud b { letter-spacing: .1em; font-size: 15px; }
-  button { font: inherit; margin-top: 6px; padding: 6px 12px; border: 1px solid #f3e7cf; background: transparent; color: #f3e7cf; border-radius: 4px; cursor: pointer; }
-  #heure { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); color: #f3efe6; background: rgba(20, 23, 28, .7); padding: 6px 16px; border-radius: 4px; font-size: 15px; letter-spacing: .08em; }
-  #voile { position: fixed; inset: 0; background: #f1efe8; opacity: 0; pointer-events: none; transition: opacity .25s; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echoes of Love — Sam & Inès · La Boucle Temporelle</title>
+  <link rel="icon" href="interface/icone.png">
+  <style>
+    /* Direction artistique « Echoes of Love » (logo de l'équipe, fait dans PhotoCraft) :
+     nuit bleue, ivoire usé, une seule couleur d'accent (la braise), l'horloge arrêtée sur 16 h.
+     Quatre signes reviennent partout : l'ÉCHO (le mot doublé d'un fantôme bleu), les FILETS (deux traits fins qui
+     encadrent un mot), l'HORLOGE (anneau ivoire, aiguille braise) et les BRAISES qui montent.
+     Les panneaux restent en verre dépoli, mais fumé et à angles vifs : pas de cartes arrondies.
+     Polices : Shippori Mincho (titres, récit) et Montserrat (libellés), licence OFL, dans polices/. */
+    @font-face {
+      font-family: "Shippori Mincho";
+      src: url("polices/ShipporiMincho-Regular.woff") format("woff");
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Shippori Mincho";
+      src: url("polices/ShipporiMincho-SemiBold.woff") format("woff");
+      font-weight: 600;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Shippori Mincho";
+      src: url("polices/ShipporiMincho-ExtraBold.woff") format("woff");
+      font-weight: 800;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Montserrat";
+      src: url("polices/Montserrat.woff") format("woff");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    :root {
+      --nuit: #070b14;
+      --encre: 9, 13, 24;
+      --os: #efe9dc;
+      --os2: rgba(239, 233, 220, .74);
+      --os3: rgba(239, 233, 220, .46);
+      --filet: rgba(239, 233, 220, .3);
+      --braise: #e0662e;
+      --braise2: #ffb46a;
+      --spectre: #86a8ff;
+      --or: var(--braise2);
+      --serif: "Shippori Mincho", "Iowan Old Style", Palatino, Georgia, serif;
+      --sans: "Montserrat", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+      --echo: -5px 0 0 rgba(134, 168, 255, .26), -11px 0 1px rgba(134, 168, 255, .12), 0 0 22px rgba(239, 233, 220, .28);
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background: var(--nuit);
+      overflow: hidden;
+      font-family: var(--sans);
+      color: var(--os);
+    }
+
+    canvas#c {
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      cursor: grab;
+    }
+
+    /* verre fumé : flou de la scène, teinte de nuit, un filet en haut et en bas qui s'efface vers les bords */
+    .verre {
+      position: relative;
+      background: linear-gradient(180deg, rgba(var(--encre), .62), rgba(var(--encre), .46));
+      -webkit-backdrop-filter: blur(16px) saturate(120%);
+      backdrop-filter: blur(16px) saturate(120%);
+      border: 0;
+      border-radius: 2px;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, .42);
+    }
+
+    .verre::before,
+    .verre::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, var(--filet) 14%, var(--filet) 86%, transparent);
+    }
+
+    .verre::before {
+      top: 0;
+    }
+
+    .verre::after {
+      bottom: 0;
+    }
+
+    .etiq {
+      font: 600 10px/1 var(--sans);
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--os3);
+    }
+
+    /* les filets : un mot entre deux traits, comme « OF LOVE » sous le titre */
+    .filets {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font: 600 11px/1 var(--sans);
+      letter-spacing: .42em;
+      text-transform: uppercase;
+      color: var(--braise);
+    }
+
+    .filets::before,
+    .filets::after {
+      content: "";
+      flex: 0 1 90px;
+      height: 1px;
+      background: var(--filet);
+    }
+
+    .echo {
+      text-shadow: var(--echo);
+    }
+
+    kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      box-sizing: border-box;
+      border-radius: 1px;
+      font: 600 10.5px var(--sans);
+      letter-spacing: .04em;
+      color: var(--os);
+      background: rgba(239, 233, 220, .07);
+      border: 1px solid var(--filet);
+    }
+
+    #voile {
+      position: fixed;
+      inset: 0;
+      background: #9db8ff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s;
+      z-index: 3;
+    }
+
+    /* vignette : la nuit mange les bords de l'image, comme sur l'écran titre */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(4, 7, 14, .5) 100%);
+    }
+
+    #braises {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* horloge de la boucle : le O du logo. Pas de boîte : elle flotte sur l'image. */
+    #horloge {
+      position: fixed;
+      left: 26px;
+      top: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .7));
+    }
+
+    #horloge svg {
+      width: 84px;
+      height: 84px;
+      flex: none;
+      overflow: visible;
+    }
+
+    #horloge .piste-arc {
+      fill: none;
+      stroke: rgba(239, 233, 220, .16);
+      stroke-width: 2;
+    }
+
+    #horloge #arc {
+      fill: none;
+      stroke: var(--braise);
+      stroke-width: 2.5;
+      stroke-linecap: butt;
+      stroke-dasharray: 339.3;
+      transition: stroke .6s;
+      transform: rotate(-90deg);
+      transform-origin: 60px 60px;
+    }
+
+    #horloge .cadran {
+      fill: rgba(var(--encre), .5);
+      stroke: var(--os);
+      stroke-width: 6;
+    }
+
+    #horloge .graduation {
+      stroke: var(--os);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    #horloge .aiguille {
+      stroke: var(--os);
+      stroke-linecap: round;
+    }
+
+    #horloge #aigH {
+      stroke: var(--braise);
+    }
+
+    #horloge .axe {
+      fill: var(--braise);
+    }
+
+    #heure {
+      font: 600 34px/1.15 var(--serif);
+      letter-spacing: .06em;
+      font-variant-numeric: tabular-nums lining-nums;
+      text-shadow: -4px 0 0 rgba(134, 168, 255, .22), 0 0 18px rgba(239, 233, 220, .2);
+    }
+
+    #nboucle {
+      font: 600 10px/1 var(--sans);
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--braise);
+      margin-top: 13px;
+    }
+
+    #lieu {
+      font: 500 11px/1.6 var(--sans);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--os2);
+      margin-top: 8px;
+    }
+
+    #horloge.fin #arc {
+      stroke: var(--braise2);
+    }
+
+    #horloge.fin #heure {
+      color: var(--braise2);
+      animation: pouls 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pouls {
+      50% {
+        opacity: .45;
+      }
+    }
+
+    /* piste ou défi en cours */
+    #piste {
+      position: fixed;
+      right: 26px;
+      top: 26px;
+      width: 310px;
+      padding: 16px 20px 17px;
+    }
+
+    #piste b {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font: 600 10px/1 var(--sans);
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--braise);
+      margin-bottom: 11px;
+    }
+
+    #piste b::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--filet);
+    }
+
+    #piste span {
+      display: block;
+      font: 600 19px/1.3 var(--serif);
+      letter-spacing: .02em;
+    }
+
+    #piste em {
+      display: block;
+      font: 400 12.5px/1.55 var(--sans);
+      font-style: normal;
+      color: var(--os2);
+      margin-top: 8px;
+    }
+
+    /* invite d'interaction : la touche, un filet, le geste */
+    #invite {
+      position: fixed;
+      left: 50%;
+      bottom: 17%;
+      transform: translate(-50%, 8px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 20px 9px 12px;
+      font: 600 11.5px var(--sans);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #invite kbd {
+      border-color: var(--braise);
+      color: var(--braise2);
+    }
+
+    #invite.vu {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* fiche d'indice */
+    #fiche {
+      z-index: 1;
+      position: fixed;
+      left: 50%;
+      bottom: 25%;
+      width: min(470px, 82vw);
+      transform: translate(-50%, 10px);
+      padding: 18px 24px 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .14s, transform .14s;
+    }
+
+    #fiche.vu {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #fiche small {
+      font: 600 10px var(--sans);
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--braise);
+    }
+
+    #fiche b {
+      display: block;
+      font: 600 23px/1.2 var(--serif);
+      letter-spacing: .03em;
+      margin: 8px 0 8px;
+    }
+
+    #fiche p {
+      margin: 0;
+      font: 400 15.5px/1.6 var(--serif);
+      color: var(--os2);
+    }
+
+    /* notifications : un trait de braise, pas de boîte pleine */
+    #toasts {
+      position: fixed;
+      right: 26px;
+      top: 160px;
+      width: 310px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 11px 18px 12px 20px;
+      opacity: 0;
+      transform: translateX(14px);
+      transition: opacity .45s, transform .45s;
+    }
+
+    .toast::before {
+      left: 0;
+      right: auto;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      height: auto;
+      background: var(--os2);
+    }
+
+    .toast::after {
+      display: none;
+    }
+
+    .toast.vu {
+      opacity: 1;
+      transform: none;
+    }
+
+    .toast.piste::before {
+      background: var(--braise2);
+    }
+
+    .toast.defi::before {
+      background: var(--braise);
+    }
+
+    .toast.repare::before {
+      background: var(--spectre);
+    }
+
+    .toast b {
+      display: block;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--os3);
+      margin-bottom: 6px;
+    }
+
+    .toast span {
+      font: 400 14.5px/1.45 var(--serif);
+    }
+
+    /* annonces plein écran : le mot et son écho, un filet, la consigne */
+    #annonce {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .7s;
+      z-index: 2;
+      background: radial-gradient(ellipse at 50% 50%, rgba(4, 7, 14, .55) 0%, transparent 60%);
+    }
+
+    #annonce big {
+      font: 800 76px/1.05 var(--serif);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      text-shadow: -9px 0 0 rgba(134, 168, 255, .25), -19px 0 2px rgba(134, 168, 255, .11), 0 0 34px rgba(239, 233, 220, .35);
+      font-variant-numeric: lining-nums;
+      padding-left: .14em;
+    }
+
+    #annonce span {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font: 600 11.5px var(--sans);
+      letter-spacing: .4em;
+      text-transform: uppercase;
+      color: var(--braise);
+      margin-top: 22px;
+      max-width: 760px;
+      line-height: 1.8;
+    }
+
+    #annonce span::before,
+    #annonce span::after {
+      content: "";
+      flex: none;
+      width: 70px;
+      height: 1px;
+      background: var(--filet);
+    }
+
+    #annonce span:empty {
+      display: none;
+    }
+
+    /* aide (H) */
+    #aide {
+      position: fixed;
+      left: 26px;
+      bottom: 24px;
+      max-width: 330px;
+      box-sizing: border-box;
+      padding: 16px 20px;
+      font-size: 12.5px;
+      line-height: 1;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .3s, transform .3s;
+      pointer-events: none;
+    }
+
+    #aide.vu {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    #aide .etiq {
+      margin-bottom: 14px;
+      color: var(--braise);
+    }
+
+    #aide ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 9px 14px;
+      align-items: center;
+      color: var(--os2);
+    }
+
+    #aide li {
+      display: contents;
+    }
+
+    #aide li>span:first-child {
+      display: flex;
+      gap: 4px;
+    }
+
+    #aide li>span:last-child {
+      line-height: 1.9;
+    }
+
+    #rappel {
+      position: fixed;
+      left: 26px;
+      bottom: 24px;
+      display: flex;
+      gap: 18px;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .26em;
+      text-transform: uppercase;
+      color: var(--os2);
+      align-items: center;
+      transition: opacity .3s;
+      filter: drop-shadow(0 1px 8px rgba(0, 0, 0, .8));
+    }
+
+    #aide.vu~#rappel {
+      opacity: 0;
+    }
+
+    #rappel span {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* boutons : une ligne de texte entre deux filets, la braise au survol */
+    button {
+      font: 600 11.5px var(--sans);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      padding: 12px 4px;
+      color: var(--os2);
+      background: none;
+      border: 0;
+      border-bottom: 1px solid rgba(239, 233, 220, .14);
+      border-radius: 0;
+      cursor: pointer;
+      transition: color .2s, padding .2s, border-color .2s;
+    }
+
+    button:hover,
+    button:focus-visible {
+      color: var(--os);
+      padding-left: 14px;
+      border-bottom-color: var(--braise);
+      outline: none;
+    }
+
+    /* carnet (J) : deux pages sur le verre fumé */
+    #carnet {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(1040px, 92vw);
+      height: min(680px, 86vh);
+      transform: translate(-50%, -48%) scale(.98);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s, transform .3s;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 0 44px;
+      padding: 30px 40px 20px;
+      box-sizing: border-box;
+      z-index: 4;
+      background: linear-gradient(180deg, rgba(var(--encre), .8), rgba(var(--encre), .68));
+    }
+
+    #carnet.vu {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%);
+    }
+
+    #carnet header {
+      grid-column: 1 / 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--filet);
+    }
+
+    #carnet header b {
+      font: 800 26px var(--serif);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      text-shadow: var(--echo);
+    }
+
+    #carnet header span {
+      font: 600 10px var(--sans);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--os2);
+    }
+
+    #carnet section {
+      overflow: auto;
+      padding-right: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--filet) transparent;
+    }
+
+    #carnet h3 {
+      font: 600 10.5px var(--sans);
+      letter-spacing: .4em;
+      text-transform: uppercase;
+      color: var(--braise);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #carnet h4 {
+      font: 600 10px var(--sans);
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--os3);
+      margin: 22px 0 2px;
+    }
+
+    #carnet footer {
+      grid-column: 1 / 3;
+      font: 500 10px var(--sans);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--os3);
+      padding-top: 14px;
+      border-top: 1px solid var(--filet);
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .carte,
+    .indice {
+      padding: 15px 0 14px;
+      border-bottom: 1px solid rgba(239, 233, 220, .12);
+    }
+
+    .carte small,
+    .indice small {
+      display: flex;
+      justify-content: space-between;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--os3);
+    }
+
+    .carte b,
+    .indice b {
+      display: block;
+      font: 600 19px/1.25 var(--serif);
+      letter-spacing: .02em;
+      margin: 7px 0 5px;
+    }
+
+    .carte p,
+    .indice p {
+      margin: 0 0 6px;
+      font: 400 14px/1.55 var(--serif);
+      color: var(--os2);
+    }
+
+    .carte ul {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+    }
+
+    .carte li {
+      display: flex;
+      gap: 11px;
+      font: 400 12.5px/1.5 var(--sans);
+      padding: 3px 0;
+      color: var(--os);
+    }
+
+    .carte li i {
+      flex: none;
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      border: 1px solid var(--os2);
+      font-size: 0;
+      margin: 5px 2px 0 3px;
+    }
+
+    /* un losange : vide, puis braise */
+    .carte li.ok {
+      color: var(--os3);
+      text-decoration: line-through;
+      text-decoration-color: rgba(239, 233, 220, .25);
+    }
+
+    .carte li.ok i {
+      background: var(--braise);
+      border-color: var(--braise);
+    }
+
+    .carte li em {
+      font-style: normal;
+      font-size: 9.5px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--braise2);
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    .carte .etat {
+      font-style: normal;
+      color: var(--braise2);
+    }
+
+    .carte.fini {
+      opacity: .55;
+    }
+
+    .carte.fini .etat {
+      color: var(--os2);
+    }
+
+    .carte.cachee b {
+      letter-spacing: .5em;
+      color: var(--os3);
+    }
+
+    .carte.cachee p {
+      font-style: italic;
+    }
+
+    .indice .lien {
+      font: 500 12px/1.5 var(--sans);
+      color: var(--braise2);
+      margin-top: 6px;
+    }
+
+    .indice .pensee {
+      font: italic 13.5px/1.55 var(--serif);
+      color: var(--os2);
+      margin: 2px 0 4px;
+      padding-left: 12px;
+      border-left: 1px solid var(--spectre);
+    }
+
+    .indice .pensee u,
+    .indice .temoin u {
+      text-decoration: none;
+      font: 600 9.5px var(--sans);
+      font-style: normal;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: var(--spectre);
+      margin-right: 8px;
+    }
+
+    .indice .temoin {
+      font: 400 13.5px/1.55 var(--serif);
+      color: var(--os);
+      margin: 2px 0 4px;
+      padding-left: 12px;
+      border-left: 1px solid var(--braise);
+    }
+
+    .indice .temoin u {
+      color: var(--braise2);
+    }
+
+    .question {
+      padding: 15px 0 16px;
+      border-bottom: 1px solid rgba(239, 233, 220, .12);
+    }
+
+    .question b {
+      display: block;
+      font: 600 19px/1.25 var(--serif);
+      margin: 0 0 9px;
+    }
+
+    .question small {
+      display: block;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--os3);
+      margin: 9px 0 5px;
+    }
+
+    .question p {
+      margin: 6px 0 0;
+      font: 400 14px/1.55 var(--serif);
+      color: var(--os2);
+    }
+
+    .question .choix {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+
+    #carnet button,
+    #dialogue button {
+      font: 500 12.5px/1.3 var(--sans);
+      color: var(--os);
+      background: none;
+      border: 1px solid rgba(239, 233, 220, .28);
+      padding: 7px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+
+    #carnet button:hover,
+    #dialogue button:hover {
+      border-color: var(--braise2);
+      color: var(--braise2);
+    }
+
+    #carnet button.choisi {
+      border-color: var(--braise);
+      background: rgba(224, 102, 46, .16);
+      color: var(--os);
+    }
+
+    #carnet button.conclure {
+      margin-top: 12px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      border-color: var(--braise);
+      color: var(--braise2);
+    }
+
+    #carnet button:disabled {
+      opacity: .35;
+      cursor: default;
+      border-color: rgba(239, 233, 220, .2);
+      color: var(--os2);
+    }
+
+    .question.resolue b {
+      color: var(--os2);
+    }
+
+    .question.resolue p {
+      color: var(--os);
+      border-left: 1px solid var(--braise);
+      padding-left: 12px;
+    }
+
+    .carte[data-quete] {
+      cursor: pointer;
+      padding-left: 14px;
+      border-left: 2px solid transparent;
+      transition: border-color .2s, background .2s;
+    }
+
+    .carte[data-quete]:hover {
+      border-left-color: rgba(239, 233, 220, .3);
+    }
+
+    .carte.choisie {
+      border-left-color: var(--braise);
+      background: linear-gradient(90deg, rgba(224, 102, 46, .1), transparent 70%);
+      opacity: 1;
+    }
+
+    .carte li.avenir {
+      color: var(--os3);
+      letter-spacing: .3em;
+    }
+
+    #dialogue {
+      z-index: 2;
+      position: fixed;
+      left: 50%;
+      bottom: 13%;
+      width: min(560px, 90vw);
+      transform: translate(-50%, 10px);
+      padding: 18px 24px 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .12s, transform .12s;
+    }
+
+    #dialogue.vu {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+
+    #dialogue:not(.vu) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    #dialogue small {
+      font: 600 10px var(--sans);
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      color: var(--braise);
+    }
+
+    #dialogue>b {
+      display: block;
+      font: 600 23px/1.2 var(--serif);
+      letter-spacing: .03em;
+      margin: 8px 0 8px;
+    }
+
+    #dialogue p {
+      margin: 0 0 12px;
+      font: 400 15.5px/1.6 var(--serif);
+      color: var(--os2);
+      min-height: 3.2em;
+    }
+
+    #dialogue h5 {
+      margin: 0 0 8px;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--os3);
+    }
+
+    #dialogue .sujets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 8px;
+    }
+
+    #dialogue .sujets button {
+      display: flex;
+      gap: 9px;
+      align-items: baseline;
+    }
+
+    #dialogue .sujets button i {
+      font: 600 10px var(--sans);
+      font-style: normal;
+      color: var(--braise2);
+    }
+
+    #dialogue .sujets button.dit {
+      color: var(--os3);
+      border-color: rgba(239, 233, 220, .12);
+    }
+
+    #dialogue .fermer,
+    #fiche .fermer {
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      border: 0;
+      padding: 6px 8px;
+      font: 500 10px var(--sans);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--os3);
+      background: none;
+      cursor: pointer;
+    }
+
+    #dialogue .fermer:hover,
+    #fiche .fermer:hover {
+      color: var(--braise2);
+    }
+
+    #fiche.vu {
+      pointer-events: auto;
+    }
+
+    #fiche em {
+      display: block;
+      margin-top: 10px;
+      padding-left: 12px;
+      border-left: 1px solid var(--spectre);
+      font: italic 14.5px/1.55 var(--serif);
+      color: var(--os);
+    }
+
+    #fiche em u {
+      text-decoration: none;
+      font: 600 9.5px var(--sans);
+      font-style: normal;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: var(--spectre);
+      margin-right: 8px;
+    }
+
+    #piste i {
+      display: block;
+      margin-top: 10px;
+      font: 600 10px var(--sans);
+      font-style: normal;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--braise2);
+    }
+
+    .rien {
+      font: italic 14px/1.6 var(--serif);
+      color: var(--os3);
+      padding-top: 12px;
+    }
+
+    .compte {
+      color: var(--os);
+      letter-spacing: .2em;
+    }
+
+    /* Le flou coûte cher : un panneau caché ne floute rien (sinon le jeu tombe à quelques images par seconde). */
+    #menu:not(.vu) {
+      display: none;
+    }
+
+    #carnet:not(.vu),
+    #fiche:not(.vu),
+    #invite:not(.vu),
+    #aide:not(.vu),
+    .toast:not(.vu) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    /* menu pause (Échap) et fin : la scène floutée derrière la nuit, le titre et son écho, une liste */
+    #menu {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      -webkit-backdrop-filter: blur(14px) saturate(90%);
+      backdrop-filter: blur(14px) saturate(90%);
+      background: radial-gradient(ellipse at 50% 105%, rgba(150, 62, 22, .42) 0%, transparent 52%), rgba(var(--encre), .7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+      z-index: 6;
+    }
+
+    #menu.vu {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #menu .verre {
+      width: min(470px, 88vw);
+      padding: 0;
+      text-align: center;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    #menu .verre::before,
+    #menu .verre::after {
+      display: none;
+    }
+
+    #menu .etiq {
+      color: var(--braise);
+      letter-spacing: .5em;
+    }
+
+    #menu h2 {
+      font: 800 40px/1.1 var(--serif);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin: 18px 0 16px;
+      text-shadow: var(--echo);
+    }
+
+    #menu .sous {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font: 600 10px var(--sans);
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--os2);
+      margin-bottom: 26px;
+    }
+
+    #menu .sous::before,
+    #menu .sous::after {
+      content: "";
+      flex: 0 1 44px;
+      height: 1px;
+      background: var(--filet);
+    }
+
+    #menu button {
+      display: flex;
+      width: 100%;
+      margin: 0;
+      padding: 14px 4px;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+    }
+
+    #menu button:hover,
+    #menu button:focus-visible {
+      padding-left: 16px;
+    }
+
+    #menu button.principal {
+      color: var(--os);
+      border-bottom-color: var(--braise);
+    }
+
+    #menu button small {
+      white-space: nowrap;
+      font: 500 9.5px var(--sans);
+      color: var(--os3);
+      letter-spacing: .2em;
+    }
+
+    #menu .confirmer {
+      color: var(--braise2);
+    }
+
+    body.accueil :is(#horloge, #piste, #rappel, #aide, #vignette) {
+      opacity: 0;
+    }
+
+    #horloge,
+    #piste {
+      transition: opacity .6s;
+    }
+
+    #piste.discret {
+      opacity: 0;
+    }
+
+    #rappel {
+      transition: opacity 1.2s;
+    }
+
+    body.joue #rappel {
+      opacity: 0;
+    }
+
+    #monde,
+    #lieu br {
+      display: none;
+    }
+
+    #menuTitre {
+      width: min(360px, 78vw);
+      margin: 2.5vh auto 0;
+    }
+
+    #menuTitre button,
+    #menu button {
+      outline: none;
+    }
+
+    #menuTitre button {
+      display: flex;
+      width: 100%;
+      margin: 0;
+      padding: 13px 4px;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      transition: padding .2s, color .2s;
+    }
+
+    #menuTitre button.choisi,
+    #menuTitre button:hover,
+    #menu button.choisi {
+      padding-left: 16px;
+      color: var(--braise2);
+    }
+
+    #menuTitre button small {
+      font: 500 9.5px var(--sans);
+      color: var(--os3);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    #menuTitre .texte {
+      text-align: left;
+      margin: 0 0 14px;
+    }
+
+    #menuTitre .texte p {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0;
+      padding: 7px 4px;
+      font: 400 13px/1.5 var(--sans);
+      color: var(--os2);
+      border-bottom: 1px solid rgba(239, 233, 220, .1);
+    }
+
+    #menuTitre .texte p b {
+      font: 600 10px/1.9 var(--sans);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--os);
+      white-space: nowrap;
+    }
+
+    #menuTitre .texte p.seul {
+      display: block;
+      border: 0;
+      font: 400 13px/1.65 var(--serif);
+      color: var(--os3);
+      text-align: center;
+      padding-top: 10px;
+    }
+
+    #menuTitre .texte h5 {
+      margin: 0 0 12px;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--braise);
+      text-align: center;
+    }
+
+    #intro.large #menuTitre {
+      width: min(470px, 88vw);
+    }
+
+    #carnet h4.vif {
+      color: var(--braise2);
+    }
+
+    .question.ouverte {
+      border: 1px solid rgba(224, 102, 46, .5);
+      background: rgba(224, 102, 46, .07);
+      padding: 15px 17px 17px;
+      margin: 0 0 14px;
+    }
+
+    .question small.de {
+      margin-top: 0;
+      color: var(--braise2);
+      letter-spacing: .26em;
+    }
+
+    .question .choix.liste {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #carnet .choix.liste button {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    #carnet .choix.liste button u {
+      text-decoration: none;
+      font-weight: 700;
+      color: var(--braise2);
+    }
+
+    #carnet .carte .aq {
+      display: block;
+      margin-top: 8px;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--braise2);
+      font-style: normal;
+    }
+
+    #piste i.q {
+      display: block;
+    }
+
+    #menu img.logo {
+      display: block;
+      width: min(300px, 60vw);
+      height: auto;
+      margin: 0 auto 6px;
+      opacity: .95;
+    }
+
+    #intro.menu {
+      cursor: default;
+    }
+
+    #cartons {
+      transition: opacity .7s;
+    }
+
+    #cartons small {
+      display: block;
+      font: 600 11px var(--sans);
+      letter-spacing: .5em;
+      text-transform: uppercase;
+      color: var(--braise);
+      padding-left: .5em;
+    }
+
+    #cartons big {
+      display: block;
+      font: 800 clamp(34px, 5vw, 62px)/1.1 var(--serif);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      margin: 18px 0 20px;
+      text-shadow: var(--echo);
+    }
+
+    #cartons p {
+      margin: 6px auto;
+      max-width: 620px;
+      font: 400 clamp(16px, 1.6vw, 21px)/1.6 var(--serif);
+      color: var(--os);
+    }
+
+    #cartons .filets {
+      margin-top: 26px;
+    }
+
+    #tuto {
+      position: fixed;
+      left: 50%;
+      bottom: 7%;
+      transform: translate(-50%, 8px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 20px 10px 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .5s, transform .5s;
+      font: 500 12.5px var(--sans);
+      letter-spacing: .08em;
+      color: var(--os);
+      white-space: nowrap;
+    }
+
+    #tuto.vu {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #tuto:not(.vu) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    #tuto span.k {
+      display: flex;
+      gap: 4px;
+    }
+
+    #tuto kbd {
+      border-color: var(--braise);
+      color: var(--braise2);
+    }
+
+    #tuto i {
+      font-style: normal;
+      font: 600 9.5px var(--sans);
+      letter-spacing: .24em;
+      color: var(--os3);
+      margin-left: 6px;
+    }
+
+    body:has(#carnet.vu) #tuto,
+    body:has(#menu.vu) #tuto,
+    body:has(#dialogue.vu) #tuto,
+    body:has(#fiche.vu) #tuto,
+    body:has(#invite.vu) #tuto {
+      opacity: 0;
+    }
+
+    @media (max-width: 700px) {
+      #tuto {
+        white-space: normal;
+        width: 88vw;
+        bottom: 4%;
+      }
+    }
+
+    /* Le prologue rejoue l'incendie : le brasier monte, vacille, puis retombe en cendres pendant que le texte arrive ligne à ligne. */
+    #intro::before,
+    #intro::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #intro::before {
+      background: radial-gradient(ellipse 120% 85% at 50% 112%, rgba(255, 150, 60, .95) 0%, rgba(224, 90, 30, .7) 30%, rgba(140, 30, 10, .4) 58%, transparent 82%);
+      mix-blend-mode: screen;
+    }
+
+    #intro::after {
+      background: radial-gradient(ellipse 60% 50% at 30% 105%, rgba(255, 200, 110, .7), transparent 70%), radial-gradient(ellipse 50% 60% at 72% 108%, rgba(255, 170, 80, .6), transparent 70%);
+      mix-blend-mode: screen;
+    }
+
+    #intro.feu::before {
+      animation: brasier 13s ease-out forwards;
+    }
+
+    #intro.feu::after {
+      animation: brasier 13s ease-out forwards, vacille .19s steps(3) infinite;
+    }
+
+    @keyframes brasier {
+      0% {
+        opacity: 0;
+      }
+
+      5% {
+        opacity: .55;
+      }
+
+      42% {
+        opacity: .5;
+      }
+
+      100% {
+        opacity: .08;
+      }
+    }
+
+    @keyframes vacille {
+      0% {
+        transform: scale(1, 1) translateX(0);
+      }
+
+      50% {
+        transform: scale(1.04, 1.07) translateX(-1.2%);
+      }
+
+      100% {
+        transform: scale(.98, 1.02) translateX(1%);
+      }
+    }
+
+    #intro.feu #prologue>* {
+      opacity: 0;
+      animation: ligne .7s ease-out forwards;
+    }
+
+    #intro.feu #prologue> :nth-child(1) {
+      animation-delay: .05s;
+    }
+
+    #intro.feu #prologue> :nth-child(2) {
+      animation-delay: .15s;
+    }
+
+    #intro.feu #prologue> :nth-child(3) {
+      animation-delay: .25s;
+    }
+
+    #intro.feu #prologue> :nth-child(4) {
+      animation-delay: .5s;
+    }
+
+    #intro.feu #prologue> :nth-child(5) {
+      animation-delay: 1.3s;
+    }
+
+    #intro.feu #prologue> :nth-child(6) {
+      animation-delay: 2.1s;
+    }
+
+    #intro.feu #prologue> :nth-child(7) {
+      animation-delay: 2.9s;
+    }
+
+    @keyframes ligne {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    #intro.feu .appel {
+      opacity: 0;
+      animation: ligne .7s 3.5s forwards, pouls 2.4s 4.2s ease-in-out infinite;
+    }
+
+    #flammes {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      mix-blend-mode: screen;
+    }
+
+    #intro .ecran {
+      position: relative;
+      z-index: 1;
+    }
+
+    #intro .appel {
+      z-index: 1;
+    }
+
+    #prologue h1,
+    #prologue p {
+      text-shadow: 0 2px 18px rgba(7, 11, 20, .95), 0 0 4px rgba(7, 11, 20, .9);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      #intro.feu::before,
+      #intro.feu::after {
+        animation: none;
+        opacity: .25;
+      }
+
+      #intro.feu #prologue>*,
+      #intro.feu .appel {
+        animation: none;
+        opacity: 1;
+      }
+    }
+
+    #carnet header b {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    #carnet header b img {
+      height: 30px;
+      width: auto;
+      opacity: .92;
+    }
+
+    #prologue .sceau {
+      display: block;
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 10px;
+    }
+
+    @media (max-width: 700px) {
+      #carnet header b img {
+        display: none;
+      }
+    }
+
+    body:has(#carnet.vu) :is(#horloge, #piste, #rappel, #toasts),
+    body:has(#menu.vu) :is(#rappel, #invite, #horloge, #piste, #dialogue, #fiche) {
+      opacity: 0;
+    }
+
+    /* écran titre et prologue : le lycée flouté dans la nuit, la lueur de l'incendie par en dessous */
+    #intro {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: opacity 1s;
+      z-index: 7;
+      -webkit-backdrop-filter: blur(26px) saturate(80%) brightness(.8);
+      backdrop-filter: blur(26px) saturate(80%) brightness(.8);
+      background: radial-gradient(ellipse 70% 46% at 50% 108%, rgba(190, 84, 40, .62) 0%, rgba(120, 50, 40, .22) 52%, transparent 100%),
+        radial-gradient(ellipse at 50% 42%, rgba(12, 20, 44, .5) 0%, rgba(5, 8, 16, .86) 78%), rgba(var(--encre), .5);
+    }
+
+    #intro .ecran {
+      grid-area: 1 / 1;
+      width: min(900px, 88vw);
+      text-align: center;
+      transition: opacity .8s, transform .8s;
+    }
+
+    #intro .ecran.cache {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+    }
+
+    #titre img {
+      display: block;
+      width: min(620px, 60vw, 92vh);
+      height: auto;
+      margin: -6vh auto 0;
+      animation: souffle 7s ease-in-out infinite;
+    }
+
+    @keyframes souffle {
+      50% {
+        filter: brightness(1.09) drop-shadow(0 0 26px rgba(134, 168, 255, .16));
+      }
+    }
+
+    #intro .appel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8vh;
+      font: 500 12px var(--sans);
+      letter-spacing: .58em;
+      text-transform: uppercase;
+      color: var(--os2);
+      text-align: center;
+      padding-left: .58em;
+    }
+
+    #intro .appel.pret {
+      animation: pouls 2.4s ease-in-out infinite;
+    }
+
+    #prologue h1 {
+      font: 800 clamp(30px, 4.4vw, 54px)/1.1 var(--serif);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin: 0 0 20px;
+      text-shadow: var(--echo);
+    }
+
+    #prologue .filets {
+      margin-bottom: 34px;
+    }
+
+    #prologue {
+      margin-top: -5vh;
+    }
+
+    #prologue p {
+      font: 400 clamp(14.5px, 1.35vw, 18px)/1.7 var(--serif);
+      margin: 8px auto;
+      max-width: 640px;
+      color: var(--os2);
+    }
+
+    #prologue p:first-of-type {
+      color: var(--os);
+    }
+
+    /* page du journal d'Inès : papier (objet du décor), sur fond de nuit */
+    #page {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(var(--encre), .6);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      z-index: 5;
+    }
+
+    #page .feuille {
+      background: #efe5cf;
+      color: #3a2e25;
+      width: min(460px, 80vw);
+      padding: 26px 30px 22px;
+      border-radius: 2px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .6);
+      background-image: repeating-linear-gradient(transparent 0 27px, rgba(80, 110, 160, .18) 27px 28px);
+      font-family: var(--serif);
+    }
+
+    #page img {
+      display: block;
+      width: 100%;
+      mix-blend-mode: multiply;
+    }
+
+    #page p {
+      font-size: 16px;
+      line-height: 1.55;
+      margin: 12px 0 4px;
+    }
+
+    #page small {
+      font: 600 9.5px var(--sans);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      opacity: .55;
+    }
+
+    #page .ardoise {
+      background: #1d2a24;
+      color: #e8e6dc;
+      background-image: none;
+    }
+
+    #page .ardoise img {
+      mix-blend-mode: normal;
+    }
+
+    /* écran tactile : le jeu se joue au clavier */
+    #tactile {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      width: min(420px, 86vw);
+      padding: 12px 18px;
+      font: 400 13px/1.5 var(--serif);
+      text-align: center;
+      z-index: 2;
+    }
+
+    @media (pointer: coarse) {
+      #tactile {
+        display: block;
+      }
+
+      #rappel {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      #titre img,
+      #intro .appel.pret,
+      #horloge.fin #heure {
+        animation: none;
+      }
+    }
+
+    /* petits écrans */
+    @media (max-width: 700px) {
+      #horloge {
+        left: 12px;
+        top: 12px;
+        gap: 11px;
+      }
+
+      #horloge svg {
+        width: 56px;
+        height: 56px;
+      }
+
+      #heure {
+        font-size: 24px;
+      }
+
+      #nboucle {
+        font-size: 9px;
+        margin-top: 9px;
+      }
+
+      #lieu {
+        font-size: 9.5px;
+        margin-top: 5px;
+      }
+
+      #piste {
+        left: 12px;
+        right: 12px;
+        top: 104px;
+        width: auto;
+        padding: 11px 15px 12px;
+      }
+
+      #piste span {
+        font-size: 16px;
+      }
+
+      #piste em {
+        font-size: 12px;
+      }
+
+      #toasts {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        top: auto;
+        bottom: 120px;
+      }
+
+      #carnet {
+        width: 96vw;
+        height: 90vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+        overflow: auto;
+        padding: 18px 18px 12px;
+      }
+
+      #carnet header,
+      #carnet footer {
+        grid-column: 1;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      #carnet header b {
+        font-size: 20px;
+      }
+
+      #carnet section {
+        overflow: visible;
+        margin-bottom: 18px;
+      }
+
+      .carte small,
+      .indice small {
+        flex-wrap: wrap;
+        gap: 4px 10px;
+      }
+
+      #fiche {
+        bottom: 30%;
+      }
+
+      #invite {
+        bottom: 22%;
+        letter-spacing: .12em;
+      }
+
+      #annonce big {
+        font-size: 42px;
+      }
+
+      #annonce span::before,
+      #annonce span::after {
+        width: 24px;
+      }
+
+      #annonce span {
+        letter-spacing: .22em;
+        font-size: 10px;
+      }
+
+      #menu h2 {
+        font-size: 28px;
+      }
+
+      #intro .appel {
+        letter-spacing: .3em;
+        font-size: 10.5px;
+      }
+    }
+  </style>
 </head>
-<body>
-<canvas id="c" tabindex="0"></canvas>
-<div id="voile"></div>
-<div id="heure">9 h 00 · boucle 1</div>
-<div id="hud">
-  <b id="monde">CHARGEMENT…</b><br>
-  ZQSD ou flèches : marcher · Maj : courir · Espace : sauter<br>
-  Glisser la souris : tourner la caméra · molette : zoom<br>
-  C : changer de personnage · F : forme fantôme · T : laisser une marque<br>
-  <span id="perso"></span><br>
-  <button id="bascule">Changer de monde (E)</button>
-</div>
-<!-- Test local : Babylon.js (Apache 2.0) chargé depuis son CDN officiel. En production : npm install @babylonjs/core @babylonjs/loaders. -->
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
-<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
-<script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
-<script>
-// Repère de la scène : 1 unité = 1 mètre, sol à Y = 0, le couloir file vers -Z, les fenêtres sont à +X.
-const V3 = BABYLON.Vector3;
-const canvas = document.getElementById("c");
-const engine = new BABYLON.Engine(canvas, true);
-const scene = new BABYLON.Scene(engine);
-scene.collisionsEnabled = true;
 
-// ---------------------------------------------------------------- caméra à la 3e personne
-const cam = new BABYLON.ArcRotateCamera("cam", Math.PI / 2, 1.38, 3.4, new V3(-0.3, 1.35, -2.5), scene);
-cam.minZ = 0.05; cam.fov = 0.95;
-cam.lowerBetaLimit = 0.55; cam.upperBetaLimit = 1.6;
-cam.panningSensibility = 0; cam.angularSensibilityX = cam.angularSensibilityY = 700;
-cam.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
-cam.inputs.removeByType("ArcRotateCameraMouseWheelInput");
-cam.attachControl(canvas, true);
-let rayonVoulu = 3.4;
-canvas.addEventListener("wheel", (e) => { e.preventDefault(); rayonVoulu = Math.min(5.5, Math.max(1.4, rayonVoulu + e.deltaY * 0.004)); }, { passive: false });
-
-// ---------------------------------------------------------------- lumière des personnages (le décor, lui, a sa lumière cuite)
-const ciel = new BABYLON.HemisphericLight("ciel", new V3(0, 1, 0), scene);
-const soleil = new BABYLON.DirectionalLight("soleil", new V3(-1, -0.55, -0.5).normalize(), scene);
-soleil.position = new V3(6, 6, 0);
-const ombres = new BABYLON.ShadowGenerator(1024, soleil);
-ombres.useBlurExponentialShadowMap = true; ombres.blurKernel = 24;
-soleil.shadowMinZ = 1; soleil.shadowMaxZ = 30;
-const sol = BABYLON.MeshBuilder.CreateGround("solOmbre", { width: 5.2, height: 33 }, scene);
-sol.position.set(0, 0.012, -13.5); sol.receiveShadows = true; sol.isPickable = false;
-const matOmbre = new BABYLON.ShadowOnlyMaterial("ombre", scene);
-matOmbre.activeLight = soleil; sol.material = matOmbre;
-const bougies = [3.6, 10.8, 14.6, 21.6, 26.0].map((y, i) => {
-  const l = new BABYLON.PointLight("bougie" + i, new V3(-2.3, 2.47, -y), scene);
-  l.diffuse = new BABYLON.Color3(1.0, 0.5, 0.16); l.specular = l.diffuse; l.range = 6; l.intensity = 9;
-  return l;
-});
-
-// ---------------------------------------------------------------- rendu : bloom, grain, vignette (pipeline natif)
-const pipe = new BABYLON.DefaultRenderingPipeline("rendu", true, scene, [cam]);
-pipe.fxaaEnabled = true;
-pipe.bloomEnabled = true; pipe.bloomThreshold = 0.72; pipe.bloomWeight = 0.35; pipe.bloomKernel = 48; pipe.bloomScale = 0.5;
-pipe.grainEnabled = false;
-pipe.imageProcessing.vignetteEnabled = true; pipe.imageProcessing.vignetteWeight = 1.6;
-pipe.imageProcessing.toneMappingEnabled = false;
-
-// ---------------------------------------------------------------- les deux mondes
-const MONDES = {
-  fantome: { nom: "MONDE FANTÔME", fond: [0.17, 0.21, 0.29], brume: 0.022, ciel: [0.5, 0.6, 0.82], cielI: 0.75, sol: [0.2, 0.24, 0.32], soleil: [0.62, 0.74, 1.0], soleilI: 0.8, ombre: 0.3, bougies: false, trace: 0.95 },
-  humain:  { nom: "MONDE HUMAIN",  fond: [0.74, 0.73, 0.68], brume: 0.005, ciel: [1.0, 0.98, 0.93], cielI: 1.0, sol: [0.5, 0.49, 0.46], soleil: [1.0, 0.9, 0.74], soleilI: 1.7, ombre: 0.4, bougies: false, trace: 0.3 },
-};
-const racines = {};
-const seulement = { fantome: [], humain: [] };       // nœuds visibles dans un seul monde
-let courant = new URLSearchParams(location.search).get("monde") === "humain" ? "humain" : "fantome";
-
-function montrer(nom) {
-  courant = nom;
-  const m = MONDES[nom];
-  for (const k in racines) racines[k].setEnabled(k === nom);
-  for (const k in seulement) seulement[k].forEach((n) => n.setEnabled(k === nom));
-  scene.clearColor = new BABYLON.Color4(...m.fond, 1);
-  scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogColor = new BABYLON.Color3(...m.fond); scene.fogDensity = m.brume;
-  ciel.diffuse = new BABYLON.Color3(...m.ciel); ciel.groundColor = new BABYLON.Color3(...m.sol); ciel.intensity = m.cielI;
-  soleil.diffuse = new BABYLON.Color3(...m.soleil); soleil.intensity = m.soleilI;
-  matOmbre.alpha = m.ombre;
-  bougies.forEach((l) => l.setEnabled(m.bougies));
-  matsTrace.forEach((t) => { t.alpha = m.trace; });
-  document.getElementById("monde").textContent = m.nom;
-}
-function basculer() {
-  const v = document.getElementById("voile");
-  v.style.opacity = 0.85;
-  setTimeout(() => { montrer(courant === "fantome" ? "humain" : "fantome"); v.style.opacity = 0; }, 250);
-}
-
-// ---------------------------------------------------------------- personnages
-async function charger(fichier, contour = true) {
-  const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", fichier, scene);
-  const pivot = new BABYLON.TransformNode("pivot_" + fichier, scene);
-  r.meshes[0].parent = pivot;
-  const anims = {};
-  r.animationGroups.forEach((g) => {
-    g.stop(); anims[g.name] = g;
-    g.targetedAnimations.forEach((t) => { t.animation.enableBlending = true; t.animation.blendingSpeed = 0.12; });
-  });
-  r.meshes.forEach((m) => {
-    m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
-    if (m.material) {
-      const mat = m.material; mat.maxSimultaneousLights = 8;
-      // rendu d'illustration : pas de relief ni de reflets, des aplats et un trait de contour
-      if (mat.getClassName() === "PBRMaterial") { mat.bumpTexture = null; mat.metallic = 0; mat.roughness = 1; mat.environmentIntensity = 0; mat.specularIntensity = 0; }
-      // pas de trait de contour : il mordait sur les cheveux
+<body class="accueil">
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="vignette"></div>
+  <div id="voile"></div>
+  <div id="horloge">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="piste-arc" cx="60" cy="60" r="54" />
+      <circle id="arc" cx="60" cy="60" r="54" />
+      <circle class="cadran" cx="60" cy="60" r="42" />
+      <g id="graduations"></g>
+      <line id="aigH" class="aiguille" x1="60" y1="60" x2="60" y2="38" stroke-width="5" />
+      <line id="aigM" class="aiguille" x1="60" y1="60" x2="60" y2="27" stroke-width="2.5" />
+      <circle class="axe" cx="60" cy="60" r="4" />
+    </svg>
+    <div>
+      <div id="heure">09:00</div>
+      <div id="nboucle">Boucle 1</div>
+      <div id="lieu"><span id="nomPerso">Sam</span> · <span id="nomPiece">Hall d’entrée</span><br><span
+          id="monde">Chargement…</span></div>
+    </div>
+  </div>
+  <div id="piste" class="verre"></div>
+  <div id="toasts"></div>
+  <div id="invite" class="verre"><kbd>R</kbd><span></span></div>
+  <div id="fiche" class="verre"></div>
+  <div id="dialogue" class="verre"></div>
+  <div id="tuto" class="verre"></div>
+  <div id="annonce"><big></big><span></span></div>
+  <div id="aide" class="verre">
+    <div class="etiq">Commandes</div>
+    <ul>
+      <li><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></span><span>marcher · <kbd>⇧</kbd> courir ·
+          <kbd>Espace</kbd> sauter</span></li>
+      <li><span><kbd>R</kbd></span><span>examiner, ouvrir, agir, parler</span></li>
+      <li><span><kbd>J</kbd></span><span>carnet : questions, indices, défis</span></li>
+      <li><span><kbd>1</kbd>…<kbd>9</kbd></span><span>dans un dialogue : choisir un sujet</span></li>
+      <li><span><kbd>G</kbd></span><span>coup de pouce (proposé après 3 min sans avancer)</span></li>
+      <li><span><kbd>C</kbd></span><span>jouer l’autre élève (<span id="perso"></span>)</span></li>
+      <li><span><kbd>Échap</kbd></span><span>pause</span></li>
+      <li><span><kbd>H</kbd></span><span>afficher ou masquer cette aide</span></li>
+    </ul>
+  </div>
+  <div id="tactile" class="verre">Clavier conseillé : ZQSD ou flèches pour marcher, R pour examiner, J pour le carnet.
+  </div>
+  <div id="rappel"><span><kbd>H</kbd> commandes</span><span><kbd>J</kbd> carnet</span><span><kbd>Échap</kbd>
+      pause</span></div>
+  <div id="carnet" class="verre"></div>
+  <div id="menu">
+    <div class="verre" id="menuBoite"></div>
+  </div>
+  <div id="page">
+    <div class="feuille"><img alt="">
+      <p></p><small>R ou Échap : refermer</small>
+    </div>
+  </div>
+  <div id="intro">
+    <canvas id="flammes"></canvas>
+    <div class="ecran" id="cartons"></div>
+    <div class="ecran cache" id="titre"><img src="interface/logo-echoes-of-love.webp"
+        alt="Echoes of Love — Sam &amp; Inès · La Boucle Temporelle" width="2000" height="909">
+      <nav id="menuTitre"></nav>
+    </div>
+    <div class="ecran cache" id="prologue"></div>
+    <div class="appel" id="etatIntro">Chargement du lycée…</div>
+  </div>
+  <canvas id="braises"></canvas>
+  <!-- Test local : Babylon.js (Apache 2.0) chargé depuis son CDN officiel. En production : npm install @babylonjs/core @babylonjs/loaders. -->
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+  <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+  <script src="quetes.js"></script>
+  <script>
+    // Repère de la scène : 1 unité = 1 mètre, sol à Y = 0, le couloir file vers -Z, les fenêtres sont à +X.
+    const V3 = BABYLON.Vector3;
+    const canvas = document.getElementById("c");
+    const engine = new BABYLON.Engine(canvas, true);
+    // Netteté : rendu à la densité de l'écran (plafonnée à 2). Si le jeu passe sous 50 images/s pendant 3 s,
+    // on abaisse la définition par paliers de 0,25 jusqu'à 1 pixel par point (audit : canvas rendu à 1x sur écran Retina).
+    const DPR_MAX = Math.min(2, window.devicePixelRatio || 1);
+    // Plafond : jamais plus de pixels qu'une image 4K (3840 × 2160), même sur un écran 5K ou 6K.
+    const echelleMin = () => Math.max(1 / DPR_MAX, Math.sqrt(innerWidth * innerHeight / 8.3e6));
+    let echelle = echelleMin(), tropLent = 0;
+    engine.setHardwareScalingLevel(echelle);
+    window.addEventListener("resize", () => { if (echelle < echelleMin()) { echelle = echelleMin(); engine.setHardwareScalingLevel(echelle); } });
+    // Consommation : environ 60 images par seconde au plus (un écran 120 Hz doublerait le travail pour rien), et beaucoup moins
+    // quand l'image est figée derrière un panneau : écran titre, pause, page du journal.
+    // Le plafond est réglé à 75 et non 60 : à 60 pile, un écran 60 Hz perdrait une image sur deux au moindre retard.
+    // Effet : 60 images/s sur un écran 60 ou 120 Hz, 72 sur un écran 144 Hz.
+    engine.maxFPS = 75;
+    function cadence() { engine.maxFPS = menuOuvert ? 12 : enPause || pageOuverte ? 20 : 75; }
+    function adapterDefinition(dt) {
+      if (echelle >= 1 || document.hidden) return;
+      tropLent = engine.getFps() < 50 ? tropLent + dt : 0;
+      if (tropLent > 3) { echelle = Math.min(1, echelle + 0.25); engine.setHardwareScalingLevel(echelle); tropLent = 0; }
     }
-    if (m.getTotalVertices() > 0) ombres.addShadowCaster(m);
-  });
-  return { pivot, anims, meshes: r.meshes, anim: null };
-}
-function jouer(p, nom, vitesse = 1) {
-  if (p.anim !== nom) { for (const k in p.anims) p.anims[k].stop(); p.anims[nom].start(true, vitesse); p.anim = nom; }
-  p.anims[nom].speedRatio = vitesse;
-}
-// Forme fantôme : le même personnage, translucide et bleuté, sans ombre portée. On garde les réglages d'origine pour revenir.
-function formeFantome(p, oui) {
-  p.fantome = oui;
-  p.meshes.forEach((m) => {
-    const mat = m.material; if (!mat) return;
-    if (!mat._origine) mat._origine = { alpha: mat.alpha, mode: mat.transparencyMode, emissif: mat.emissiveColor.clone(), albedo: mat.albedoColor.clone(), pre: mat.needDepthPrePass };
-    const o = mat._origine;
-    if (oui) {
-      if (o.mode !== 1) { mat.alpha = 0.55; mat.transparencyMode = 2; mat.needDepthPrePass = true; }   // cheveux, cils : découpe conservée
-      mat.emissiveColor = new BABYLON.Color3(0.16, 0.26, 0.48); mat.albedoColor = new BABYLON.Color3(0.6, 0.76, 1.0);
-      ombres.removeShadowCaster(m, false); m.renderOutline = false;
-    } else {
-      mat.alpha = o.alpha; mat.transparencyMode = o.mode; mat.needDepthPrePass = o.pre;
-      mat.emissiveColor = o.emissif.clone(); mat.albedoColor = o.albedo.clone();
-      if (m.getTotalVertices() > 0) ombres.addShadowCaster(m, false);
+    const scene = new BABYLON.Scene(engine);
+    scene.collisionsEnabled = true;
+
+    // ---------------------------------------------------------------- caméra à la 3e personne
+    const cam = new BABYLON.ArcRotateCamera("cam", Math.PI / 2, 1.3, 3.4, new V3(1.0, 1.35, 8.0), scene);
+    cam.minZ = 0.05; cam.fov = 0.95;
+    // Réglages de confort (révision du 15/12). Angle : on ne passe ni en vue plongeante ni sous l'horizon.
+    // Vitesse : la rotation verticale est plus lente que l'horizontale ; l'élan après le geste est court (0,72 au lieu de 0,9),
+    // la vue s'arrête presque où l'on relâche la souris au lieu de continuer à glisser.
+    cam.lowerBetaLimit = 0.8; cam.upperBetaLimit = 1.54;
+    cam.panningSensibility = 0; cam.angularSensibilityX = 850; cam.angularSensibilityY = 1150; cam.inertia = 0.72;
+    cam.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+    cam.inputs.removeByType("ArcRotateCameraMouseWheelInput");
+    cam.attachControl(canvas, true);
+    let rayonVoulu = 3.4;
+    canvas.addEventListener("wheel", (e) => { e.preventDefault(); rayonVoulu = Math.min(5.5, Math.max(1.4, rayonVoulu + e.deltaY * 0.004)); }, { passive: false });
+
+    // ---------------------------------------------------------------- lumière des personnages (le décor, lui, a sa lumière cuite)
+    const ciel = new BABYLON.HemisphericLight("ciel", new V3(0, 1, 0), scene);
+    const soleil = new BABYLON.DirectionalLight("soleil", new V3(-1, -0.66, -0.42).normalize(), scene);
+    soleil.position = new V3(6, 6, 0);
+    const ombres = new BABYLON.ShadowGenerator(1024, soleil);
+    ombres.useBlurExponentialShadowMap = true; ombres.blurKernel = 24;
+    soleil.shadowMinZ = 1; soleil.shadowMaxZ = 30;
+    const sol = BABYLON.MeshBuilder.CreateGround("solOmbre", { width: 5.2, height: 30 }, scene);
+    sol.position.set(0, 0.012, -15); sol.receiveShadows = true; sol.isPickable = false;
+    const matOmbre = new BABYLON.ShadowOnlyMaterial("ombre", scene);
+    matOmbre.activeLight = soleil; sol.material = matOmbre;
+    [["Classe", 7.6, 7.8, -7.1, -7.5], ["Hall", 14, 13.3, 0, 9.35], ["Biblio", 9.8, 12.2, -8.2, -18.7]].forEach(([n, w, h, x, z]) => {
+      const g = BABYLON.MeshBuilder.CreateGround("solOmbre" + n, { width: w, height: h }, scene);
+      g.position.set(x, 0.012, z); g.receiveShadows = true; g.isPickable = false; g.material = matOmbre;
+    });
+    // Lumières des bougies et lanternes (monde fantôme), rangées par pièce : seules celles de la pièce où l'on est s'allument
+    // (audit : 10 lumières actives en permanence → 3 à 5).
+    const LUMIERES = {
+      couloir: [3.6, 10.8, 14.6, 21.6, 26.0].map((y) => [-2.3, 2.47, -y]),
+      salle_classe: [[-10.6, 2.45, -4.8], [-10.6, 2.45, -10.2], [-9.55, 1.35, -8.4]],
+      hall: [[0, 3.76, 13], [0, 3.76, 9.35], [0, 3.76, 5.7], [-3.4, 2.43, 9.6], [3.4, 2.43, 9.6]],
+      bibliotheque: [[-8.4, 1.05, -16.7], [-8.4, 1.05, -20.7], [-5.55, 1.6, -14.0]],
+    };
+    // Cinq lumières, toujours allumées, que l'on déplace d'une pièce à l'autre : le nombre de lumières ne change jamais.
+    // (Mesure du 15/12 : allumer et éteindre des lumières au changement de pièce recompilait les shaders des personnages,
+    // 242 ms d'arrêt sur le seuil de la salle de classe. Une lumière en trop est posée à intensité nulle.)
+    const bougies = Array.from({ length: 5 }, (_, i) => {
+      const l = new BABYLON.PointLight("bougie" + i, new V3(0, 3, 0), scene);
+      l.diffuse = new BABYLON.Color3(1.0, 0.5, 0.16); l.specular = l.diffuse; l.intensity = 0;
+      return l;
+    });
+    function poserBougies(piece) {
+      const pts = (MONDES[courant].bougies && LUMIERES[piece]) || [];
+      bougies.forEach((l, i) => {
+        const pt = pts[i];
+        if (pt) { l.position.set(pt[0], pt[1], pt[2]); l.range = piece === "hall" ? 8 : 6; l.intensity = piece === "hall" ? 11 : 9; }
+        else l.intensity = 0;
+      });
     }
-  });
-}
-// Changer de personnage : l'autre élève devient le joueur, là où il se trouve ; le premier reste sur place.
-function changerPerso() {
-  if (!joueur || !ami) return;
-  joueur.pivot.rotation.set(0, cap, 0); jouer(joueur, "Repos");
-  [joueur, ami] = [ami, joueur];
-  corps.position.set(joueur.pivot.position.x, joueur.pivot.position.y + 0.83, joueur.pivot.position.z);
-  cap = joueur.pivot.rotation.y; vit.set(0, 0, 0); vy = 0; penche = 0;
-  legende();
-}
-// ---------------------------------------------------------------- la patte des héros : chacun peint son passage
-// Chaque pas laisse une touche de couleur au sol ; T pose une grande marque. Les traces restent d'une boucle à l'autre,
-// discrètes dans le monde humain, seules couleurs du monde fantôme.
-const matsTrace = [];
-const MAX_TRACES = 1400;
-function creerTrace(nom, rgb) {
-  const tex = new BABYLON.DynamicTexture("touche_" + nom, 128, scene, true);
-  const c = tex.getContext(); c.clearRect(0, 0, 128, 128); c.fillStyle = "#fff";
-  let g = nom.length * 7.3;
-  const alea = () => { g = (g * 16807 + 11) % 2147483647; return (g % 1000) / 1000; };
-  for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(64 + (alea() - 0.5) * 34, 64 + (alea() - 0.5) * 60, 16 + alea() * 14, 24 + alea() * 22, alea() * 0.6 - 0.3, 0, 6.3); c.fill(); }
-  tex.update(); tex.hasAlpha = true;
-  const mat = new BABYLON.StandardMaterial("trace_" + nom, scene);
-  mat.disableLighting = true; mat.emissiveColor = new BABYLON.Color3(...rgb); mat.opacityTexture = tex; mat.fogEnabled = false; mat.zOffset = -3; mat.backFaceCulling = false;
-  matsTrace.push(mat);
-  const mesh = BABYLON.MeshBuilder.CreateGround("traces_" + nom, { width: 1, height: 1 }, scene);
-  mesh.material = mat; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true; mesh.isVisible = true;
-  mesh.thinInstanceAdd(BABYLON.Matrix.Scaling(0, 0, 0));
-  return { mesh, n: 0, dernier: null, pied: 1 };
-}
-function poser(tr, x, z, angle, sx, sz) {
-  const m = BABYLON.Matrix.Compose(new V3(sx, 1, sz), BABYLON.Quaternion.RotationYawPitchRoll(angle, 0, 0), new V3(x, 0.02 + (tr.n % 7) * 0.0004, z));
-  if (tr.n < MAX_TRACES) tr.mesh.thinInstanceAdd(m); else tr.mesh.thinInstanceSetMatrixAt(1 + (tr.n % MAX_TRACES), m);
-  tr.n++;
-}
-function marquer() {
-  if (!joueur || joueur.fantome || !auSol) return;
-  poser(joueur.trace, corps.position.x, corps.position.z, Math.random() * 6.3, 0.75, 0.75);
-}
-// ---------------------------------------------------------------- la boucle : de 9 h à 16 h, puis tout recommence, sauf les traces
-const BOUCLE = { debut: 9 * 60, fin: 16 * 60, duree: 210 };          // 7 heures de jeu en 3 min 30 réelles
-let heure = BOUCLE.debut, boucle = 1;
-function afficherHeure() {
-  const h = Math.floor(heure / 60), m = Math.floor(heure % 60);
-  document.getElementById("heure").textContent = h + " h " + String(m).padStart(2, "0") + " · boucle " + boucle;
-}
-function reboucler() {
-  heure = BOUCLE.debut; boucle++;
-  const v = document.getElementById("voile"); v.style.opacity = 1;
-  setTimeout(() => {
-    [joueur, ami].forEach((p) => { p.pivot.position.set(p.depart.x, 0, p.depart.z); p.pivot.rotation.set(0, p.depart.cap, 0); jouer(p, "Repos"); p.trace.dernier = null; });
-    corps.position.set(joueur.depart.x, 0.83, joueur.depart.z); cap = joueur.depart.cap; vit.set(0, 0, 0); vy = 0;
-    v.style.opacity = 0; afficherHeure();
-  }, 300);
-}
-function legende() {
-  const e = document.getElementById("perso");
-  if (e && joueur) e.textContent = joueur.nom + (joueur.fantome ? " · forme fantôme" : "");
-}
-const touches = {};
-window.addEventListener("keydown", (e) => {
-  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
-  if (!touches[e.code] && e.code === "Space") sautDemande = 0.15;          // petite mémoire de la touche
-  if (!touches[e.code] && (e.code === "KeyE" || e.code === "Tab")) basculer();
-  if (!touches[e.code] && e.code === "KeyC") changerPerso();
-  if (!touches[e.code] && e.code === "KeyT") marquer();
-  if (!touches[e.code] && e.code === "KeyF" && joueur) { formeFantome(joueur, !joueur.fantome); legende(); }
-  touches[e.code] = true;
-});
-window.addEventListener("keyup", (e) => { touches[e.code] = false; });
-window.addEventListener("blur", () => { for (const k in touches) touches[k] = false; });
-let sourisActive = 0;
-canvas.addEventListener("pointermove", (e) => { if (e.buttons) sourisActive = 1.2; });
-
-// Réglages du déplacement, en mètres et en secondes.
-const R = { marche: 1.9, course: 4.2, accel: 14, frein: 18, accelAir: 4, virage: 9, gravite: 20, saut: 6.0 };
-
-const corps = BABYLON.MeshBuilder.CreateBox("corpsJoueur", { size: 0.1 }, scene);   // volume de collision, invisible
-corps.isVisible = false; corps.isPickable = false;
-corps.position.set(-0.3, 0.83, -2.5);
-corps.ellipsoid = new V3(0.27, 0.8, 0.27);
-let joueur = null, ami = null, spectre = null, t = 0;
-let cap = Math.PI;                    // direction regardée (0 = vers +Z) ; au départ, vers le fond du couloir
-const vit = new V3(0, 0, 0);          // vitesse horizontale
-let vy = 0, auSol = true, sautDemande = 0, penche = 0;
-
-function ecart(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
-function tournerVers(actuel, voulu, k) { return actuel + ecart(actuel, voulu) * k; }
-
-scene.onBeforeRenderObservable.add(() => {
-  if (!joueur) return;
-  const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
-  t += dt; sourisActive = Math.max(0, sourisActive - dt); sautDemande = Math.max(0, sautDemande - dt);
-
-  // 1. direction voulue, relative à la caméra
-  const av = (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0);
-  const co = (touches.KeyD || touches.ArrowRight ? 1 : 0) - (touches.KeyA || touches.ArrowLeft ? 1 : 0);
-  const devant = cam.target.subtract(cam.position); devant.y = 0; devant.normalize();
-  const droite = V3.Cross(BABYLON.Axis.Y, devant);
-  const dir = devant.scale(av).add(droite.scale(co));
-  const veut = dir.lengthSquared() > 0.001;
-  if (veut) dir.normalize();
-  const course = touches.ShiftLeft || touches.ShiftRight;
-
-  // 2. inertie : la vitesse rejoint la vitesse voulue, elle ne saute pas
-  const cible = veut ? dir.scale(course ? R.course : R.marche) : V3.Zero();
-  const delta = cible.subtract(vit);
-  const pas = (auSol ? (veut ? R.accel : R.frein) : R.accelAir) * dt;
-  if (delta.length() <= pas) vit.copyFrom(cible); else vit.addInPlace(delta.normalize().scale(pas));
-  const allure = Math.hypot(vit.x, vit.z);
-
-  // 3. saut et gravité
-  if (auSol && sautDemande > 0) { vy = R.saut; auSol = false; sautDemande = 0; }
-  vy -= R.gravite * dt;
-  const yAvant = corps.position.y;
-  corps.moveWithCollisions(new V3(vit.x * dt, vy * dt, vit.z * dt));
-  const tombe = vy < 0 && corps.position.y - yAvant > vy * dt * 0.5;
-  if (tombe) { auSol = true; vy = -1.5; } else if (vy < -3) auSol = false;
-  if (vy > 0 && corps.position.y - yAvant < vy * dt * 0.5) vy = 0;                 // tête contre une poutre
-
-  // 4. le corps se tourne vers là où il va, à vitesse de virage limitée, et s'incline dans le virage
-  let tourne = 0;
-  if (veut) {
-    const voulu = Math.atan2(dir.x, dir.z);
-    const e = ecart(cap, voulu);
-    tourne = Math.sign(e) * Math.min(Math.abs(e), R.virage * dt * (auSol ? 1 : 0.4));
-    cap += tourne;
-  }
-  penche += ((-tourne / dt) * 0.018 * Math.min(1, allure / R.marche) - penche) * Math.min(1, dt * 8);
-  joueur.pivot.position.set(corps.position.x, corps.position.y - 0.8 + (joueur.fantome ? 0.04 + 0.03 * Math.sin(t * 1.6) : 0), corps.position.z);
-  joueur.pivot.rotation.set(0, cap, Math.max(-0.2, Math.min(0.2, penche)));
-
-  // 4 bis. le temps de la boucle avance ; à 16 h tout recommence
-  const avant = Math.floor(heure);
-  heure += dt * (BOUCLE.fin - BOUCLE.debut) / BOUCLE.duree;
-  if (heure >= BOUCLE.fin) reboucler(); else if (Math.floor(heure) !== avant) afficherHeure();
-  // 4 ter. chaque pas au sol laisse une touche de peinture (pas en forme fantôme)
-  const tr = joueur.trace;
-  if (auSol && !joueur.fantome && allure > 0.3) {
-    const d = tr.dernier ? Math.hypot(corps.position.x - tr.dernier.x, corps.position.z - tr.dernier.z) : 9;
-    if (d > (allure > 2.6 ? 0.75 : 0.42)) {
-      tr.pied = -tr.pied; tr.dernier = { x: corps.position.x, z: corps.position.z };
-      poser(tr, corps.position.x + Math.cos(cap) * 0.09 * tr.pied, corps.position.z - Math.sin(cap) * 0.09 * tr.pied, cap, 0.15, 0.32);
+    let pieceLumieres = null;
+    function majLumieres(forcer) {
+      const p = typeof pieceActuelle === "function" && joueur ? pieceActuelle() : "hall";
+      if (p === pieceLumieres && !forcer) return;
+      pieceLumieres = p;
+      const m = MONDES[courant], f = p === "cour" ? [0.66, 0.74, 0.92] : m.fond;       // dehors : le ciel de fin d'après-midi
+      scene.clearColor = new BABYLON.Color4(...f, 1); scene.fogColor = new BABYLON.Color3(...f); scene.fogDensity = p === "cour" ? 0.006 : m.brume;
+      poserBougies(p);
     }
-  }
 
-  // 5. animation choisie d'après la vitesse réelle, pas d'après les touches
-  if (!auSol) jouer(joueur, "Course", 0.35);
-  else if (allure < 0.15) jouer(joueur, "Repos");
-  else if (allure < 2.6) jouer(joueur, "Marche", Math.max(0.5, allure / 1.45));
-  else jouer(joueur, "Course", allure / 3.6);
+    // ---------------------------------------------------------------- rendu : bloom, grain, vignette (pipeline natif)
+    const pipe = new BABYLON.DefaultRenderingPipeline("rendu", true, scene, [cam]);
+    pipe.fxaaEnabled = true;
+    pipe.bloomEnabled = true; pipe.bloomThreshold = 0.72; pipe.bloomWeight = 0.35; pipe.bloomKernel = 48; pipe.bloomScale = 0.5;
+    pipe.grainEnabled = true; pipe.grain.intensity = 7; pipe.grain.animated = true;
+    pipe.imageProcessing.vignetteEnabled = true; pipe.imageProcessing.vignetteWeight = 1.6;
+    pipe.imageProcessing.toneMappingEnabled = false;
 
-  // 6. caméra : suit le personnage, revient doucement derrière lui, évite les murs
-  const viser = new V3(corps.position.x, corps.position.y + 0.52, corps.position.z);
-  cam.target = V3.Lerp(cam.target, viser, Math.min(1, dt * 7));
-  if (allure > 0.5 && sourisActive === 0) {
-    const derriere = Math.atan2(-vit.z, -vit.x);
-    const e = ecart(cam.alpha, derriere);
-    cam.alpha += e * Math.abs(Math.sin(e)) * dt * 0.9;       // rien si on court vers la caméra : pas de demi-tour brutal
-  }
-  const vers = cam.position.subtract(cam.target).normalize();
-  const touche = scene.pickWithRay(new BABYLON.Ray(cam.target, vers, rayonVoulu + 0.3), (m) => m.checkCollisions && m.isEnabled());
-  const r = touche && touche.hit ? Math.max(0.7, touche.distance - 0.25) : rayonVoulu;
-  cam.radius += (Math.min(r, rayonVoulu) - cam.radius) * Math.min(1, dt * 10);
+    // ---------------------------------------------------------------- les deux mondes
+    const MONDES = {
+      fantome: { nom: "Monde fantôme", fond: [0.045, 0.06, 0.09], brume: 0.05, ciel: [0.42, 0.52, 0.8], cielI: 0.55, sol: [0.2, 0.12, 0.06], soleil: [0.5, 0.65, 1.0], soleilI: 0.7, ombre: 0.35, bougies: true },
+      humain: { nom: "Monde humain", fond: [0.80, 0.70, 0.52], brume: 0.012, ciel: [1.0, 0.93, 0.8], cielI: 1.1, sol: [0.55, 0.4, 0.25], soleil: [1.0, 0.85, 0.62], soleilI: 2.2, ombre: 0.45, bougies: false },
+    };
+    const racines = { fantome: [], humain: [] };         // une racine par pièce et par monde
+    const seulement = { fantome: [], humain: [] };       // nœuds visibles dans un seul monde
+    // Le monde ne se choisit pas : tant que la boucle tient, Sam et Inès sont des fantômes parmi les fantômes.
+    // Ils ne retrouvent le monde humain, et leur corps, qu'une fois la boucle brisée (brief).
+    // Pour les essais seulement : ?test dans l'adresse rend la touche E, et ?monde=humain démarre côté humain.
+    const ESSAI = new URLSearchParams(location.search).has("test");
+    let courant = ESSAI && new URLSearchParams(location.search).get("monde") === "humain" ? "humain" : "fantome";
 
-  // 7. la jeune fille fantôme flotte et regarde le joueur
-  if (spectre) {
-    spectre.pivot.position.y = 0.05 + 0.05 * Math.sin(t * 1.3);
-    const d = corps.position.subtract(spectre.pivot.position);
-    spectre.pivot.rotation.y = tournerVers(spectre.pivot.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 1.5));
-  }
-});
+    function montrer(nom) {
+      courant = nom;
+      const m = MONDES[nom];
+      for (const k in racines) racines[k].forEach((r) => r.setEnabled(k === nom));
+      PORTES.forEach((p) => p.battants.forEach((m) => m.setEnabled(m.name.includes("_" + nom + "_"))));   // détachés de leur racine pour tourner
+      for (const k in seulement) seulement[k].forEach((n) => n.setEnabled(k === nom));
+      scene.clearColor = new BABYLON.Color4(...m.fond, 1);
+      scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogColor = new BABYLON.Color3(...m.fond); scene.fogDensity = m.brume;
+      ciel.diffuse = new BABYLON.Color3(...m.ciel); ciel.groundColor = new BABYLON.Color3(...m.sol); ciel.intensity = m.cielI;
+      soleil.diffuse = new BABYLON.Color3(...m.soleil); soleil.intensity = m.soleilI;
+      matOmbre.alpha = m.ombre;
+      majLumieres(true);
+      if (typeof majCendres === "function") majCendres(true);
+      document.getElementById("monde").textContent = m.nom;
+      [joueur, ami, ...pnjs].forEach((p) => { if (p && !!p.fantome !== (nom === "fantome")) formeFantome(p, nom === "fantome"); });
+      placerPnj();
+      legende();
+    }
+    function basculer() {
+      const v = document.getElementById("voile");
+      v.style.opacity = 0.85;
+      setTimeout(() => { montrer(courant === "fantome" ? "humain" : "fantome"); v.style.opacity = 0; }, 250);
+    }
 
-// ---------------------------------------------------------------- chargement
-(async () => {
-  await Promise.all(Object.keys(MONDES).map(async (k) => {
-    const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", "lycee_" + k + ".glb", scene);
-    racines[k] = r.meshes[0];
-    r.meshes.forEach((m) => { m.checkCollisions = true; m.freezeWorldMatrix(); });
-  }));
-  joueur = await charger("eleve_garcon.glb"); joueur.nom = "Le garçon";
-  ami = await charger("eleve_fille.glb"); ami.nom = "La fille";
-  joueur.depart = { x: -0.3, z: -2.5, cap: Math.PI }; ami.depart = { x: 1.55, z: -8.6, cap: -1.9 };
-  joueur.trace = creerTrace("garcon", [0.88, 0.58, 0.18]); ami.trace = creerTrace("fille", [0.86, 0.36, 0.32]);
-  ami.pivot.position.set(1.55, 0, -8.6); ami.pivot.rotation.y = -1.9; jouer(ami, "Repos");
-  spectre = await charger("jeune_fille_fantome.glb", false);
-  spectre.pivot.position.set(0.5, 0.05, -20); jouer(spectre, "Repos", 0.6);
-  spectre.meshes.forEach((m) => {
-    ombres.removeShadowCaster(m);
-    if (m.material) { m.material.alpha = 0.5; m.material.transparencyMode = 2; m.material.emissiveColor = new BABYLON.Color3(0.45, 0.65, 1.0); m.material.backFaceCulling = true; }
-  });
-  seulement.fantome.push(spectre.pivot);
-  montrer(courant); legende();
-  window.ETAT = () => ({ heure: +(heure / 60).toFixed(2), boucle, traces: joueur.trace.n + ami.trace.n, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
-  window.PRET = true;
-})();
+    // ---------------------------------------------------------------- personnages
+    async function charger(fichier) {
+      const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", fichier, scene);
+      const pivot = new BABYLON.TransformNode("pivot_" + fichier, scene);
+      r.meshes[0].parent = pivot;
+      const anims = {};
+      r.animationGroups.forEach((g) => {
+        g.stop(); anims[g.name] = g;
+        g.targetedAnimations.forEach((t) => { t.animation.enableBlending = true; t.animation.blendingSpeed = 0.12; });
+      });
+      r.meshes.forEach((m) => {
+        m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
+        if (/teeth/i.test(m.name)) { m.setEnabled(false); return; }        // dents : 7 120 triangles jamais visibles (audit)
+        if (m.material) m.material.maxSimultaneousLights = 8;
+        if (m.getTotalVertices() > 0) ombres.addShadowCaster(m);
+      });
+      return { pivot, anims, meshes: r.meshes, anim: null };
+    }
+    // PNJ : un modèle n'est chargé qu'une fois, puis copié (géométrie et textures partagées, squelette et matériaux propres).
+    const conteneurs = {};
+    async function instancier(fichier) {
+      if (!conteneurs[fichier]) conteneurs[fichier] = await BABYLON.SceneLoader.LoadAssetContainerAsync("./", fichier, scene);
+      const e = conteneurs[fichier].instantiateModelsToScene((n) => n, true, { doNotInstantiate: true });
+      const pivot = new BABYLON.TransformNode("pivot_pnj_" + fichier, scene);
+      e.rootNodes.forEach((r) => { r.parent = pivot; });
+      const anims = {};
+      e.animationGroups.forEach((g) => { g.stop(); anims[g.name] = g; });
+      const meshes = e.rootNodes.flatMap((r) => r.getChildMeshes(false));
+      meshes.forEach((m) => {
+        m.isPickable = false; m.alwaysSelectAsActiveMesh = true;
+        if (/teeth/i.test(m.name)) m.setEnabled(false); else if (m.material) m.material.maxSimultaneousLights = 8;
+      });
+      return { pivot, anims, meshes, anim: null };
+    }
+    function jouer(p, nom, vitesse = 1) {
+      if (p.anim !== nom) { for (const k in p.anims) p.anims[k].stop(); p.anims[nom].start(true, vitesse); p.anim = nom; }
+      p.anims[nom].speedRatio = vitesse;
+    }
+    // Précompilation : chaque matériau est compilé avant d'être vu, pendant le chargement ou derrière le voile de fin.
+    // (Mesure du 15/12 : sans cela, la première apparition des PNJ redevenus humains arrêtait l'image 165 ms.)
+    function prechauffer() {
+      const taches = [];
+      scene.meshes.forEach((m) => {
+        if (!m.material || !m.getTotalVertices || m.getTotalVertices() === 0) return;
+        taches.push(m.material.forceCompilationAsync(m).catch(() => { }));
+      });
+      taches.push(ombres.forceCompilationAsync().catch(() => { }));
+      return Promise.race([Promise.all(taches), new Promise((r) => setTimeout(r, 4000))]);   // jamais bloquant
+    }
+    // Forme fantôme : le même personnage, translucide et bleuté, sans ombre portée. On garde les réglages d'origine pour revenir.
+    function formeFantome(p, oui) {
+      p.fantome = oui;
+      p.meshes.forEach((m) => {
+        const mat = m.material; if (!mat) return;
+        if (!mat._origine) mat._origine = { alpha: mat.alpha, mode: mat.transparencyMode, emissif: mat.emissiveColor.clone(), albedo: mat.albedoColor.clone(), pre: mat.needDepthPrePass };
+        const o = mat._origine;
+        if (oui) {
+          if (o.mode !== 1) { mat.alpha = 0.55; mat.transparencyMode = 2; mat.needDepthPrePass = true; }   // cheveux, cils : découpe conservée
+          mat.emissiveColor = new BABYLON.Color3(0.16, 0.26, 0.48); mat.albedoColor = new BABYLON.Color3(0.6, 0.76, 1.0);
+          ombres.removeShadowCaster(m, false);
+        } else {
+          mat.alpha = o.alpha; mat.transparencyMode = o.mode; mat.needDepthPrePass = o.pre;
+          mat.emissiveColor = o.emissif.clone(); mat.albedoColor = o.albedo.clone();
+          if (m.getTotalVertices() > 0) ombres.addShadowCaster(m, false);
+        }
+      });
+    }
+    // Changer de personnage : l'autre élève devient le joueur, là où il se trouve ; le premier reste sur place.
+    function changerPerso() {
+      if (!joueur || !ami) return;
+      joueur.pivot.rotation.set(0, cap, 0); jouer(joueur, "Repos");
+      [joueur, ami] = [ami, joueur]; fil.length = 0; if (typeof tuto !== "undefined") tuto.vu.perso = true;
+      corps.position.set(joueur.pivot.position.x, joueur.pivot.position.y + 0.83, joueur.pivot.position.z);
+      cap = joueur.pivot.rotation.y; vit.set(0, 0, 0); vy = 0; penche = 0;
+      legende();
+    }
+    function legende() {
+      const e = document.getElementById("perso");
+      if (e && joueur) e.textContent = joueur.nom;
+      const n = document.getElementById("nomPerso"); if (n && joueur) n.textContent = joueur.nom;
+    }
+    const touches = {};
+    window.addEventListener("keydown", (e) => {
+      if (calque(e)) return;
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
+      if (!touches[e.code] && e.code === "Space") sautDemande = 0.15;          // petite mémoire de la touche
+      if (ESSAI && !touches[e.code] && e.code === "KeyE") basculer();
+      if (!touches[e.code] && e.code === "KeyC") changerPerso();
+      if (!touches[e.code] && (e.code === "KeyR" || e.code === "Enter")) interagir();
+      if (!touches[e.code] && e.code === "KeyJ") basculerCarnet();
+      if (!touches[e.code] && e.code === "KeyH") basculerAide();
+      if (!touches[e.code] && e.code === "KeyG") coupDePouce();
+      if (e.code === "Escape") { if (carnetOuvert || aideOuverte) { basculerCarnet(false); basculerAide(false); } else if (ficheOuverte()) fermerFiche(); else ouvrirMenu(); }
+      touches[e.code] = true;
+    });
+    window.addEventListener("keyup", (e) => { touches[e.code] = false; });
+    window.addEventListener("blur", () => { for (const k in touches) touches[k] = false; });
+    let sourisActive = 0;
+    canvas.addEventListener("pointermove", (e) => { if (e.buttons) sourisActive = 1.8; });   // la vue attend 1,8 s avant de revenir derrière le personnage
 
-document.getElementById("bascule").onclick = basculer;
-engine.runRenderLoop(() => scene.render());
-window.addEventListener("resize", () => engine.resize());
-</script>
+    // Réglages du déplacement, en mètres et en secondes.
+    const R = { marche: 1.9, course: 4.2, accel: 14, frein: 18, accelAir: 4, virage: 9, gravite: 20, saut: 6.0 };
+
+    const corps = BABYLON.MeshBuilder.CreateBox("corpsJoueur", { size: 0.1 }, scene);   // volume de collision, invisible
+    corps.isVisible = false; corps.isPickable = false;
+    corps.position.set(1.0, 0.83, 8.0);
+    corps.ellipsoid = new V3(0.27, 0.8, 0.27);
+    let joueur = null, ami = null, spectre = null, t = 0;
+    const pnjs = [];
+    let cap = Math.PI;                    // direction regardée (0 = vers +Z) ; au départ, vers le fond du couloir
+    const vit = new V3(0, 0, 0);          // vitesse horizontale
+    let vy = 0, auSol = true, sautDemande = 0, penche = 0, pasFaits = 0;
+
+    // Garde-fous. Les murs arrêtent déjà le joueur ; ces zones sont la ceinture de sécurité : si un saut, un angle de mur
+    // ou une image trop longue le poussent ailleurs, il revient à sa dernière position sûre. Mesurées en jeu le 15/12
+    // (centre du joueur, mobilier ôté), puis resserrées de 2 à 4 cm pour qu'un saut ne pose pas le joueur sur un appui
+    // de fenêtre ou un soubassement. [x min, x max, z min, z max, monde ou null]
+    const ZONES = [
+      [-2.25, 2.29, -29.71, 2.6, null],        // couloir
+      [-6.71, 6.71, 2.2, 15.91, null],         // hall
+      [-10.55, -2.84, -11.09, -3.95, null],    // salle de classe
+      [-12.81, -2.84, -24.51, -12.89, null],   // bibliothèque
+      [-2.9, -2.2, -7.9, -7.1, null],          // embrasure de la salle de classe
+      [-2.9, -2.2, -18.6, -17.8, null],        // embrasure de la bibliothèque
+      [-1.27, 1.27, 15.85, 17.35, "humain"],   // grande porte, ouverte une fois la boucle brisée
+      [-14.3, 14.3, 17.28, 37.44, "humain"],   // cour
+    ];
+    function dansZones(x, z, marge = 0) {
+      for (const [x0, x1, z0, z1, monde] of ZONES) if ((!monde || monde === courant) && x >= x0 - marge && x <= x1 + marge && z >= z0 - marge && z <= z1 + marge) return true;
+      return false;
+    }
+    const sur = new V3(1.0, 0.83, 8.0);                      // dernière position sûre, au sol
+    let retours = 0, bords = 0, tPerche = 0, tSuspendu = 0, xAv = 1.0, zAv = 8.0;   // rappels et arrêts au bord (pour les essais) ; temps passé perché
+    function garder(dt) {
+      const p = corps.position;
+      const fini = Number.isFinite(p.x + p.y + p.z);
+      // au bord d'une zone (un mur un peu plus mince à hauteur de saut) : on reste où l'on était, sans à-coup
+      if (fini && !dansZones(p.x, p.z) && dansZones(xAv, zAv)) {
+        if (dansZones(p.x, zAv)) p.z = zAv; else if (dansZones(xAv, p.z)) p.x = xAv; else { p.x = xAv; p.z = zAv; }   // on glisse le long du bord
+        bords++;
+      }
+      tPerche = auSol && p.y > 1.45 ? tPerche + dt : 0;      // posé à plus de 60 cm du sol : meuble, appui de fenêtre
+      if (!fini || !dansZones(p.x, p.z) || p.y < -1.5 || p.y > 4 || tPerche > 0.3 || tSuspendu > 0.6) {
+        garder.cause = !fini ? "nombre" : tPerche > 0.3 ? "perché" : tSuspendu > 0.6 ? "suspendu" : !dansZones(p.x, p.z) ? "hors zone" : "hauteur";
+        p.copyFrom(sur); vit.set(0, 0, 0); vy = 0; auSol = true; tPerche = 0; tSuspendu = 0; retours++;
+      } else if (auSol && p.y < 1.0) sur.copyFrom(p);
+      xAv = p.x; zAv = p.z;
+    }
+    function ecart(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+    function tournerVers(actuel, voulu, k) { return actuel + ecart(actuel, voulu) * k; }
+
+    scene.onBeforeRenderObservable.add(() => {
+      if (!joueur) return;
+      cadence();
+      const dt = Math.max(0.001, Math.min(engine.getDeltaTime() / 1000, 0.05));   // jamais nul : une division par zéro effacerait le personnage
+      t += dt; sourisActive = Math.max(0, sourisActive - dt); sautDemande = Math.max(0, sautDemande - dt);
+
+      // 1. direction voulue, relative à la caméra
+      const av = (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0);
+      const co = (touches.KeyD || touches.ArrowRight ? 1 : 0) - (touches.KeyA || touches.ArrowLeft ? 1 : 0);
+      const devant = cam.target.subtract(cam.position); devant.y = 0; devant.normalize();
+      const droite = V3.Cross(BABYLON.Axis.Y, devant);
+      const dir = devant.scale(av).add(droite.scale(co));
+      const veut = dir.lengthSquared() > 0.001;
+      if (veut) dir.normalize();
+      const course = touches.ShiftLeft || touches.ShiftRight;
+
+      // 2. inertie : la vitesse rejoint la vitesse voulue, elle ne saute pas
+      const cible = veut ? dir.scale(course ? R.course : R.marche) : V3.Zero();
+      const delta = cible.subtract(vit);
+      const pas = (auSol ? (veut ? R.accel : R.frein) : R.accelAir) * dt;
+      if (delta.length() <= pas) vit.copyFrom(cible); else vit.addInPlace(delta.normalize().scale(pas));
+      const allure = Math.hypot(vit.x, vit.z);
+      if (auSol && allure > 0.4) { pasFaits += allure * dt; if (pasFaits > (allure > 2.6 ? 1.25 : 0.74)) { pasFaits = 0; son("pas"); } } else if (auSol) pasFaits = 0.5;
+
+      // 3. saut et gravité
+      if (auSol && sautDemande > 0) { vy = R.saut; auSol = false; sautDemande = 0; }
+      vy -= R.gravite * dt;
+      const yAvant = corps.position.y;
+      corps.moveWithCollisions(new V3(vit.x * dt, vy * dt, vit.z * dt));
+      // Au sol : la chute est arrêtée ET il y a bien un sol sous les pieds. Sans le second test, frotter un mur en l'air
+      // comptait comme un atterrissage et redonnait un saut : on grimpait aux murs (essai du robot, 15/12).
+      const stoppe = vy < 0 && corps.position.y - yAvant > vy * dt * 0.5;
+      let tombe = stoppe;
+      if (stoppe && !auSol) {
+        const dessous = scene.pickWithRay(new BABYLON.Ray(corps.position, V3.Down(), 1.4), (m) => m.checkCollisions && m.isVisible && m.isEnabled());
+        tombe = !!(dessous && dessous.hit);
+      }
+      tSuspendu = stoppe && !tombe ? tSuspendu + dt : 0;       // arrêté en l'air, sans sol dessous
+      if (tombe) { if (!auSol && vy < -2.5) son("chute"); auSol = true; vy = -1.5; } else if (vy < -3) auSol = false;
+      if (vy < -25) vy = -25;
+      if (vy > 0 && corps.position.y - yAvant < vy * dt * 0.5) vy = 0;                 // tête contre une poutre
+      garder(dt);
+
+      // 4. le corps se tourne vers là où il va, à vitesse de virage limitée, et s'incline dans le virage
+      let tourne = 0;
+      if (veut) {
+        const voulu = Math.atan2(dir.x, dir.z);
+        const e = ecart(cap, voulu);
+        tourne = Math.sign(e) * Math.min(Math.abs(e), R.virage * dt * (auSol ? 1 : 0.4));
+        cap += tourne;
+      }
+      penche += ((-tourne / dt) * 0.018 * Math.min(1, allure / R.marche) - penche) * Math.min(1, dt * 8);
+      joueur.pivot.position.set(corps.position.x, corps.position.y - 0.8 + (joueur.fantome ? 0.04 + 0.03 * Math.sin(t * 1.6) : 0), corps.position.z);
+      joueur.pivot.rotation.set(0, cap, Math.max(-0.2, Math.min(0.2, penche)));
+
+      // 5. animation choisie d'après la vitesse réelle, pas d'après les touches
+      if (!auSol) jouer(joueur, "Course", 0.35);
+      else if (allure < 0.15) jouer(joueur, "Repos");
+      else if (allure < 2.6) jouer(joueur, "Marche", Math.max(0.5, allure / 1.45));
+      else jouer(joueur, "Course", allure / 3.6);
+
+      // 6. caméra : suit le personnage, revient doucement derrière lui, évite les murs
+      const viser = new V3(corps.position.x, corps.position.y + 0.52, corps.position.z);
+      // suivi : vif à l'horizontale, amorti à la verticale (un saut ne secoue pas l'image)
+      const kh = Math.min(1, dt * 9), kv = Math.min(1, dt * 3.5);
+      cam.target.set(cam.target.x + (viser.x - cam.target.x) * kh, cam.target.y + (viser.y - cam.target.y) * kv, cam.target.z + (viser.z - cam.target.z) * kh);
+      if (allure > 0.5 && sourisActive === 0) {
+        const derriere = Math.atan2(-vit.z, -vit.x);
+        const e = ecart(cam.alpha, derriere);
+        cam.alpha += e * Math.abs(Math.sin(e)) * dt * 1.1;       // rien si on court vers la caméra : pas de demi-tour brutal
+      }
+      const sb = Math.sin(cam.beta);                           // direction calculée, et non lue sur l'image précédente
+      const vers = new V3(Math.cos(cam.alpha) * sb, Math.cos(cam.beta), Math.sin(cam.alpha) * sb);
+      const touche = scene.pickWithRay(new BABYLON.Ray(cam.target, vers, rayonVoulu + 0.3), (m) => m.checkCollisions && m.isVisible && m.isEnabled());
+      let r = touche && touche.hit ? Math.max(0.7, touche.distance - 0.25) : rayonVoulu;
+      // la caméra ne sort ni par une fenêtre ni par une porte fermée : on la rapproche tant qu'elle est hors des zones
+      for (let k = 0; k < 6 && r > 0.7 && !dansZones(cam.target.x + vers.x * r, cam.target.z + vers.z * r, 0.22); k++) r = Math.max(0.7, r - 0.45);
+      const rc = Math.min(r, rayonVoulu);                      // elle se rapproche d'un coup (jamais derrière un mur), s'éloigne en douceur
+      cam.radius = rc < cam.radius ? rc : cam.radius + (rc - cam.radius) * Math.min(1, dt * 10);
+
+      // 7. boucle, porte, quêtes
+      majJeu(dt);
+
+      // 8. la jeune fille fantôme flotte et regarde le joueur
+      if (spectre) {
+        spectre.pivot.position.y = 0.05 + 0.05 * Math.sin(t * 1.3);
+        const d = corps.position.subtract(spectre.pivot.position);
+        const h = horaireFantome(minutesBoucle()), vers = spectre.enRoute && h ? new V3(h.position[0] - spectre.pivot.position.x, 0, h.position[1] - spectre.pivot.position.z) : d;
+        spectre.pivot.rotation.y = tournerVers(spectre.pivot.rotation.y, Math.atan2(vers.x, vers.z), Math.min(1, dt * 1.5));
+      }
+      majPnj(dt); majAmi(dt);
+    });
+
+    // ---------------------------------------------------------------- LA BOUCLE : 9 h → 16 h, puis tout recommence
+    // Réglage dans quetes.js (brief : 10 minutes réelles, de 9 h à 16 h). ?vitesse=20 dans l'adresse pour tester plus vite.
+    function enMinutes(txt) { const [h, m] = txt.split(":").map(Number); return h * 60 + m; }
+    const QB = (window.QUETES && window.QUETES.boucle) || { debut: "09:00", fin: "16:00", minutesReelles: 10 };
+    const BOUCLE = { debut: enMinutes(QB.debut), fin: enMinutes(QB.fin), dureeReelle: QB.minutesReelles * 60, alerte: enMinutes(QB.fin) - 15 };
+    const vitesse = Math.max(0.1, +(new URLSearchParams(location.search).get("vitesse") || 1));
+    let tBoucle = 0, nBoucle = 1, enReset = false, enPause = true, boucleBrisee = false;
+    const DEPART = new V3(1.0, 0.83, 8.0), DEPART_AMI = new V3(-5.7, 0, 7.4), CAP_AMI = -Math.PI / 2;   // le hall ; Inès près du banc
+    function minutesBoucle() { return BOUCLE.debut + Math.min(1, tBoucle / BOUCLE.dureeReelle) * (BOUCLE.fin - BOUCLE.debut); }
+    function texteHeure(m) { const h = Math.floor(m / 60), mn = Math.floor(m % 60); return String(h).padStart(2, "0") + ":" + String(mn).padStart(2, "0"); }
+
+
+    function annoncer(gros, petit, duree = 2600) {
+      const a = document.getElementById("annonce");
+      a.querySelector("big").textContent = gros; a.querySelector("span").textContent = petit;
+      a.style.opacity = 1; clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.style.opacity = 0), duree);
+    }
+    function departBoucle() {
+      annoncer("09:00", nBoucle === 1 ? "Première boucle" : "Boucle " + nBoucle + " · ce que vous avez compris reste", 3000); sonnerie();
+      const r = Q.reveils || [];                              // une pensée au réveil : l'histoire avance même quand on recommence
+      if (nBoucle > 1 && r.length) { const l = r[Math.min(nBoucle - 2, r.length - 1)]; setTimeout(() => fiche(l[0], "«\u00a0" + l[1] + "\u00a0»", "Boucle " + nBoucle + " · 9 h"), 3200); }
+    }
+
+    // La sonnerie de l'école, synthétisée dans le navigateur (aucun fichier son, donc aucun droit à gérer).
+    let audio = null, maitre = null, tamponBruit = null;
+    // Tout le son est fabriqué dans le navigateur (Web Audio) : aucun fichier, donc aucun droit à gérer.
+    function ctxSon() {
+      if (typeof sonActif !== "undefined" && !sonActif) return null;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === "suspended") audio.resume();
+        if (!maitre) {
+          maitre = audio.createGain(); maitre.gain.value = 0.9; maitre.connect(audio.destination);
+          const n = audio.sampleRate * 2; tamponBruit = audio.createBuffer(1, n, audio.sampleRate);
+          const d = tamponBruit.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return audio;
+      } catch (e) { return null; }
+    }
+    function reglerSon() { if (maitre) maitre.gain.setTargetAtTime(sonActif ? 0.9 : 0, audio.currentTime, 0.08); if (sonActif) ambiance(); }
+    // Une note : onde, fréquence, départ, durée, volume. Un souffle : bruit filtré, avec glissement du filtre.
+    function note(f, t0, duree, vol, type = "sine", sortie) {
+      const ac = audio, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+      o.connect(g).connect(sortie || maitre); o.start(t0); o.stop(t0 + duree + 0.05);
+    }
+    function souffle(t0, duree, vol, type, f0, f1, q = 1) {
+      const ac = audio, b = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      b.buffer = tamponBruit; b.loop = true; fl.type = type; fl.Q.value = q;
+      fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1 || f0, t0 + duree);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.02, duree / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree);
+      b.connect(fl).connect(g).connect(maitre); b.start(t0, Math.random()); b.stop(t0 + duree + 0.05);
+    }
+    const SONS = {
+      pas: (t) => souffle(t, 0.09, joueur && joueur.fantome ? 0.05 : 0.11, "lowpass", 380 + Math.random() * 260, 160),           // un fantôme marche plus sourd
+      chute: (t) => { souffle(t, 0.14, 0.14, "lowpass", 500, 120); },
+      porte: (t) => { souffle(t, 0.75, 0.07, "bandpass", 420, 150, 7); note(70, t + 0.7, 0.25, 0.12); },                          // grincement, puis le battant bute
+      ferme: (t) => { souffle(t, 0.1, 0.1, "bandpass", 900, 500, 4); note(120, t, 0.12, 0.06, "square"); },                        // serrure qui résiste
+      indice: (t) => { note(880, t, 0.9, 0.05); note(1318.5, t + 0.09, 1.1, 0.04); },
+      page: (t) => souffle(t, 0.28, 0.06, "highpass", 1800, 3800),
+      prise: (t) => { note(1568, t, 0.35, 0.05, "triangle"); note(2093, t + 0.05, 0.4, 0.03); },
+      clic: (t) => note(620, t, 0.07, 0.035, "triangle"),
+      voix: (t) => { for (let i = 0; i < 3; i++) note(200 + Math.random() * 70, t + i * 0.075, 0.07, 0.035, "triangle"); },        // un murmure, pas des mots
+      juste: (t) => { [440, 523.25, 659.25, 880].forEach((f, i) => note(f, t + i * 0.11, 1.4, 0.05)); },
+      faux: (t) => { note(98, t, 0.5, 0.1); note(92.5, t, 0.5, 0.07); },
+      pouce: (t) => { note(659.25, t, 0.8, 0.04); note(987.8, t + 0.12, 1.0, 0.035); },
+      feu: (t) => {                                              // le brasier du prologue : un grondement qui retombe, des craquements
+        souffle(t, 11, 0.13, "lowpass", 420, 110); souffle(t, 9, 0.05, "bandpass", 1400, 500, 0.7);
+        for (let i = 0; i < 46; i++) { const u = t + Math.pow(Math.random(), 1.6) * 9.5; souffle(u, 0.03 + Math.random() * 0.04, 0.05 + Math.random() * 0.09, "highpass", 1800 + Math.random() * 2600, 900); }
+      },
+      boucle: (t) => { souffle(t, 1.5, 0.1, "lowpass", 180, 5000); note(55, t, 1.6, 0.1); },                                       // 16 h : tout est aspiré
+      fin: (t) => { [220, 277.2, 329.6, 440, 554.4, 659.25].forEach((f, i) => note(f, t + i * 0.16, 3.2, 0.05)); },
+    };
+    function son(nom) { const ac = ctxSon(); if (!ac || !SONS[nom]) return; try { SONS[nom](ac.currentTime + 0.01); } catch (e) { /* pas de son : le jeu continue */ } }
+    // L'ambiance : le vent dans le lycée vide, un bourdon grave, et un motif de boîte à musique qui se répète avec son écho.
+    // Quand la boucle est brisée, le bourdon se tait et le motif passe en majeur.
+    let amb = null;
+    function ambiance() {
+      const ac = ctxSon(); if (!ac || amb) return;
+      try {
+        const vent = ac.createBufferSource(), fv = ac.createBiquadFilter(), gv = ac.createGain(), lfo = ac.createOscillator(), pl = ac.createGain();
+        vent.buffer = tamponBruit; vent.loop = true; fv.type = "lowpass"; fv.frequency.value = 340; gv.gain.value = 0.035;
+        lfo.frequency.value = 0.07; pl.gain.value = 0.02; lfo.connect(pl).connect(gv.gain);
+        vent.connect(fv).connect(gv).connect(maitre); vent.start(); lfo.start();
+        const gb = ac.createGain(); gb.gain.value = 0.028; gb.connect(maitre);
+        [55, 82.6].forEach((f) => { const o = ac.createOscillator(); o.frequency.value = f; o.connect(gb); o.start(); });
+        const echo = ac.createDelay(1.5), retour = ac.createGain(), gm = ac.createGain();                 // l'écho du titre : chaque note revient, plus faible
+        echo.delayTime.value = 0.52; retour.gain.value = 0.42; gm.gain.value = 1; gm.connect(maitre); gm.connect(echo); echo.connect(retour).connect(echo); echo.connect(maitre);
+        amb = { gb, gm, pas: 0 };
+        const MINEUR = [329.6, 440, 523.25, 493.9, 0, 440, 329.6, 0, 293.7, 440, 523.25, 659.25, 0, 587.3, 493.9, 0, 0, 0, 0, 0];
+        const MAJEUR = [329.6, 440, 554.4, 493.9, 0, 440, 329.6, 0, 369.99, 440, 554.4, 659.25, 0, 587.3, 554.4, 0, 0, 0, 0, 0];
+        setInterval(() => {
+          if (!sonActif || menuOuvert || enPause || audio.state !== "running") return;
+          amb.gb.gain.setTargetAtTime(0, audio.currentTime, 1.5);           // le bourdon se tait : la musique des défis porte la boucle
+          if (!boucleBrisee) return;                                        // le motif à la boîte à musique ne revient qu'à la fin, en majeur
+          const f = MAJEUR[amb.pas++ % MAJEUR.length]; if (!f) return;
+          const t0 = audio.currentTime + 0.05; note(f, t0, 2.6, 0.035, "sine", amb.gm); note(f * 2, t0, 1.2, 0.01, "triangle", amb.gm);
+        }, 860);
+      } catch (e) { amb = null; }
+    }
+    // Deux morceaux fournis par l'équipe, en fondu enchaîné : le fond pendant l'exploration, l'autre quand un défi se joue
+    // (à moins de 6 m de ce que demande l'étape en cours d'un défi, ou carnet ouvert sur une question à trancher).
+    const musique = new Audio("audio/defis.mp3"), fond = new Audio("audio/fond.mp3");
+    [musique, fond].forEach((m) => { m.loop = true; m.volume = 0; m.preload = "auto"; });
+    function enDefi() {
+      try {
+        if (carnetOuvert && (Q.questions || []).some((q) => questionVisible(q) && !resolues.has(q.id))) return true;
+        for (const d of Q.defis) {
+          if (!d.defi || !defiRevele(d) || !defiDispo(d) || defiFini(d)) continue;
+          if (ciblesEtape(d, etapeCourante(d)).some((c) => Math.hypot(c[0] - corps.position.x, c[2] - corps.position.z) < 6)) return true;
+        }
+      } catch (e) { }
+      return false;
+    }
+    setInterval(() => {
+      const joue = typeof sonActif !== "undefined" && sonActif && !enPause && !menuOuvert && !boucleBrisee && !document.hidden;
+      const defi = joue && enDefi();
+      [[musique, defi ? 0.2 : 0], [fond, joue && !defi ? 0.22 : 0]].forEach(([m, veut]) => {
+        const v = m.volume + (veut - m.volume) * 0.12;
+        m.volume = Math.max(0, Math.min(1, Math.abs(veut - v) < 0.004 ? veut : v));
+        if (veut && m.paused) m.play().catch(() => { });
+        else if (!veut && !m.paused && m.volume < 0.01) m.pause();
+      });
+    }, 120);
+    function sonnerie(duree = 2.8) {
+      if (typeof sonActif !== "undefined" && !sonActif) return;
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === "suspended") audio.resume();
+        const ac = audio, t0 = ac.currentTime + 0.05;
+        const sortie = ac.createGain();
+        sortie.gain.setValueAtTime(0, t0); sortie.gain.linearRampToValueAtTime(0.16, t0 + 0.04);
+        sortie.gain.setValueAtTime(0.16, t0 + duree - 0.25); sortie.gain.linearRampToValueAtTime(0, t0 + duree);
+        const marteau = ac.createGain(); marteau.gain.value = 0.55;                      // le battant frappe le timbre ~22 fois par seconde
+        const lfo = ac.createOscillator(); lfo.type = "square"; lfo.frequency.value = 22;
+        const prof = ac.createGain(); prof.gain.value = 0.45; lfo.connect(prof).connect(marteau.gain);
+        [[1240, 1, "triangle"], [2790, 0.4, "sine"], [4130, 0.18, "sine"], [620, 0.25, "sine"]].forEach(([f, g, type]) => {
+          const o = ac.createOscillator(); o.type = type; o.frequency.value = f;
+          const og = ac.createGain(); og.gain.value = g; o.connect(og).connect(marteau); o.start(t0); o.stop(t0 + duree);
+        });
+        marteau.connect(sortie).connect(ac.destination); ambiance(); lfo.start(t0); lfo.stop(t0 + duree);
+      } catch (e) { /* pas de son disponible : le jeu continue */ }
+    }
+
+    // Écran d'ouverture : l'incendie, la boucle. La boucle démarre (avec la sonnerie) quand on le quitte.
+    // Deux temps : l'écran titre (le logo), puis le prologue. La boucle démarre (avec la sonnerie) quand on quitte le prologue.
+    let etapeIntro = "cartons", iCarton = -1, tCarton = 0, tEcrit = 0;
+    // L'ouverture : qui présente, dans quel cadre, à quoi s'attendre. Les cartons défilent pendant que le lycée se charge.
+    function cartonSuivant() {
+      if (etapeIntro !== "cartons") return;
+      const C = (window.QUETES || {}).ouverture || [], el = document.getElementById("cartons");
+      clearTimeout(tCarton); clearTimeout(tEcrit); iCarton++;
+      if (iCarton >= C.length) {                                 // fin de l'ouverture : l'écran titre
+        // le carton s'efface pour de bon (son opacité est posée en ligne : la classe seule ne suffirait pas), puis le titre arrive
+        etapeIntro = "titre"; el.style.opacity = 0; el.classList.add("cache"); setTimeout(() => { el.innerHTML = ""; el.style.display = "none"; }, 700);
+        document.getElementById("titre").classList.remove("cache"); return;
+      }
+      const c = C[iCarton];
+      el.style.opacity = 0;
+      tEcrit = setTimeout(() => {
+        el.innerHTML = (c.petit ? "<small>" + c.petit + "</small>" : "") + (c.gros ? "<big>" + c.gros + "</big>" : "") + (c.lignes || []).map((l) => "<p>" + l + "</p>").join("") + (c.bas ? '<div class="filets">' + c.bas + "</div>" : "");
+        el.style.opacity = 1;
+      }, iCarton ? 450 : 0);
+      tCarton = setTimeout(cartonSuivant, 4200);
+    }
+    if (new URLSearchParams(location.search).has("sansintro")) { etapeIntro = "titre"; document.getElementById("cartons").style.display = "none"; document.getElementById("titre").classList.remove("cache"); } else cartonSuivant();
+    function ouvrirIntro() {
+      const h = (window.QUETES && window.QUETES.histoire) || { titre: "", lignes: [] };
+      const el = document.getElementById("intro"), appel = document.getElementById("etatIntro");
+      document.getElementById("prologue").innerHTML = '<img class="sceau" src="interface/sceau.webp" alt=""><h1>' + h.titre + '</h1><div class="filets">Prologue</div>' + h.lignes.map((l) => "<p>" + l + "</p>").join("");
+      appel.textContent = ""; appel.classList.add("pret"); el.classList.add("menu");
+      el.onclick = () => { if (etapeIntro === "cartons") cartonSuivant(); else if (etapeIntro === "prologue") fermerIntro(); };
+      dessinerTitre();
+    }
+    // Le menu de l'écran titre : Commencer, Commandes, Options, Crédits. Flèches ou Z/S, Entrée ; la souris marche aussi.
+    let ecranTitre = "racine", choixTitre = 0, sensib = 1;
+    const SENSIB = [["lente", 1250], ["normale", 850], ["vive", 600]];
+    function reglerCamera() { cam.angularSensibilityX = SENSIB[sensib][1]; cam.angularSensibilityY = SENSIB[sensib][1] * 1.35; }
+    const COMMANDES = [["Z Q S D · flèches", "marcher"], ["Maj", "courir"], ["Espace", "sauter"], ["Souris", "regarder autour"], ["R", "examiner, ouvrir, parler"], ["C", "jouer l’autre élève"], ["J", "carnet"], ["1 à 9", "choisir un sujet"], ["G", "coup de pouce, si proposé"], ["Échap", "pause"]];
+    function lignesTitre() {
+      return ecranTitre === "racine" ? [["jouer", "Commencer"], ["commandes", "Commandes"], ["options", "Options"], ["credits", "Crédits"]]
+        : ecranTitre === "options" ? [["son", "Son", sonActif ? "activé" : "coupé"], ["camera", "Caméra", SENSIB[sensib][0]], ["retour", "Retour"]] : [["retour", "Retour"]];
+    }
+    function dessinerTitre() {
+      document.getElementById("intro").classList.remove("large");
+      const texte = ecranTitre === "commandes" ? COMMANDES.map((c) => "<p><b>" + c[0] + "</b>" + c[1] + "</p>").join("")
+        : ecranTitre === "credits" ? ((C) => '<h5>' + C.cadre + '</h5>' +
+          C.lignes.map((l) => "<p><b>" + l[0] + "</b>" + l[1] + "</p>").join("") + '<p class="seul">Le jeu ne collecte aucune donnée.</p>')(window.QUETES.credits) : "";
+      document.getElementById("menuTitre").innerHTML = (texte ? '<div class="texte">' + texte + "</div>" : "") +
+        lignesTitre().map(([id, t, info], k) => '<button data-m="' + id + '" class="' + (k === choixTitre ? "choisi" : "") + '">' + t + (info ? "<small>" + info + "</small>" : "") + "</button>").join("");
+    }
+    function actionTitre(id) {
+      son("clic"); if (id === "jouer") { fermerIntro(); return; }
+      if (id === "retour") { ecranTitre = "racine"; choixTitre = 0; }
+      else if (id === "son") { sonActif = !sonActif; reglerSon(); }
+      else if (id === "camera") { sensib = (sensib + 1) % 3; reglerCamera(); }
+      else { ecranTitre = id; choixTitre = 0; }
+      dessinerTitre();
+    }
+    function toucheTitre(code) {
+      const L = lignesTitre();
+      if (["ArrowUp", "KeyW"].includes(code)) choixTitre = (choixTitre + L.length - 1) % L.length;
+      else if (["ArrowDown", "KeyS"].includes(code)) choixTitre = (choixTitre + 1) % L.length;
+      else if (["Enter", "Space", "KeyR"].includes(code)) { actionTitre(L[choixTitre][0]); return; }
+      else if (code === "Escape" && ecranTitre !== "racine") { actionTitre("retour"); return; }
+      dessinerTitre();
+    }
+    document.getElementById("menuTitre").addEventListener("click", (e) => { const b = e.target.closest("button"); e.stopPropagation(); if (b && joueur) actionTitre(b.dataset.m); });
+    document.getElementById("menuTitre").addEventListener("mousemove", (e) => { const b = e.target.closest("button"); if (!b) return; const k = [...b.parentNode.querySelectorAll("button")].indexOf(b); if (k !== choixTitre) { choixTitre = k; dessinerTitre(); } });
+    function fermerIntro() {
+      const el = document.getElementById("intro");
+      if (!enPause || !joueur) return;
+      if (etapeIntro === "cartons") { iCarton = 99; cartonSuivant(); }
+      if (etapeIntro === "titre") {                              // du logo au prologue
+        etapeIntro = "prologue"; el.classList.remove("menu"); el.classList.add("feu"); window.FEU0 = performance.now(); son("feu"); document.getElementById("etatIntro").textContent = "Appuyer sur une touche";
+        document.getElementById("titre").classList.add("cache"); document.getElementById("prologue").classList.remove("cache");
+        return;
+      }
+      etapeIntro = "jeu";
+      el.style.opacity = 0; setTimeout(() => (el.style.display = "none"), 1000);
+      enPause = false; departBoucle();
+      document.body.classList.remove("accueil"); document.body.classList.add("joue");   // le rappel des touches s'efface
+    }
+    // Braises : de petites étincelles qui montent, sur l'écran titre, le menu et les annonces. Rien n'est dessiné en jeu.
+    (() => {
+      const cv = document.getElementById("braises"), g = cv.getContext("2d"); let P = [], avant = 0;
+      const actif = () => (document.getElementById("intro").style.display !== "none" && document.getElementById("intro").style.opacity !== "0") ||
+        document.getElementById("menu").classList.contains("vu") || +document.getElementById("annonce").style.opacity > 0.5;
+      function pas(t) {
+        requestAnimationFrame(pas);
+        const dt = Math.min(0.05, (t - avant) / 1000 || 0); avant = t;
+        const on = actif() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!on && !P.length) { if (cv.width) { cv.width = 0; } return; }
+        const w = innerWidth, h = innerHeight;
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        g.clearRect(0, 0, w, h);
+        // Pendant le prologue : feu = 1 au début (brasier), 0 après une douzaine de secondes (il ne reste que la cendre qui tombe).
+        const pro = on && document.getElementById("intro").classList.contains("feu") && document.getElementById("intro").style.opacity !== "0";
+        const feu = pro ? Math.max(0, 1 - (performance.now() - (window.FEU0 || 0)) / 12000) : 0;
+        for (let n = 0; n < Math.round(feu * 7); n++) if (P.length < 620) P.push({ x: w * Math.random(), y: h * (0.75 + 0.3 * Math.random()), v: 60 + 240 * Math.random() * feu, d: Math.random() * 6.28, r: 0.7 + 2.2 * Math.random(), vie: 0, duree: 1.6 + 3 * Math.random(), clair: Math.random() < 0.4 });
+        if (pro && feu < 0.75 && Math.random() < 0.5 && P.length < 620) P.push({ x: w * Math.random(), y: -8, v: -(18 + 30 * Math.random()), d: Math.random() * 6.28, r: 0.8 + 1.6 * Math.random(), vie: 0, duree: 9 + 6 * Math.random(), cendre: true });
+        if (on && P.length < 110 && Math.random() < 0.55) P.push({ x: w * (0.18 + 0.64 * Math.random()), y: h * (0.62 + 0.42 * Math.random()), v: 14 + 38 * Math.random(), d: Math.random() * 6.28, r: 0.6 + 1.5 * Math.random(), vie: 0, duree: 3 + 4 * Math.random(), clair: Math.random() < 0.25 });
+        g.globalCompositeOperation = "lighter";
+        P = P.filter((p) => (p.vie += dt) < p.duree);
+        for (const p of P) {
+          p.y -= p.v * dt; p.d += dt * 1.3; p.x += Math.sin(p.d) * 9 * dt;
+          const k = p.vie / p.duree, a = Math.sin(Math.PI * k) * (p.clair ? 0.95 : 0.7);
+          g.globalCompositeOperation = p.cendre ? "source-over" : "lighter";
+          g.fillStyle = p.cendre ? "rgba(176,172,168," + a * 0.6 + ")" : p.clair ? "rgba(255,196,130," + a + ")" : "rgba(232,116,52," + a + ")";
+          g.beginPath(); g.arc(p.x, p.y, p.r * (1 - 0.5 * k), 0, 6.283); g.fill();
+        }
+      }
+      requestAnimationFrame(pas);
+    })();
+    // Les flammes du prologue : un shader de feu (bruit fractal qui monte), dessiné à demi-définition sur son propre canevas.
+    // La hauteur du feu suit le récit : il monte d'un coup, tient cinq secondes, puis retombe et couve.
+    (() => {
+      const cv = document.getElementById("flammes"), gl = cv.getContext("webgl", { premultipliedAlpha: true, alpha: true });
+      if (!gl || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; uniform vec2 r; uniform float t, f;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3. - 2. * u);
+      return mix(mix(h(i), h(i + vec2(1., 0.)), u.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), u.x), u.y); }
+    float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n(p); p *= 2.03; a *= .5; } return s; }
+    void main(){
+      vec2 uv = gl_FragCoord.xy / r; float x = uv.x * r.x / r.y;
+      float q = fbm(vec2(x * 2.6, uv.y * 1.8 - t * 1.5));                       // les grandes langues de feu
+      float w = fbm(vec2(x * 5.5 + q * 1.7, uv.y * 3.6 - t * 2.9 + q * 1.2));   // les flammèches, tordues par les grandes
+      float haut = f * (.5 + .34 * fbm(vec2(x * 1.3, t * .7)));                 // la hauteur varie le long de l'écran
+      float c = clamp(w * 1.3 + (haut - uv.y) / max(haut, .04) * 1.5 - .95, 0., 1.);
+      c *= smoothstep(0., .06, f) * smoothstep(haut * 1.25, haut * .2, uv.y - w * .12);
+      vec3 col = mix(vec3(.55, .05, 0.), vec3(1., .43, .06), smoothstep(0., .45, c));
+      col = mix(col, vec3(1., .86, .5), smoothstep(.78, 1.3, c + w * .35));
+      gl_FragColor = vec4(col * c, c);
+    }`));
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      const uR = gl.getUniformLocation(pr, "r"), uT = gl.getUniformLocation(pr, "t"), uF = gl.getUniformLocation(pr, "f");
+      window.hauteurFeu = (sec) => sec < 0.5 ? sec / 0.5 : sec < 5 ? 1 : Math.max(0.16, 1 - (sec - 5) / 7 * 0.84);
+      (function pas() {
+        requestAnimationFrame(pas);
+        const el = document.getElementById("intro");
+        if (!el.classList.contains("feu") || el.style.display === "none") { if (cv.width > 1) { cv.width = cv.height = 1; } return; }
+        const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+        const sec = (performance.now() - (window.FEU0 || 0)) / 1000;
+        gl.uniform2f(uR, w, h); gl.uniform1f(uT, sec); gl.uniform1f(uF, window.hauteurFeu(sec));
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      })();
+    })();
+    // Calques plein écran : ils prennent le clavier tant qu'ils sont ouverts.
+    function calque(e) {
+      if (menuOuvert) {
+        const B = [...document.querySelectorAll("#menuBoite button")];
+        if (e.code === "Escape" && !boucleBrisee) fermerMenu();
+        else if (["ArrowUp", "KeyW"].includes(e.code)) { choixMenu = (choixMenu + B.length - 1) % B.length; dessinerMenu(boucleBrisee); }
+        else if (["ArrowDown", "KeyS"].includes(e.code)) { choixMenu = (choixMenu + 1) % B.length; dessinerMenu(boucleBrisee); }
+        else if (["Enter", "Space"].includes(e.code) && !e.repeat && B[choixMenu]) B[choixMenu].click();
+        e.preventDefault(); return true;
+      }
+      if (enPause) {
+        e.preventDefault(); if (e.repeat || ["ShiftLeft", "ShiftRight", "MetaLeft", "MetaRight", "AltLeft", "ControlLeft"].includes(e.code)) return true;
+        if (etapeIntro === "cartons") cartonSuivant(); else if (etapeIntro === "titre") { if (joueur) toucheTitre(e.code); } else fermerIntro();
+        return true;
+      }
+      if (pageOuverte) { if (["KeyR", "Escape", "Enter"].includes(e.code)) fermerPage(); e.preventDefault(); return true; }
+      if (carnetOuvert && !["KeyJ", "Escape"].includes(e.code)) { e.preventDefault(); return true; }
+      if (dialogue) {                                         // un dialogue : chiffre = sujet ; Échap, R ou Entrée = fermer ; on peut aussi s'éloigner
+        const k = /^(Digit|Numpad)([1-9])$/.exec(e.code);
+        if (k) { if (!e.repeat) poserSujet(+k[2] - 1); e.preventDefault(); return true; }
+        if (["Escape", "KeyR", "Enter"].includes(e.code)) { if (!e.repeat) fermerDialogue(); e.preventDefault(); touches[e.code] = true; return true; }
+      }
+      return false;
+    }
+    // 16 h : voile, retour au départ. Les indices, étapes et pièces débloquées restent (c'est la mémoire de Sam & Inès).
+    function finBoucle() {
+      if (finAtteinte()) { finJeu(); return; }
+      enReset = true;
+      const v = document.getElementById("voile");
+      v.style.transition = "opacity 1.2s"; v.style.opacity = 1;
+      annoncer("16:00", "Tout recommence", 2400); son("boucle");
+      setTimeout(() => {
+        nBoucle++; tBoucle = 0; PORTES.forEach((p) => { p.ouverture = 0; p.voulue = 0; });
+        if (spectre) { const h = horaireFantome(BOUCLE.debut); if (h) spectre.pivot.position.set(h.position[0], 0.05, h.position[1]); }
+        placerPnj(); sac.clear(); for (const k in verrous) delete verrous[k]; fermerDialogue(); fermerFiche();
+        Q.defis.forEach((d) => { if (!defiFini(d)) d.etapes.forEach((e) => { if (e.parBoucle) faites.delete(d.id + "/" + e.id); }); });
+        dessinAuTableau = false; ecrireTableau(); majPiste(); if (carnetOuvert) dessinerCarnet();
+        corps.position.copyFrom(DEPART); cap = Math.PI; vit.set(0, 0, 0); vy = 0;
+        ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.set(0, CAP_AMI, 0); jouer(ami, "Repos"); fil.length = 0;
+        cam.alpha = Math.PI / 2; cam.beta = 1.3;
+        v.style.opacity = 0;
+        setTimeout(() => { v.style.transition = "opacity .25s"; enReset = false; departBoucle(); }, 1200);
+      }, 1500);
+    }
+
+    // ---------------------------------------------------------------- horloges du décor : aiguilles animées par la boucle
+    const horloges = [];
+    const matAiguille = new BABYLON.StandardMaterial("aiguille", scene);
+    matAiguille.diffuseColor = BABYLON.Color3.Black(); matAiguille.specularColor = BABYLON.Color3.Black(); matAiguille.emissiveColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+    function creerHorloge(centre, normale, lh, lm) {
+      const aig = (nom, lg, ep) => {
+        const m = BABYLON.MeshBuilder.CreateBox(nom, { width: ep, height: lg, depth: 0.008 }, scene);
+        m.material = matAiguille; m.isPickable = false; m.rotationQuaternion = new BABYLON.Quaternion();
+        return { m, lg };
+      };
+      return { centre, n: normale.normalize(), droite: V3.Cross(BABYLON.Axis.Y, normale.scale(-1)).normalize(), h: aig("aigHeure", lh, 0.04), mn: aig("aigMinute", lm, 0.025) };
+    }
+    function poserAiguille(hl, a, angle, decal) {           // angle : sens horaire depuis midi, vu de face
+      const d = BABYLON.Axis.Y.scale(Math.cos(angle)).add(hl.droite.scale(Math.sin(angle)));
+      a.m.rotationQuaternion = BABYLON.Quaternion.RotationQuaternionFromAxis(V3.Cross(d, hl.n), d, hl.n);
+      a.m.position = hl.centre.add(d.scale(a.lg / 2 - 0.03)).add(hl.n.scale(decal));
+    }
+    function majHorloges(minutes) {
+      const h = (minutes / 60) % 12, mn = minutes % 60;
+      horloges.forEach((hl) => {
+        const arretee = hl.arreteeChezFantomes && courant === "fantome" && !boucleBrisee;      // l'indice « L'horloge arrêtée »
+        const hh = arretee ? 4 : h, mm = arretee ? 0 : mn;
+        poserAiguille(hl, hl.h, hh / 12 * 2 * Math.PI, 0.02); poserAiguille(hl, hl.mn, mm / 60 * 2 * Math.PI, 0.028);
+      });
+    }
+
+    // ---------------------------------------------------------------- les portes du couloir : salle de classe, bibliothèque
+    // Chaque battant tourne autour de sa charnière (côté opposé à la poignée). La bibliothèque a ses horaires (quetes.js).
+    const PORTES = [["porte_classe", "Classe", -7.5, null], ["porte_biblio", "Biblio", -18.2, "bibliotheque"]].map(([id, nom, z, piece]) => {
+      const charniere = new BABYLON.TransformNode("charniere" + nom, scene);
+      charniere.position.set(-2.565, 0, z - 0.625);
+      return { id, nom, charniere, devant: new V3(-2.1, 0, z), seuil: new V3(-2.95, 0, z), piece, battants: [], ouverture: 0, voulue: 0 };
+    });
+    const porte = (id) => PORTES.find((p) => p.id === id);
+    function majPorte(dt) {
+      const hb = (Q.horaires || {}).bibliotheque, m = minutesBoucle();
+      PORTES.forEach((p) => {
+        // 14 h : la bibliothèque ferme ; la porte se rabat si personne n'est dans l'embrasure
+        if (p.piece && hb && p.voulue === 1 && m > enMinutes(hb[1]) && dH(corps.position, p.seuil) > 1.1) p.voulue = 0;
+        p.ouverture += Math.sign(p.voulue - p.ouverture) * Math.min(Math.abs(p.voulue - p.ouverture), dt * 1.4);
+        p.charniere.rotation.y = -1.75 * (1 - Math.pow(1 - p.ouverture, 2));
+        p.battants.forEach((b) => { b.checkCollisions = p.ouverture < 0.5; });
+      });
+    }
+    function porteOuverteA(p) {                                // la bibliothèque n'ouvre qu'à ses heures, mais on sort toujours
+      const h = p.piece && (Q.horaires || {})[p.piece];
+      if (!h || pieceActuelle() === p.piece) return true;
+      const m = minutesBoucle(); return m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
+    }
+
+    // ---------------------------------------------------------------- quêtes : indices → pistes → défis (données : quetes.js)
+    const Q = window.QUETES || {};
+    Q.defis = (Q.defis || []).concat((Q.souvenirs || []).map((d) => Object.assign({ souvenir: true }, d)));   // souvenirs : facultatifs
+    Q.indices = Q.indices || []; Q.pistes = Q.pistes || {};
+    const sac = new Set();                                   // ce qu'on a en poche ; se vide à 16 h
+    const faites = new Set(), trouves = new Set(), pistes = new Set();
+    const regards = new Set(), temoignages = new Set();     // « indice/Sam » : qui l'a regardé ; « pnj/indice » : qui en a parlé
+    const resolues = new Set(), reponses = {}, questionsVues = new Set();
+    // Une erreur coûte une heure d'horloge : un groupe d'objets ou une question se ferme jusqu'à l'heure suivante.
+    const verrous = {};
+    function verrouille(g) { return !!verrous[g] && minutesBoucle() < verrous[g]; }
+    function verrouiller(g) { verrous[g] = Math.min(BOUCLE.fin, (Math.floor(minutesBoucle() / 60) + 1) * 60); return heureCourte(verrous[g]); }
+    function heureCourte(m) { return Math.floor(m / 60) + " h"; }
+    const tAide = {}, aides = new Set();                    // secondes sans avancer, par quête ; quêtes dont le coup de pouce est demandé
+    const defi = (id) => Q.defis.find((d) => d.id === id);
+    const dH = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);                       // distance au sol
+    function pieceA(p) {
+      if (p.z > 16.3) return "cour";
+      if (p.z > 2.45) return "hall";
+      if (p.x < -3.35) return p.z > -12.0 ? "salle_classe" : "bibliotheque";
+      return "couloir";
+    }
+    function pieceActuelle() { return pieceA(corps.position); }
+    function dansZone(z) {
+      const pt = porte(z); if (pt) return dH(corps.position, pt.devant) < 1.7;
+      return pieceActuelle() === z;
+    }
+    function defiFini(d) { return !!d && d.etapes.every((e) => faites.has(d.id + "/" + e.id)); }
+    function defiDispo(d) { return (d.requiert || []).every((id) => defiFini(defi(id))); }
+    function defiRevele(d) { return !d.revelePar || [].concat(d.revelePar).every((p) => pistes.has(p)) || d.etapes.some((e) => faites.has(d.id + "/" + e.id)); }
+    function etapeCourante(d) { return d.etapes.find((e) => !faites.has(d.id + "/" + e.id)); }
+    function etapeDe(id) { const d = defi(id); return d && defiDispo(d) ? etapeCourante(d) : null; }
+
+    function apprendre(ids, muet) {
+      (ids || []).forEach((p) => {
+        if (pistes.has(p)) return;
+        pistes.add(p);
+        if (!muet) toast("Nouvelle piste", (Q.pistes[p] || {}).texte || p, "piste");
+        Q.defis.forEach((d) => { if (d.revelePar && [].concat(d.revelePar).includes(p) && defiRevele(d) && !defiFini(d)) toast("Nouveau défi · " + (d.qui || ""), d.titre, "defi"); });
+      });
+      majPiste(); if (carnetOuvert) dessinerCarnet();
+    }
+    function valider(d, e) {
+      faites.add(d.id + "/" + e.id); tAide[d.id] = 0; aides.delete(d.id);
+      if (defiFini(d)) {
+        son("juste");
+        if (d.annonce) annoncer(d.annonce[0], d.annonce[1], 4200);
+        else annoncer(d.defi ? "Défi réussi" : "C’est fait", d.titre, 3000);
+        apprendre(d.revele);
+        if (d.repare) setTimeout(() => { majCendres(); if (d.repare !== "couloir") toast("Pièce réparée", (Q.pieces || {})[d.repare] + " : les cendres ont disparu", "repare"); }, 1600);
+      }
+      majPiste(); if (carnetOuvert) dessinerCarnet();
+    }
+    function ensemble(e) {                                    // l'élève joué et l'autre, proches, dans la zone et l'horaire
+      if (!ami) return false;
+      const a = corps.position, b = ami.pivot.position;
+      const zoneOk = (p) => e.zone !== "horloge" || (p.z < -26 && Math.abs(p.x) < 2.6);
+      const m = minutesBoucle(), h = e.heures || ["00:00", "24:00"];
+      return zoneOk(a) && zoneOk(b) && dH(a, b) < 3.2 && m >= enMinutes(h[0]) && m <= enMinutes(h[1]);
+    }
+    // Les questions du carnet : on choisit une réponse par ligne, puis on conclut. Une erreur ferme la question jusqu'à l'heure suivante.
+    function questionVisible(q) { const c = q.si || {}; return (c.indices || []).every((i) => trouves.has(i)) && (c.defis || []).every((id) => defiFini(defi(id))); }
+    function conclure(q) {
+      const r = reponses[q.id] || [];
+      if (resolues.has(q.id) || verrouille(q.id) || q.parts.some((_, k) => r[k] === undefined)) return;
+      son(q.parts.every((pt, k) => r[k] === pt.bon) ? "juste" : "faux");
+      if (q.parts.every((pt, k) => r[k] === pt.bon)) { resolues.add(q.id); toast("Déduction", q.conclusion, "piste"); apprendre(q.revele, true); }
+      else { const h = verrouiller(q.id); delete reponses[q.id]; toast("Ça ne tient pas", "Quelque chose cloche dans ce raisonnement. Laissez-le reposer jusqu’à " + h + ".", ""); }
+      majPiste(); dessinerCarnet();
+    }
+    function majQuestions() {
+      for (const q of Q.questions || []) if (!questionsVues.has(q.id) && questionVisible(q)) { questionsVues.add(q.id); toast(q.de || "Une question se pose", q.titre + " · carnet (J)", "defi"); majPiste(); }
+    }
+    // L'apprentissage des commandes : une seule consigne à l'écran, qui s'efface dès qu'on l'a faite. Jamais de liste.
+    const tuto = { i: -1, t: 0, dist: 0, vu: {}, fini: !(Q.apprentissage || []).length };
+    function majTuto(dt) {
+      if (tuto.fini) return;
+      const L = Q.apprentissage, el = document.getElementById("tuto");
+      if (nBoucle > 1 || boucleBrisee) { tuto.fini = true; el.classList.remove("vu"); return; }
+      tuto.t += dt; tuto.dist += Math.hypot(vit.x, vit.z) * dt;
+      const e = L[tuto.i];
+      const fait = !e ? tuto.t > 2.5 : e.id === "marcher" ? tuto.dist > 4 : e.id === "courir" ? tuto.t > 7 || touches.ShiftLeft || touches.ShiftRight
+        : e.id === "examiner" ? trouves.size > 0 : e.id === "perso" ? tuto.vu.perso : e.id === "carnet" ? tuto.vu.carnet : e.id === "parler" ? tuto.vu.parler : true;
+      if (!fait || tuto.t < 1.2) return;
+      tuto.i++; tuto.t = 0; tuto.dist = 0; el.classList.remove("vu");
+      const n = L[tuto.i]; if (!n) { tuto.fini = true; return; }
+      setTimeout(() => {
+        el.innerHTML = '<span class="k">' + n.touches.map((k) => "<kbd>" + k + "</kbd>").join("") + "</span><span>" + n.texte + "</span><i>" + (tuto.i + 1) + " / " + L.length + "</i>";
+        el.classList.add("vu");
+      }, 600);
+    }
+    // Le coup de pouce : proposé après trois minutes sans avancer sur une quête, jamais donné d'office.
+    function suivie(d) { return !d.mission && defiRevele(d) && defiDispo(d) && ouvert(d) && !defiFini(d); }
+    function aideDispo() {
+      let m = null;
+      for (const d of Q.defis) { const e = suivie(d) ? etapeCourante(d) : null; if (e && e.aide && !aides.has(d.id) && (tAide[d.id] || 0) >= (Q.aideApres || 180) && (!m || tAide[d.id] > tAide[m.id])) m = d; }
+      return m;
+    }
+    function majAide(dt) {
+      let change = false;
+      for (const d of Q.defis) { if (!suivie(d)) continue; const av = tAide[d.id] || 0; tAide[d.id] = av + dt; if (av < (Q.aideApres || 180) && tAide[d.id] >= (Q.aideApres || 180)) change = true; }
+      if (change) majPiste();
+    }
+    function coupDePouce(d) {
+      d = d || aideDispo(); if (!d || enReset || enPause || boucleBrisee) return;
+      const e = etapeCourante(d); if (!e || !e.aide) return;
+      son("pouce"); aides.add(d.id); fiche("Coup de pouce", e.aide, d.titre); majPiste(); if (carnetOuvert) dessinerCarnet();
+    }
+    // Un souvenir ne commence que lorsque son indice l'a ouvert : avant, rien ne s'y coche tout seul.
+    function ouvert(d) { return !d.souvenir || [].concat(d.revelePar || []).every((p) => pistes.has(p)); }
+    function verifierEtapes() {
+      for (const d of Q.defis) {
+        if (!defiDispo(d) || !ouvert(d)) continue;
+        const e = etapeCourante(d); if (!e) continue;
+        const ok = (e.type === "zone" && dansZone(e.zone)) || (e.type === "perso" && joueur.nom === e.perso) ||
+          (e.type === "piste" && pistes.has(e.piste)) || (e.type === "ensemble" && ensemble(e)) ||
+          (e.type === "monde" && courant === e.monde);
+        if (ok) valider(d, e);
+      }
+    }
+    function restantes(d, e) { return e.cibles.filter((c) => !faites.has(d.id + "/" + e.id + "/" + c)); }
+    function texteEtape(d, e) { return e.type === "tous" ? e.texte + " (" + (e.cibles.length - restantes(d, e).length) + " / " + e.cibles.length + ")" : e.texte; }
+    function signaler(type, cible) {
+      for (const d of Q.defis) {
+        if (!defiDispo(d) || !ouvert(d)) continue;
+        const e = etapeCourante(d);
+        if (e && e.type === "tous" && type === "interaction" && e.cibles.includes(cible) && defiRevele(d)) {
+          faites.add(d.id + "/" + e.id + "/" + cible);
+          if (!restantes(d, e).length) valider(d, e); else { majPiste(); if (carnetOuvert) dessinerCarnet(); }
+          continue;
+        }
+        if (e && e.type === type && e.cible === cible && (!e.perso || e.perso === joueur.nom)) valider(d, e);
+      }
+    }
+    // Ce qu'on affiche en haut à droite : le défi en cours, sinon la dernière piste ouverte.
+    function majPiste() {
+      const el = document.getElementById("piste"), avant = el.innerHTML;
+      majPisteTexte();
+      if (el.innerHTML !== avant) montrerPiste();
+    }
+    // L'objectif n'occupe pas l'écran en permanence : il apparaît quand il change, puis s'efface. J, H ou un coup de pouce le rappellent.
+    function montrerPiste() {
+      const el = document.getElementById("piste"); el.classList.remove("discret"); clearTimeout(montrerPiste.t);
+      montrerPiste.t = setTimeout(() => { if (!aideDispo()) el.classList.add("discret"); }, 9000);
+    }
+    function majPisteTexte() {
+      const el = document.getElementById("piste");
+      if (boucleBrisee) { el.innerHTML = '<b>Fin</b><span>' + Q.fin.titre + "</span>"; return; }
+      const d = Q.defis.find((x) => defiRevele(x) && defiDispo(x) && !defiFini(x) && etapeCourante(x).type !== "a_definir");
+      const nq0 = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id) && !verrouille(q.id)).length;
+      const pouce = (nq0 ? '<i class="q">J · ' + (nq0 > 1 ? nq0 + " questions" : "une question") + " à trancher</i>" : "") + (aideDispo() ? "<i>G · coup de pouce</i>" : "");
+      if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + texteEtape(d, etapeCourante(d)) + "</em>" + pouce; return; }
+      const nq = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id)).length;
+      el.innerHTML = "<b>Enquête</b><span>" + (nq ? "Une question attend dans le carnet." : "Observer, interroger, déduire.") + "</span><em>R : examiner, parler · J : carnet</em>" + pouce;
+    }
+
+    // ---------------------------------------------------------------- AIDES LUMINEUSES
+    // Rien ne brille pour montrer le chemin. Le halo (anneau au sol, colonne de lumière, lueur à hauteur de l'objet) n'apparaît
+    // que sur la cible d'une quête dont le joueur a demandé le coup de pouce, et s'éteint dès que l'étape est franchie.
+    function texDegrade(nom, dessiner) { const tx = new BABYLON.DynamicTexture(nom, 256, scene, true); dessiner(tx.getContext()); tx.update(); tx.hasAlpha = true; return tx; }
+    const texAnneau = texDegrade("haloAnneau", (g) => { const r = g.createRadialGradient(128, 128, 60, 128, 128, 126); r.addColorStop(0, "rgba(255,225,150,0)"); r.addColorStop(0.72, "rgba(255,225,150,.95)"); r.addColorStop(0.86, "rgba(255,210,120,.35)"); r.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+    const texLueur = texDegrade("haloLueur", (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 126); r.addColorStop(0, "rgba(255,238,190,.95)"); r.addColorStop(0.3, "rgba(255,220,140,.4)"); r.addColorStop(1, "rgba(255,210,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+    const texColonne = texDegrade("haloColonne", (g) => {
+      const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, "rgba(255,225,150,0)"); v.addColorStop(1, "rgba(255,225,150,.5)"); g.fillStyle = v; g.fillRect(0, 0, 256, 256);
+      const h = g.createLinearGradient(0, 0, 256, 0); h.addColorStop(0, "rgba(0,0,0,1)"); h.addColorStop(0.5, "rgba(0,0,0,0)"); h.addColorStop(1, "rgba(0,0,0,1)"); g.globalCompositeOperation = "destination-out"; g.fillStyle = h; g.fillRect(0, 0, 256, 256);
+    });
+    function matHalo(nom, tx) { const m = new BABYLON.StandardMaterial(nom, scene); m.emissiveTexture = tx; m.opacityTexture = tx; m.disableLighting = true; m.backFaceCulling = false; m.alphaMode = BABYLON.Engine.ALPHA_ADD; m.disableDepthWrite = true; m.fogEnabled = false; return m; }
+    const halos = Array.from({ length: 6 }, (_, i) => {
+      const racine = new BABYLON.TransformNode("halo" + i, scene);
+      const anneau = BABYLON.MeshBuilder.CreateGround("haloAnneau" + i, { width: 1.5, height: 1.5 }, scene); anneau.material = matHalo("haloAnneau" + i, texAnneau);
+      const colonne = BABYLON.MeshBuilder.CreatePlane("haloColonne" + i, { width: 0.55, height: 2.4 }, scene); colonne.material = matHalo("haloColonne" + i, texColonne); colonne.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
+      const lueur = BABYLON.MeshBuilder.CreatePlane("haloLueur" + i, { size: 0.7 }, scene); lueur.material = matHalo("haloLueur" + i, texLueur); lueur.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+      [anneau, colonne, lueur].forEach((m) => { m.parent = racine; m.isPickable = false; m.renderingGroupId = 0; });
+      racine.setEnabled(false);
+      return { racine, anneau, colonne, lueur };
+    });
+    // Où mène l'étape en cours d'un défi : une ou plusieurs positions [x, hauteur de l'objet, z].
+    function ciblesEtape(d, e) {
+      const P = (v, y) => [v.x, y === undefined ? v.y : y, v.z];
+      const obj = (id) => { const o = objets.find((x) => x.d.id === id); return o && objetVisible(o.d) ? [P(o.m.position)] : null; };
+      const pnj = (id) => { const n = pnjs.find((x) => "pnj_" + x.d.id === id); return n && n.pivot.isEnabled() ? [P(n.pivot.position, 1.2)] : []; };
+      if (e.type === "tous") return restantes(d, e).flatMap(pnj);
+      if (e.type === "piste") return Q.indices.filter((i) => (i.revele || []).includes(e.piste) && indicePresent(i)).map((i) => posIndice(i)).filter(Boolean).map((v) => P(v));
+      if (e.type === "ensemble") return [[0, 1.2, -28]];
+      const c = e.type === "zone" ? e.zone : e.cible;
+      if (porte(c)) return [P(porte(c).devant, 1.1)];
+      if (c === "salle_classe") return [P(porte("porte_classe").devant, 1.1)];
+      if (c === "bibliotheque") return [P(porte("porte_biblio").devant, 1.1)];
+      if (c === "tableau") return [[-10.5, 1.6, -7.5]];
+      if (c === "main") return ami ? [P(ami.pivot.position, 1.1)] : [];
+      return obj(c) || pnj(c);
+    }
+    function majHalos() {
+      const pts = [];
+      if (courant === "fantome" && !boucleBrisee && !enReset)
+        for (const d of Q.defis) {
+          if (!aides.has(d.id) || !defiRevele(d) || !defiDispo(d) || defiFini(d)) continue;      // seulement après un coup de pouce
+          pts.push(...ciblesEtape(d, etapeCourante(d)));
+        }
+      halos.forEach((h, i) => {
+        const p = pts[i]; h.racine.setEnabled(!!p); if (!p) return;
+        const k = 0.5 + 0.5 * Math.sin(t * 2.2 + i);
+        h.racine.position.set(p[0], 0, p[2]);
+        h.anneau.position.y = 0.03; h.anneau.scaling.setAll(0.85 + 0.25 * k); h.anneau.material.alpha = 0.45 + 0.4 * k;
+        h.colonne.position.y = 1.2; h.colonne.material.alpha = 0.5 + 0.3 * k;
+        h.lueur.position.y = p[1]; h.lueur.scaling.setAll(0.8 + 0.3 * k); h.lueur.material.alpha = 0.55 + 0.35 * k;
+      });
+    }
+
+    // ---------------------------------------------------------------- indices dans le décor : une lueur discrète, R pour examiner
+    const matIndice = new BABYLON.StandardMaterial("indice", scene);
+    matIndice.emissiveColor = new BABYLON.Color3(1.0, 0.86, 0.55); matIndice.disableLighting = true; matIndice.alpha = 0.8;
+    const reperes = Q.indices.filter((i) => i.position).map((i) => {
+      const s = BABYLON.MeshBuilder.CreateSphere("indice_" + i.id, { diameter: 0.07, segments: 10 }, scene);
+      s.position = V3.FromArray(i.position); s.material = matIndice; s.isPickable = false;
+      return { i, s };
+    });
+    function regard(i) { return i[joueur.nom === "Sam" ? "sam" : "ines"]; }
+    function indicePresent(i) {
+      if (i.cendre && pieceReparee(i.cendre)) return false;   // le tas a disparu avec la réparation de la pièce
+      if (trouves.has(i.id) && (!regard(i) || regards.has(i.id + "/" + joueur.nom))) return false;   // l'autre élève peut encore y poser son regard
+      if (i.monde && i.monde !== "les deux" && i.monde !== courant) return false;
+      if (i.heures) { const m = minutesBoucle(); if (m < enMinutes(i.heures[0]) || m > enMinutes(i.heures[1])) return false; }
+      return true;
+    }
+    function horaireFantome(m) { return (Q.fantome || []).find((h) => m >= enMinutes(h.de) && m < enMinutes(h.a)) || (Q.fantome || []).slice(-1)[0]; }
+    function majFantome(dt) {                                // elle traverse les murs : c'est une fantôme
+      if (!spectre) return;
+      const h = horaireFantome(minutesBoucle()); if (!h) return;
+      const p = spectre.pivot.position, c = new V3(h.position[0], p.y, h.position[1]);
+      const d = c.subtract(p), l = Math.hypot(d.x, d.z);
+      if (l > 0.05) { const k = Math.min(l, dt * 1.3) / l; p.x += d.x * k; p.z += d.z * k; spectre.enRoute = l > 0.4; } else spectre.enRoute = false;
+    }
+    // Les PNJ : fantômes à heures fixes pendant la boucle, humains à leur place une fois la boucle brisée.
+    function horairePnj(n, m) { return n.d.horaires.find((h) => m >= enMinutes(h.de) && m < enMinutes(h.a)) || n.d.horaires[n.d.horaires.length - 1]; }
+    function butPnj(n) { return courant === "humain" ? n.d.humain.position : horairePnj(n, minutesBoucle()).position; }
+    function placerPnj() { pnjs.forEach((n) => { const b = butPnj(n); n.pivot.position.set(b[0], 0, b[1]); n.enRoute = false; n.cle = b[0] + "/" + b[1]; n.route = []; }); }
+    // Un PNJ ne coupe plus à travers les murs : pour changer de pièce, il sort par la porte, longe le couloir et entre par la porte.
+    const PASSAGES = { hall: [[0, 3.6], [0, 1.2]], salle_classe: [[-3.9, -7.5], [-1.5, -7.5]], bibliotheque: [[-3.9, -18.2], [-1.5, -18.2]] };   // [dans la pièce, côté couloir]
+    function chemin(a, b) {
+      const pa = pieceA(a), pb = pieceA({ x: b[0], z: b[1] }), r = [];
+      if (pa !== pb && courant !== "humain") {
+        if (PASSAGES[pa]) r.push(PASSAGES[pa][0], PASSAGES[pa][1]);
+        if (PASSAGES[pb]) r.push(PASSAGES[pb][1], PASSAGES[pb][0]);
+      }
+      r.push(b); return r;
+    }
+    function majPnj(dt) {
+      pnjs.forEach((n, i) => {
+        const p = n.pivot.position, b = butPnj(n), cle = b[0] + "/" + b[1];
+        if (n.cle !== cle) { n.cle = cle; n.route = chemin(p, b); n.attente = 0.6 * i; }      // ils ne partent pas tous au même instant
+        const loin = dH(corps.position, p) > 22;                        // hors de vue : ni affiché, ni animé
+        if (n.pivot.isEnabled() === loin) n.pivot.setEnabled(!loin);
+        let dx = 0, dz = 0; n.enRoute = false;
+        if (n.attente > 0) n.attente -= dt;
+        else if (n.route && n.route.length) {
+          const c = n.route[0]; dx = c[0] - p.x; dz = c[1] - p.z; const l = Math.hypot(dx, dz);
+          if (l < 0.12) { n.route.shift(); }
+          else {
+            const gene = dH(corps.position, p) < 0.9 && (corps.position.x - p.x) * dx + (corps.position.z - p.z) * dz > 0;   // le joueur est devant : il attend
+            if (!gene) { const v = (1.1 + 0.08 * i) * (n.route.length === 1 ? Math.min(1, 0.35 + l) : 1); const k = Math.min(l, dt * v) / l; p.x += dx * k; p.z += dz * k; n.enRoute = true; }
+          }
+        }
+        p.y = n.fantome ? 0.04 + 0.035 * Math.sin(t * 1.3 + i * 1.7) : 0;
+        if (loin) return;
+        jouer(n, n.enRoute ? "Marche" : "Repos", n.enRoute ? 0.9 : 0.7);
+        const vx = n.enRoute ? dx : corps.position.x - p.x, vz = n.enRoute ? dz : corps.position.z - p.z;
+        if (n.enRoute || Math.hypot(vx, vz) < 4.5) n.pivot.rotation.y = tournerVers(n.pivot.rotation.y, Math.atan2(vx, vz), Math.min(1, dt * (n.enRoute ? 5 : 3)));
+      });
+    }
+    // Sam et Inès ne sont pas des PNJ : celui qu'on ne joue pas accompagne l'autre. Il suit ses pas (donc les mêmes portes),
+    // s'arrête à deux pas, presse l'allure si on le distance, et se tourne vers lui à l'arrêt.
+    const fil = [];
+    function majAmi(dt) {
+      if (!ami || !joueur || enReset || enPause) return;
+      const p = ami.pivot.position, c = corps.position, der = fil[fil.length - 1];
+      if (!der || Math.hypot(c.x - der.x, c.z - der.z) > 0.35) { fil.push({ x: c.x, z: c.z }); if (fil.length > 600) fil.shift(); }
+      while (fil.length > 1 && Math.hypot(fil[0].x - p.x, fil[0].z - p.z) < 0.95) fil.shift();
+      const d = dH(c, p); let v = 0, dx = c.x - p.x, dz = c.z - p.z;
+      if (d > 40) { p.x = c.x - Math.sin(cap) * 1.2; p.z = c.z - Math.cos(cap) * 1.2; fil.length = 0; }          // trop loin : il rejoint
+      else if (d > (ami.marche ? 1.5 : 2.3) && fil.length) {                                                     // repart un peu plus tard qu'il ne s'arrête
+        // Il marche un peu de côté, pour ne pas se placer entre la caméra et le joueur ; dans une embrasure, il reprend la trace.
+        const b = fil[0], s2 = fil[Math.min(2, fil.length - 1)], ux = s2.x - b.x, uz = s2.z - b.z, ul = Math.hypot(ux, uz);
+        const etroit = Object.values(PASSAGES).some((q) => q.some((m) => Math.hypot(m[0] - b.x, m[1] - b.z) < 1.8)) || ul < 0.01;
+        const k2 = etroit ? 0 : 0.75 / ul;
+        dx = b.x + uz * k2 - p.x; dz = b.z - ux * k2 - p.z; const l = Math.hypot(dx, dz) || 1;
+        v = d > 5 ? 4.8 : d > 2.3 ? 3.0 : 1.9; const k = Math.min(l, v * dt) / l; p.x += dx * k; p.z += dz * k;
+      }
+      ami.marche = v > 0;
+      p.y = ami.fantome ? 0.04 + 0.03 * Math.sin(t * 1.3 + 2) : 0;
+      jouer(ami, v === 0 ? "Repos" : v > 3 ? "Course" : "Marche", v === 0 ? 0.7 : v > 3 ? v / 3.6 : v / 1.45);
+      ami.pivot.rotation.y = tournerVers(ami.pivot.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * (v ? 7 : 2.5)));
+    }
+    function parler(n) {
+      const dp = defi("photo_classe"), ep = dp && courant === "fantome" && defiRevele(dp) ? etapeCourante(dp) : null;
+      if (ep && ep.type === "tous" && n.d.photo && restantes(dp, ep).includes("pnj_" + n.d.id)) {       // on lui montre la photo
+        fiche(n.d.nom, "«\u00a0" + n.d.photo + "\u00a0»", "Devant la photo de classe");
+        signaler("interaction", "pnj_" + n.d.id); return;
+      }
+      const h = courant === "humain" ? n.d.humain : horairePnj(n, minutesBoucle());
+      const ap = courant === "fantome" && Object.keys(n.d.apres || {}).find((id) => defiFini(defi(id)));
+      const lieu = n.d.role + " · " + (Q.pieces[pieceA(n.pivot.position)] || "");
+      if (courant === "humain") { fiche(n.d.nom, "«\u00a0" + h.texte + "\u00a0»", lieu); return; }
+      ouvrirDialogue(n, ap ? n.d.apres[ap] : h.texte, lieu);
+      if (h.revele) setTimeout(() => apprendre(h.revele), 900);
+    }
+    // Le dialogue : on choisit un sujet parmi ce qu'on a observé. Chacun ne sait que certaines choses.
+    let dialogue = null;
+    function sujets() { return Q.indices.filter((i) => i.sujet && trouves.has(i.id)).slice(0, 9); }
+    function ouvrirDialogue(n, texte, lieu) { tuto.vu.parler = true; son("voix"); fermerFiche(); dialogue = { n, texte, lieu }; dessinerDialogue(); document.getElementById("dialogue").classList.add("vu"); }
+    function fermerDialogue() { if (!dialogue) return; dialogue = null; document.getElementById("dialogue").classList.remove("vu"); }
+    function dessinerDialogue() {
+      const n = dialogue.n, l = sujets();
+      document.getElementById("dialogue").innerHTML = '<button class="fermer" data-fermer>Fermer · Échap</button><small>' + dialogue.lieu + "</small><b>" + n.d.nom + "</b><p>«\u00a0" + dialogue.texte + "\u00a0»</p>" +
+        (l.length ? "<h5>Lui parler de…</h5><div class=\"sujets\">" + l.map((i, k) => '<button data-sujet="' + k + '" class="' + (temoignages.has(n.d.id + "/" + i.id) ? "dit" : "") + '"><i>' + (k + 1) + "</i>" + i.sujet + "</button>").join("") + "</div>"
+          : "<h5>Vous n’avez encore rien à lui montrer. Observez le lycée.</h5>");
+    }
+    function poserSujet(k) {
+      if (!dialogue) return; const i = sujets()[k]; if (!i) return;
+      const n = dialogue.n, r = (n.d.sait || {})[i.id];
+      dialogue.texte = r || n.d.ignore || "Je ne sais pas."; son("voix");
+      if (r) temoignages.add(n.d.id + "/" + i.id);
+      dessinerDialogue();
+    }
+    document.getElementById("dialogue").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.fermer !== undefined) fermerDialogue(); else if (b.dataset.sujet) poserSujet(+b.dataset.sujet);
+    });
+    function posIndice(i) { return i.cible === "spectre" ? (spectre ? spectre.pivot.position : null) : V3.FromArray(i.position); }
+    function examiner(i) {
+      const neuf = !trouves.has(i.id), r = regard(i); son("indice");
+      trouves.add(i.id); if (r) regards.add(i.id + "/" + joueur.nom);
+      queteVue = i.quete || "_libres";                                  // le carnet s'ouvrira sur la quête de ce qu'on vient de regarder
+      fiche(i.titre, i.texte + (r ? "<em><u>" + joueur.nom + "</u>" + r + "</em>" : ""), i.lieu);
+      if (!neuf) { if (carnetOuvert) dessinerCarnet(); return; }
+      setTimeout(() => apprendre(i.revele), 900);
+      if (carnetOuvert) dessinerCarnet();
+    }
+
+    // le tableau noir : le dessin de Sam (défi d'Inès), effacé à chaque boucle
+    let tableau = null, dessinAuTableau = false, imgTableau = null;
+    if (Q.tableau) { imgTableau = new Image(); imgTableau.onload = () => ecrireTableau(); imgTableau.src = Q.tableau.image; }
+    function creerTableau() {
+      const p = BABYLON.MeshBuilder.CreatePlane("tableauCraie", { width: 3.7, height: 1.3 }, scene);
+      p.position.set(-10.805, 1.675, -7.5); p.rotation.y = -Math.PI / 2; p.isPickable = false;
+      const tex = new BABYLON.DynamicTexture("craie", { width: 1480, height: 520 }, scene, true);
+      tex.hasAlpha = true;
+      const m = new BABYLON.StandardMaterial("craie", scene);
+      m.diffuseTexture = tex; m.emissiveColor = new BABYLON.Color3(0.85, 0.85, 0.8); m.disableLighting = true; m.useAlphaFromDiffuseTexture = true;
+      p.material = m; tableau = { p, tex };
+      ecrireTableau();
+    }
+    function ecrireTableau() {
+      if (!tableau) return;
+      const c = tableau.tex.getContext(); c.clearRect(0, 0, 1480, 520);
+      if (dessinAuTableau && imgTableau && imgTableau.complete) { const h = 500, w = h * imgTableau.width / imgTableau.height; c.drawImage(imgTableau, 1480 - w - 120, 10, w, h); }
+      tableau.tex.update();
+    }
+
+    // ---------------------------------------------------------------- objets (le journal d'Inès), page ouverte
+    const objets = (Q.objets || []).map((d) => {
+      const mat = new BABYLON.StandardMaterial("objet_" + d.id, scene);
+      let m;
+      if (d.forme === "plat") {                                // une photo, une feuille
+        const [w, h, p] = d.taille; m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: w, height: h, depth: p }, scene);
+        mat.diffuseColor = new BABYLON.Color3(0.78, 0.7, 0.55); mat.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03); m.rotation.y = 0.5;
+      } else if (d.forme === "cle") {
+        m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: 0.07, height: 0.008, depth: 0.022 }, scene);
+        const anneau = BABYLON.MeshBuilder.CreateTorus("anneau_" + d.id, { diameter: 0.03, thickness: 0.006, tessellation: 14 }, scene);
+        anneau.parent = m; anneau.position.x = 0.045; anneau.material = mat; anneau.isPickable = false;
+        mat.diffuseColor = new BABYLON.Color3(0.85, 0.65, 0.2); mat.specularColor = new BABYLON.Color3(0.9, 0.8, 0.5); m.rotation.y = -0.7;
+      } else if (d.forme === "aucune") {                       // un point du décor cuit (casier, boîtier) : rien à dessiner
+        m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { size: 0.01 }, scene); m.isVisible = false;
+      } else {                                                 // un livre
+        mat.diffuseColor = d.couleur ? BABYLON.Color3.FromArray(d.couleur) : new BABYLON.Color3(0.42, 0.1, 0.09); mat.specularColor = new BABYLON.Color3(0.05, 0.04, 0.04);
+        const [w, h, p] = d.taille || [0.17, 0.035, 0.23];
+        m = BABYLON.MeshBuilder.CreateBox("objet_" + d.id, { width: w, height: h, depth: p }, scene);
+        if (!d.taille) m.rotation.set(0, 0.35, -0.14);
+        const tranche = BABYLON.MeshBuilder.CreateBox("pages_" + d.id, { width: d.taille ? w * 0.8 : 0.16, height: d.taille ? h * 0.94 : 0.026, depth: d.taille ? p * 0.97 : 0.225 }, scene);
+        tranche.parent = m; tranche.position.x = d.taille ? 0 : 0.007; tranche.position.z = d.taille ? -0.006 : 0; const mp = new BABYLON.StandardMaterial("pages", scene);
+        mp.diffuseColor = new BABYLON.Color3(0.85, 0.8, 0.68); mp.emissiveColor = new BABYLON.Color3(0.12, 0.11, 0.09); tranche.material = mp; tranche.isPickable = false;
+      }
+      m.position = V3.FromArray(d.position); m.material = mat; m.isPickable = false;
+      if (m.isVisible) ombres.addShadowCaster(m);
+      return { d, m, mat, base: mat.diffuseColor.scale(0.35) };
+    });
+    function objetVisible(d) {
+      if (d.monde && d.monde !== "les deux" && d.monde !== courant) return false;
+      if (d.si && !pistes.has(d.si)) return false;                         // pas encore de raison de le remarquer
+      if (d.donne && (sac.has(d.donne) || (d.pour && defiFini(defi(d.pour))))) return false;   // déjà en poche, ou plus utile
+      if (d.leurre && d.pour && defiFini(defi(d.pour))) return false;       // le bon a été trouvé : les autres n'ont plus d'intérêt
+      if (d.quand) { const q = defi(d.quand[0]), e = q && ouvert(q) && defiRevele(q) && defiDispo(q) ? etapeCourante(q) : null; if (!e || e.id !== d.quand[1]) return false; }
+      return true;
+    }
+    let pageOuverte = false;
+    function ouvrirPage(page, ardoise) {
+      const el = document.getElementById("page");
+      el.querySelector(".feuille").classList.toggle("ardoise", !!ardoise);
+      const dessin = { "fiche:pret": fichePret, "photo:classe": photoClasse, "lettres:ines": lettresInes }[page.image];
+      el.querySelector("img").src = dessin ? dessin() : page.image; el.querySelector("p").textContent = page.texte;
+      el.style.display = "flex"; pageOuverte = true; for (const k in touches) touches[k] = false;
+    }
+    // La photo de classe : silhouettes sépia et prénoms à la main (dessinée ici, aucune image externe).
+    function photoClasse() {
+      if (photoClasse.url) return photoClasse.url;
+      const c = document.createElement("canvas"); c.width = 900; c.height = 620; const g = c.getContext("2d");
+      g.fillStyle = "#d9c7a3"; g.fillRect(0, 0, 900, 620);
+      const fond = g.createLinearGradient(0, 60, 0, 470); fond.addColorStop(0, "#b9a783"); fond.addColorStop(1, "#8f7d5f");
+      g.fillStyle = fond; g.fillRect(46, 46, 808, 440);
+      g.fillStyle = "rgba(70,55,38,.35)"; for (let i = 0; i < 5; i++) g.fillRect(120 + i * 150, 60, 86, 190);      // les ogives, floues, derrière
+      const perso = (x, y, k, ton, jupe) => {
+        g.fillStyle = ton; g.beginPath(); g.ellipse(x, y, 26 * k, 31 * k, 0, 0, 7); g.fill();
+        g.beginPath(); g.moveTo(x - 52 * k, y + 150 * k); g.quadraticCurveTo(x - 56 * k, y + 44 * k, x, y + 36 * k); g.quadraticCurveTo(x + 56 * k, y + 44 * k, x + 52 * k, y + 150 * k); g.closePath(); g.fill();
+        g.fillStyle = "rgba(40,30,22,.55)"; g.beginPath(); g.ellipse(x, y - 14 * k, 27 * k, 20 * k, 0, Math.PI, 0); g.fill();
+        if (jupe) { g.fillRect(x - 27 * k, y - 16 * k, 8 * k, 44 * k); g.fillRect(x + 19 * k, y - 16 * k, 8 * k, 44 * k); }
+      };
+      [[190, "Théo", 0], [370, "Lina", 1], [540, "Malo", 0], [710, "Jade", 1]].forEach(([x, n, j]) => perso(x, 150, 1, "#5d4c38", j));
+      perso(120, 200, 1.12, "#4a3b2c", 1);                                                                             // Mme Aubert, debout sur le côté
+      [[380, 1], [520, 0]].forEach(([x, j]) => perso(x, 300, 1.15, "#6d5a43", j));                                      // Inès et Sam, au premier rang
+      g.fillStyle = "#d9c7a3"; g.fillRect(0, 486, 900, 134);
+      g.fillStyle = "#4d3626"; g.font = "italic 24px Georgia, serif"; g.textAlign = "center";
+      [[120, "Mme Aubert"], [215, "Théo"], [330, "Lina"], [415, "Inès"], [525, "Sam"], [630, "Malo"], [735, "Jade"]].forEach(([x, n]) => g.fillText(n, x, 528));
+      g.font = "600 17px Georgia, serif"; g.fillStyle = "rgba(77,54,38,.7)"; g.fillText("PHOTO DE RENTRÉE", 450, 580);
+      const br = g.createRadialGradient(880, 20, 10, 880, 20, 260); br.addColorStop(0, "rgba(12,9,7,.95)"); br.addColorStop(0.55, "rgba(40,26,14,.55)"); br.addColorStop(1, "rgba(60,40,20,0)");
+      g.fillStyle = br; g.fillRect(0, 0, 900, 620);                                                                     // coin brûlé
+      return (photoClasse.url = c.toDataURL("image/jpeg", 0.9));
+    }
+    // Les lettres d'Inès : jamais envoyées.
+    function lettresInes() {
+      if (lettresInes.url) return lettresInes.url;
+      const c = document.createElement("canvas"); c.width = 900; c.height = 620; const g = c.getContext("2d");
+      g.fillStyle = "#2a2622"; g.fillRect(0, 0, 900, 620);
+      const feuille = (x, y, a, lignes) => {
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = "#efe6cf"; g.fillRect(-190, -240, 380, 480);
+        g.strokeStyle = "rgba(90,70,50,.25)"; g.beginPath(); g.moveTo(-190, 0); g.lineTo(190, 0); g.moveTo(0, -240); g.lineTo(0, 240); g.stroke();   // plis
+        g.fillStyle = "#3b3148"; g.font = "italic 25px Georgia, serif"; g.textAlign = "left";
+        lignes.forEach((l, i) => g.fillText(l, -160, -180 + i * 44));
+        g.restore();
+      };
+      feuille(300, 330, -0.13, ["Sam,", "", "encore une lettre", "que je ne te donnerai pas."]);
+      feuille(600, 300, 0.09, ["Sam,", "", "Tu as rendu mon livre hier.", "Tu l’avais lu, toi aussi ?", "Je n’ose pas te le demander.", "", "C’est la sixième lettre.", "", "                         Inès"]);
+      return (lettresInes.url = c.toDataURL("image/jpeg", 0.9));
+    }
+    // La fiche de prêt du livre d'Inès, écrite à la main (polices du système, aucune donnée externe).
+    function fichePret() {
+      if (fichePret.url) return fichePret.url;
+      const c = document.createElement("canvas"); c.width = 900; c.height = 620; const g = c.getContext("2d");
+      g.fillStyle = "#efe3c4"; g.fillRect(0, 0, 900, 620);
+      g.strokeStyle = "rgba(120,60,40,.55)"; g.lineWidth = 3; g.strokeRect(24, 24, 852, 572);
+      g.fillStyle = "#5a2e22"; g.font = "600 26px Georgia, serif"; g.textAlign = "center";
+      g.fillText("BIBLIOTHÈQUE DU LYCÉE  ·  FICHE DE PRÊT", 450, 76);
+      g.font = "italic 30px Georgia, serif"; g.fillText("Le Grand Meaulnes — Alain-Fournier", 450, 124);
+      g.textAlign = "left"; g.font = "600 20px Georgia, serif"; g.fillText("DATE", 120, 180); g.fillText("NOM DE L’ÉLÈVE", 330, 180);
+      g.strokeStyle = "rgba(90,46,34,.35)"; g.lineWidth = 1.5;
+      const lignes = [["12 sept.", "Inès"], ["19 sept.", "Sam"], ["3 oct.", "Inès"], ["10 oct.", "Sam"], ["7 nov.", "Inès"], ["14 nov.", "Sam"], ["5 déc.", "Inès"], ["12 déc.", "Sam"]];
+      lignes.forEach(([date, nom], i) => {
+        const y = 232 + i * 46;
+        g.beginPath(); g.moveTo(100, y + 12); g.lineTo(800, y + 12); g.stroke();
+        g.fillStyle = "#3b3a5a"; g.font = "26px 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive";
+        g.save(); g.translate(0, 0); g.fillText(date, 120, y); g.restore();
+        g.fillStyle = nom === "Sam" ? "#2c4a6a" : "#7a2f3a";
+        g.save(); g.translate(330, y); g.rotate((i % 2 ? -1 : 1) * 0.015); g.font = (nom === "Sam" ? "30px" : "28px") + " 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive"; g.fillText(nom, 0, 0); g.restore();
+      });
+      g.beginPath(); g.moveTo(300, 150); g.lineTo(300, 590); g.stroke();
+      return (fichePret.url = c.toDataURL("image/png"));
+    }
+    function fermerPage() { document.getElementById("page").style.display = "none"; pageOuverte = false; }
+
+    // Traces de l'incendie : les cendres sont modélisées et cuites avec chaque pièce (maillage « …_fantome_cendres »).
+    const cendres = [];                                       // { p: maillage, piece, vis } ; rempli au chargement
+    // Une pièce est réparée quand le défi qui la répare est réussi : ses cendres disparaissent, et ne reviennent pas.
+    function pieceReparee(piece) { const d = Q.defis.find((x) => x.repare === piece); return !!d && defiFini(d); }
+    function majCendres(net, dt) {
+      cendres.forEach((c) => {
+        const voulu = courant === "fantome" && !boucleBrisee && !pieceReparee(c.piece) ? 1 : 0;
+        c.vis = net ? voulu : c.vis + Math.sign(voulu - c.vis) * Math.min(Math.abs(voulu - c.vis), (dt || 0) * 0.5);
+        c.p.visibility = c.vis; c.p.setEnabled(c.vis > 0.01);
+      });
+    }
+
+    // L'incendie se lit dans l'air : chaque tas de cendres laisse monter quelques braises et un filet de fumée, et des flocons de
+    // cendre tombent autour du joueur tant que la boucle tient. Tout s'arrête dans une pièce réparée, et à la fin.
+    const texFlocon = texDegrade("flocon", (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 120); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.5, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
+    function particules(nom, n, add) {
+      const ps = new BABYLON.ParticleSystem(nom, n, scene); ps.particleTexture = texFlocon;
+      ps.blendMode = add ? BABYLON.ParticleSystem.BLENDMODE_ADD : BABYLON.ParticleSystem.BLENDMODE_STANDARD; ps.updateSpeed = 0.016; ps.gravity = new V3(0, 0, 0);
+      return ps;
+    }
+    const texFlamme = texDegrade("flamme", (g) => {             // une flammèche : goutte claire au centre, bords qui s'effilochent
+      const r = g.createRadialGradient(128, 168, 0, 128, 150, 110); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.35, "rgba(255,255,255,.6)"); r.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = r; g.beginPath(); g.moveTo(128, 8); g.bezierCurveTo(196, 96, 214, 168, 128, 250); g.bezierCurveTo(42, 168, 60, 96, 128, 8); g.fill();
+    });
+    const texLit = texDegrade("litBraises", (g) => {            // le lit de braises : des points incandescents, plus serrés au centre
+      for (let k = 0; k < 150; k++) {
+        const a = Math.random() * 6.283, d = Math.pow(Math.random(), 1.6) * 112, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, rr = 2 + Math.random() * 8;
+        const r = g.createRadialGradient(x, y, 0, x, y, rr); r.addColorStop(0, "rgba(255," + (150 + Math.random() * 90 | 0) + ",60," + (0.5 + Math.random() * 0.5) + ")"); r.addColorStop(1, "rgba(255,60,0,0)");
+        g.fillStyle = r; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      }
+    });
+    const foyers = (Q.cendres || []).map((c, i) => {
+      const o = new V3(c.position[0], 0.12, c.position[1]), r = c.taille * 0.34, vif = !!c.foyer;
+      // lit de braises et lueur au sol : ce qui se voit de loin
+      const lit = BABYLON.MeshBuilder.CreateGround("lit" + i, { width: r * 2.4, height: r * 2.4 }, scene); lit.position.set(o.x, 0.2, o.z); lit.rotation.y = i * 1.3; lit.isPickable = false;
+      lit.material = matHalo("lit" + i, texLit);
+      const lueur = BABYLON.MeshBuilder.CreateGround("lueurFoyer" + i, { width: r * 6, height: r * 6 }, scene); lueur.position.set(o.x, 0.035, o.z); lueur.isPickable = false;
+      lueur.material = matHalo("lueurFoyer" + i, texLueur); lueur.material.emissiveColor = new BABYLON.Color3(1, 0.42, 0.12);
+      // étincelles : elles montent haut, en zigzag, et s'éteignent en rougissant
+      const br = particules("braises" + i, 90, true);
+      br.emitter = o; br.minEmitBox = new V3(-r, 0.05, -r); br.maxEmitBox = new V3(r, 0.18, r);
+      br.color1 = new BABYLON.Color4(1, 0.72, 0.3, 1); br.color2 = new BABYLON.Color4(1, 0.4, 0.1, 1); br.colorDead = new BABYLON.Color4(0.5, 0.05, 0, 0);
+      br.minSize = 0.035; br.maxSize = 0.085; br.minLifeTime = 1.4; br.maxLifeTime = 3.6; br.emitRate = vif ? 7 : 3;
+      br.direction1 = new V3(-0.3, 0.6, -0.3); br.direction2 = new V3(0.3, 1.5, 0.3); br.minEmitPower = 0.3; br.maxEmitPower = 0.75;
+      br.noiseStrength = new V3(0.6, 0.2, 0.6); br.gravity = new V3(0, 0.12, 0);
+      // flammèches : courtes, elles lèchent le tas par endroits
+      const fl = particules("flammes" + i, 46, true); fl.particleTexture = texFlamme;
+      fl.emitter = o; fl.minEmitBox = new V3(-r * 0.7, 0.06, -r * 0.7); fl.maxEmitBox = new V3(r * 0.7, 0.12, r * 0.7);
+      fl.addColorGradient(0, new BABYLON.Color4(1, 0.85, 0.45, 0)); fl.addColorGradient(0.15, new BABYLON.Color4(1, 0.7, 0.25, 0.9));
+      fl.addColorGradient(0.6, new BABYLON.Color4(1, 0.32, 0.06, 0.6)); fl.addColorGradient(1, new BABYLON.Color4(0.5, 0.05, 0, 0));
+      fl.minSize = 0.07; fl.maxSize = 0.16; fl.minScaleY = 1.1; fl.maxScaleY = 1.6; fl.addSizeGradient(0, 0.5); fl.addSizeGradient(0.3, 1); fl.addSizeGradient(1, 0.25);
+      fl.minLifeTime = 0.3; fl.maxLifeTime = 0.6; fl.emitRate = 18;
+      fl.direction1 = new V3(-0.06, 0.5, -0.06); fl.direction2 = new V3(0.06, 0.9, 0.06); fl.minEmitPower = 0.12; fl.maxEmitPower = 0.28;
+      const fu = particules("fumee" + i, 22, false);
+      fu.emitter = o; fu.minEmitBox = new V3(-r * 0.6, 0.25, -r * 0.6); fu.maxEmitBox = new V3(r * 0.6, 0.4, r * 0.6);
+      fu.color1 = new BABYLON.Color4(0.5, 0.48, 0.48, 0.2); fu.color2 = new BABYLON.Color4(0.34, 0.33, 0.35, 0.14); fu.colorDead = new BABYLON.Color4(0.15, 0.15, 0.16, 0);
+      fu.minSize = 0.4; fu.maxSize = 0.9; fu.minLifeTime = 3.5; fu.maxLifeTime = 6; fu.emitRate = vif ? 3 : 1.2;
+      fu.direction1 = new V3(-0.08, 0.3, -0.08); fu.direction2 = new V3(0.08, 0.6, 0.08); fu.minEmitPower = 0.5; fu.maxEmitPower = 0.9;
+      fu.addSizeGradient(0, 0.3); fu.addSizeGradient(1, 1.3);
+      lit.setEnabled(false); lueur.setEnabled(false);
+      return { c, o, br, fl, fu, lit, lueur, vif, on: false, k: i * 1.7 };
+    });
+    const flocons = particules("flocons", 70, false);
+    flocons.emitter = new V3(0, 2.6, 0); flocons.minEmitBox = new V3(-5, 0, -5); flocons.maxEmitBox = new V3(5, 0.6, 5);
+    flocons.color1 = new BABYLON.Color4(0.62, 0.62, 0.64, 0.55); flocons.color2 = new BABYLON.Color4(0.4, 0.4, 0.42, 0.4); flocons.colorDead = new BABYLON.Color4(0.3, 0.3, 0.3, 0);
+    flocons.minSize = 0.012; flocons.maxSize = 0.03; flocons.minLifeTime = 5; flocons.maxLifeTime = 9; flocons.emitRate = 9;
+    flocons.direction1 = new V3(-0.15, -0.3, -0.15); flocons.direction2 = new V3(0.15, -0.12, 0.15); flocons.minEmitPower = 0.6; flocons.maxEmitPower = 1;
+    let floconsOn = false;
+    function majFeu(dt) {
+      const vivant = courant === "fantome" && !boucleBrisee && !enPause;
+      foyers.forEach((f) => {
+        const on = vivant && !pieceReparee(f.c.piece) && dH(corps.position, f.o) < 16;       // loin : rien n'est calculé
+        if (on !== f.on) { f.on = on;[f.br, f.fu].forEach((x) => (on ? x.start() : x.stop())); f.lit.setEnabled(on); f.lueur.setEnabled(on && f.vif); }
+        if (on) {                                              // le foyer respire : la braise rougeoie par vagues, avec un tremblement
+          const p = 0.62 + 0.25 * Math.sin(t * 1.3 + f.k) + 0.13 * Math.sin(t * 7.1 + f.k * 3);
+          f.lit.material.alpha = (f.vif ? 0.55 : 0.22) + (f.vif ? 0.45 : 0.3) * p; f.lueur.material.alpha = 0.1 + 0.12 * p; f.fl.emitRate = 8 + 14 * p;
+        }
+      });
+      if (vivant !== floconsOn) { floconsOn = vivant; if (vivant) flocons.start(); else flocons.stop(); }
+      flocons.emitter.x = corps.position.x; flocons.emitter.z = corps.position.z;
+    }
+
+    // Fin : tous les défis réussis et Sam et Inès ensemble → à 16 h, le lycée retrouve son état d'avant l'incendie.
+    function finAtteinte() { return !!Q.fin && Q.fin.requiert.every((id) => defiFini(defi(id))); }
+    function finJeu() {
+      if (boucleBrisee) return;
+      boucleBrisee = true;
+      sonnerie(1.2); setTimeout(() => son("fin"), 1600); fileToasts.length = Math.min(fileToasts.length, 1);   // la fin se regarde sans messages en attente
+      const v = document.getElementById("voile");
+      v.style.transition = "opacity 2s"; v.style.background = "#fff2dc"; v.style.opacity = 1;
+      setTimeout(() => {
+        montrer("humain");
+        majPiste();
+        prechauffer().then(() => {                               // l'écran est encore blanc : la compilation ne se voit pas
+          v.style.opacity = 0; annoncer(Q.fin.titre, Q.fin.texte, 9000);
+          setTimeout(() => ouvrirMenu(true), 9500);
+        });
+      }, 2200);
+    }
+
+    // ---------------------------------------------------------------- interaction (R) et invite à l'écran
+    function cibleProche() {
+      for (const p of PORTES) {
+        if (p.voulue !== 0 || Math.min(dH(corps.position, p.devant), dH(corps.position, p.seuil)) > 1.7) continue;
+        if (porteOuverteA(p)) return { type: "porte", p, texte: "Ouvrir la porte" + (p.piece ? " de la bibliothèque" : "") };
+        const h = Q.horaires[p.piece];
+        return { type: "fermee", texte: "Fermée · ouverte de " + h[0].replace(":00", " h") + " à " + h[1].replace(":00", " h") };
+      }
+      if (pieceActuelle() === "salle_classe" && corps.position.x < -8.2 && Math.abs(corps.position.z + 7.5) < 2.4) {
+        const e = etapeDe("couple");                          // le tableau fait partie du défi « Ensemble »
+        if (e && e.cible === "tableau" && e.perso === joueur.nom && (joueur.nom === "Sam" || dessinAuTableau))
+          return { type: "tableau", texte: joueur.nom === "Sam" ? "Dessiner Inès au tableau" : "Regarder le tableau" };
+      }
+      const ec = etapeDe("couple");
+      if (ec && ec.cible === "main" && ensemble(defi("couple").etapes.find((e) => e.type === "ensemble")))
+        return { type: "main", texte: "Prendre la main " + (joueur.nom === "Sam" ? "d’Inès" : "de Sam") };
+      let o = null, dO = 1e9;                                   // l'objet le plus proche : plusieurs cahiers, plusieurs livres se côtoient
+      for (const x of objets) { const dd = dH(corps.position, x.m.position); if (objetVisible(x.d) && (!x.d.perso || x.d.perso === joueur.nom) && dd < (x.d.portee || 1.4) && dd < dO) { dO = dd; o = x; } }
+      let pres = null, dMin = 1e9;                              // l'indice le plus proche, s'il y en a plusieurs à portée
+      for (const i of Q.indices) {
+        const p = indicePresent(i) && posIndice(i), dist = p ? dH(corps.position, p) : 1e9;
+        if (dist < (i.rayon || 1.3) && dist < dMin) { dMin = dist; pres = i; }
+      }
+      if (pres && (!o || dMin < dO)) return { type: "indice", i: pres, texte: "Examiner · " + pres.titre };   // de l'objet ou de l'indice, le plus proche
+      if (o) {
+        if (o.d.groupe && verrouille(o.d.groupe) && !defiFini(defi(o.d.pour || o.d.id))) return { type: "attente", o, texte: ((Q.groupes || {})[o.d.groupe] || {}).attente + " · pas avant " + heureCourte(verrous[o.d.groupe]) };
+        return o.d.requiert && !sac.has(o.d.requiert) && !defiFini(defi(o.d.id)) ? { type: "verrou", o, texte: "Fermé à clé · " + o.d.nom }
+          : { type: "objet", o, texte: (o.d.verbe || "Ouvrir") + " " + o.d.nom };
+      }
+      return pnjProche();
+    }
+    function pnjProche() {
+      let mieux = null, dm = 1.7;
+      pnjs.forEach((n) => { const d = dH(corps.position, n.pivot.position); if (n.pivot.isEnabled() && d < dm) { dm = d; mieux = n; } });
+      if (!mieux) return null;
+      const dp = defi("photo_classe"), ep = dp && courant === "fantome" && defiRevele(dp) ? etapeCourante(dp) : null;
+      const montrer = ep && ep.type === "tous" && restantes(dp, ep).includes("pnj_" + mieux.d.id);
+      return { type: "pnj", n: mieux, texte: (montrer ? "Montrer la photo à " : "Parler à ") + mieux.d.nom };
+    }
+    function interagir() {
+      if (enReset || enPause) return;
+      if (dialogue) { fermerDialogue(); return; }
+      if (ficheOuverte()) { fermerFiche(); return; }          // R referme ce qu'on lit avant d'agir à nouveau
+      const c = boucleBrisee ? pnjProche() : cibleProche(); if (!c) return;     // après la fin, il reste les vivants à qui parler
+      if (c.type === "pnj") { parler(c.n); return; }
+      if (c.type === "attente") { fiche("Pas maintenant", c.texte.replace(" · pas avant ", ". Il faudra attendre ") + ".", Q.pieces[pieceActuelle()]); return; }
+      if (c.type === "fermee" || c.type === "verrou" || c.type === "attente") son("ferme");
+      if (c.type === "fermee") { fiche("Porte fermée", c.texte.replace("Fermée · ", "La bibliothèque est ") + ". Il faudra revenir à la bonne heure.", "Couloir"); return; }
+      if (c.type === "porte") { c.p.voulue = 1; son("porte"); signaler("interaction", c.p.id); }
+      else if (c.type === "tableau") {
+        if (joueur.nom === "Sam") { dessinAuTableau = true; ecrireTableau(); fiche("Le tableau noir", "Sam dessine Inès à la craie. À 16 h, le tableau sera effacé.", "Salle de classe"); }
+        else if (Q.tableau) ouvrirPage({ image: Q.tableau.image, texte: Q.tableau.texte }, true);
+        signaler("interaction", "tableau");
+      }
+      else if (c.type === "main") { son("prise"); signaler("interaction", "main"); }
+      else if (c.type === "verrou") fiche(c.o.d.nom.charAt(0).toUpperCase() + c.o.d.nom.slice(1), c.o.d.ferme || "C’est fermé à clé.", Q.pieces[pieceActuelle()]);
+      else if (c.type === "objet") {
+        const d = c.o.d, Nom = d.nom.charAt(0).toUpperCase() + d.nom.slice(1);
+        son(d.leurre ? "faux" : d.donne ? "prise" : "page");
+        if (d.leurre) { const h = verrouiller(d.groupe); fiche(Nom, d.leurre + " " + ((Q.groupes || {})[d.groupe] || {}).erreur + " : pas avant " + h + ".", Q.pieces[pieceActuelle()]); return; }
+        if (d.page) ouvrirPage(d.page); else if (d.texte) fiche(d.nom.charAt(0).toUpperCase() + d.nom.slice(1), d.texte, Q.pieces[pieceActuelle()]);
+        if (d.donne) { sac.add(d.donne); toast("En poche", d.nom.charAt(0).toUpperCase() + d.nom.slice(1), "piste"); }
+        signaler("interaction", d.id);
+      }
+      else if (c.type === "indice") examiner(c.i);
+    }
+    function majInvite() {
+      const c = enReset || enPause || pageOuverte || carnetOuvert || dialogue ? null : boucleBrisee ? pnjProche() : cibleProche();
+      const el = document.getElementById("invite");
+      el.classList.toggle("vu", !!c);
+      if (c) el.querySelector("span").textContent = c.texte;
+    }
+
+    // ---------------------------------------------------------------- interface : fiche d'indice, notifications
+    function fiche(titre, texte, lieu) {
+      const el = document.getElementById("fiche");
+      fermerDialogue();
+      el.innerHTML = '<button class="fermer">Fermer · R</button><small>' + (lieu || "") + "</small><b>" + titre + "</b><p>" + texte + "</p>";
+      el.classList.add("vu"); clearTimeout(fiche.t); fiche.t = setTimeout(fermerFiche, 6000 + 55 * texte.length);   // le temps de lire
+    }
+    function ficheOuverte() { return document.getElementById("fiche").classList.contains("vu"); }
+    function fermerFiche() { clearTimeout(fiche.t); document.getElementById("fiche").classList.remove("vu"); }
+    document.getElementById("fiche").addEventListener("click", fermerFiche);
+    const fileToasts = [];
+    function toast(titre, texte, genre) { fileToasts.push([titre, texte, genre]); if (fileToasts.length === 1) toastSuivant(); }
+    function toastSuivant() {
+      const m = fileToasts[0]; if (!m) return;
+      const z = document.getElementById("toasts"), el = document.createElement("div");
+      el.className = "toast verre " + (m[2] || "");
+      el.innerHTML = "<b>" + m[0] + "</b><span>" + m[1] + "</span>";
+      z.appendChild(el); requestAnimationFrame(() => el.classList.add("vu"));
+      setTimeout(() => { el.classList.remove("vu"); setTimeout(() => { el.remove(); fileToasts.shift(); toastSuivant(); }, 500); }, Math.max(2600, 4600 - 500 * fileToasts.length));
+    }
+    let aideOuverte = false;
+    function basculerAide(oui) { montrerPiste(); aideOuverte = oui === undefined ? !aideOuverte : oui; document.getElementById("aide").classList.toggle("vu", aideOuverte); }
+
+    // ---------------------------------------------------------------- le carnet (J) : défis à gauche, indices et pistes à droite
+    let carnetOuvert = false, queteVue = "_libres";
+    // Chaque indice et chaque question se rangent sous leur quête ; avant qu'elle soit découverte, sous « autres observations ».
+    function queteDe(x) { const q = x.quete && defi(x.quete); return q && defiRevele(q) && ouvert(q) ? x.quete : "_libres"; }
+    function basculerCarnet(oui) {
+      if ((oui === undefined ? !carnetOuvert : oui) !== carnetOuvert) son("page");
+      carnetOuvert = oui === undefined ? !carnetOuvert : oui; montrerPiste(); if (carnetOuvert) tuto.vu.carnet = true;
+      document.getElementById("carnet").classList.toggle("vu", carnetOuvert);
+      if (carnetOuvert) { dessinerCarnet(); for (const k in touches) touches[k] = false; }
+    }
+    function dessinerCarnet() {
+      const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      let g = "";
+      for (const d of Q.defis) {
+        const vu = defiRevele(d), fini = defiFini(d), dispo = defiDispo(d);
+        const nI = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === d.id).length;
+        if (!vu) { g += '<div class="carte cachee"><small>' + esc(d.qui || "Défi") + "</small><b>? ? ?</b><p>Une piste manque pour découvrir ce défi.</p></div>"; continue; }
+        const etat = fini ? "réussi" : dispo ? "en cours" : "plus tard";
+        g += '<div class="carte ' + (fini ? "fini" : "") + (queteVue === d.id ? " choisie" : "") + '" data-quete="' + d.id + '"><small>' + esc(d.qui || "Mission") + '<i class="etat">' + (nI ? nI + " indice" + (nI > 1 ? "s" : "") + " · " : "") + etat + "</i></small><b>" + esc(d.titre) + "</b>";
+        if (d.description) g += "<p>" + esc(d.description) + "</p>";
+        const nQ = (Q.questions || []).filter((q) => q.quete === d.id && questionVisible(q) && !resolues.has(q.id)).length;
+        if (nQ) g += '<i class="aq">● ' + nQ + " question" + (nQ > 1 ? "s" : "") + " à trancher</i>";
+        const ec = etapeCourante(d);                           // on ne lit que ce qui est fait et l'étape en cours : la suite reste à découvrir
+        g += "<ul>" + d.etapes.map((e) => {
+          const f = faites.has(d.id + "/" + e.id);
+          if (!f && e !== ec && !d.mission) return '<li class="avenir"><i></i>· · ·</li>';
+          return '<li class="' + (f ? "ok" : "") + '"><i>' + (f ? "✓" : "") + "</i>" + esc(texteEtape(d, e)) + (e.parBoucle && !f ? ' <em>dans la même boucle</em>' : "") + "</li>";
+        }).join("") + "</ul>";
+        if (!fini && dispo && ec && ec.aide) {
+          if (aides.has(d.id)) g += '<p class="rien">Coup de pouce : ' + esc(ec.aide) + "</p>";
+          else if ((tAide[d.id] || 0) >= (Q.aideApres || 180)) g += '<button class="conclure" data-aide="' + d.id + '">Demander un coup de pouce</button>';
+        }
+        g += "</div>";
+      }
+      let dr = "";
+      const libres = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === "_libres").length;
+      g += '<div class="carte' + (queteVue === "_libres" ? " choisie" : "") + '" data-quete="_libres"><small>Hors quête<i class="etat">' + libres + " indice" + (libres > 1 ? "s" : "") + "</i></small><b>Autres observations</b><p>Ce qui ne se rattache encore à aucune quête, et ce que vous avez compris.</p></div>";
+      if (queteVue !== "_libres" && !(defi(queteVue) && defiRevele(defi(queteVue)))) queteVue = "_libres";
+      const dv = defi(queteVue), titreVue = dv ? dv.titre : "Autres observations";
+      const dessinerQ = (q) => {
+        const ferme = verrouille(q.id), r = reponses[q.id] || [], liste = q.parts.length === 1;
+        return '<div class="question ouverte">' + (q.de ? '<small class="de">' + esc(q.de) + "</small>" : "") + "<b>" + esc(q.titre) + "</b>" + (q.intro ? "<p>" + esc(q.intro) + "</p>" : "") +
+          q.parts.map((pt, k) => (pt.libelle ? "<small>" + esc(pt.libelle) + "</small>" : "") + '<div class="choix' + (liste ? " liste" : "") + '">' +
+            pt.choix.map((c, j) => '<button data-q="' + q.id + '" data-p="' + k + '" data-c="' + j + '"' + (r[k] === j ? ' class="choisi"' : "") + (ferme ? " disabled" : "") + ">" + (liste ? "<u>" + "ABCDEFG"[j] + "</u>" : "") + esc(c) + "</button>").join("") + "</div>").join("") +
+          (ferme ? '<p>Ce raisonnement ne tenait pas. On y repensera à ' + heureCourte(verrous[q.id]) + ".</p>"
+            : '<button class="conclure" data-conclure="' + q.id + '"' + (q.parts.some((_, k) => r[k] === undefined) ? " disabled" : "") + ">Conclure</button>") + "</div>";
+      };
+      const ouvertes = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id));
+      if (ouvertes.length) dr += '<h4 class="vif">À trancher</h4>' + ouvertes.map(dessinerQ).join("");
+      const faitesQ = (Q.questions || []).filter((q) => resolues.has(q.id) && (queteDe(q) === queteVue || q.quete === queteVue));
+      if (faitesQ.length) dr += "<h4>Déductions</h4>" + faitesQ.map((q) => '<div class="question resolue">' + (q.de ? '<small class="de">' + esc(q.de) + "</small>" : "") + "<b>" + esc(q.titre) + "</b><p>" + esc(q.conclusion) + "</p></div>").join("");
+      if (ouvertes.length || faitesQ.length) dr += "<h4>Indices</h4>";
+      const tous = Q.indices.filter((i) => trouves.has(i.id) && queteDe(i) === queteVue);
+      dr += tous.length ? tous.map((i) => '<div class="indice"><small>' + esc(i.lieu || "") + "</small><b>" + esc(i.titre) + "</b><p>" + esc(i.texte) + "</p>" +
+        ["Sam", "Inès"].filter((n) => regards.has(i.id + "/" + n)).map((n) => '<div class="pensee"><u>' + n + "</u>" + esc(i[n === "Sam" ? "sam" : "ines"]) + "</div>").join("") +
+        (Q.pnj || []).filter((n) => temoignages.has(n.id + "/" + i.id)).map((n) => '<div class="temoin"><u>' + esc(n.nom) + "</u>«\u00a0" + esc(n.sait[i.id]) + "\u00a0»</div>").join("") + "</div>").join("")
+        : '<p class="rien">' + (trouves.size ? "Aucun indice rattaché ici pour l’instant." : "Aucun indice pour l’instant. Examinez ce qui brille faiblement dans le décor (R), avec Sam puis avec Inès : ils ne remarquent pas la même chose.") + "</p>";
+      const autres = queteVue === "_libres" ? [...pistes] : [];
+      if (autres.length) dr += "<h4>Ce que vous avez compris</h4>" + autres.map((p) => '<div class="indice"><p>' + esc(Q.pistes[p].texte) + "</p></div>").join("");
+      const cles = Q.indices.filter((i) => !i.decor), rest = cles.length - cles.filter((i) => trouves.has(i.id)).length;
+      document.getElementById("carnet").innerHTML =
+        '<header><b><img src="interface/logo-mot.webp" alt="Echoes">Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · lycée réparé " + nbReparees() + " / " + piecesAReparer().length + "</span></header>" +
+        '<section><h3>Défis</h3>' + g + "</section>" +
+        '<section><h3>' + esc(titreVue) + ' <span class="compte">' + tous.length + " indice" + (tous.length > 1 ? "s" : "") + "</span></h3>" + dr +
+        (rest && queteVue === "_libres" ? '<p class="rien">Il reste ' + rest + " indice" + (rest > 1 ? "s" : "") + " à trouver.</p>" : "") + "</section>" +
+        "<footer>Ce que vous avez compris reste d’une boucle à l’autre. · J ou Échap : fermer</footer>";
+    }
+    document.getElementById("carnet").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) { const c = e.target.closest("[data-quete]"); if (c) { queteVue = c.dataset.quete; dessinerCarnet(); } return; }
+      if (b.disabled) return;
+      if (b.dataset.aide) { basculerCarnet(false); coupDePouce(defi(b.dataset.aide)); return; }
+      if (b.dataset.conclure) { conclure(Q.questions.find((q) => q.id === b.dataset.conclure)); return; }
+      if (b.dataset.q) { (reponses[b.dataset.q] = reponses[b.dataset.q] || [])[+b.dataset.p] = +b.dataset.c; dessinerCarnet(); }
+    });
+
+    function piecesAReparer() { return [...new Set((Q.cendres || []).map((c) => c.piece))]; }
+    function nbReparees() { return piecesAReparer().filter(pieceReparee).length; }
+
+    // ---------------------------------------------------------------- l'horloge de la boucle (interface)
+    function majHorlogeUI(minutes) {
+      const p = (minutes - BOUCLE.debut) / (BOUCLE.fin - BOUCLE.debut);
+      const h = (minutes / 60) % 12, mn = minutes % 60;
+      document.getElementById("aigH").setAttribute("transform", "rotate(" + (h * 30).toFixed(2) + " 60 60)");
+      document.getElementById("aigM").setAttribute("transform", "rotate(" + (mn * 6).toFixed(2) + " 60 60)");
+      document.getElementById("arc").style.strokeDashoffset = (339.3 * (1 - p)).toFixed(1);
+      document.getElementById("heure").textContent = texteHeure(minutes);
+      document.getElementById("nboucle").textContent = boucleBrisee ? "Boucle brisée" : "Boucle " + nBoucle;
+      document.getElementById("horloge").classList.toggle("fin", !boucleBrisee && minutes >= BOUCLE.alerte);
+    }
+
+    // ---------------------------------------------------------------- menu pause (Échap) et écran de fin
+    let menuOuvert = false, sonActif = true, aConfirmer = null, choixMenu = 0;
+    function ouvrirMenu(fin) {
+      son("clic"); menuOuvert = true; aConfirmer = null; choixMenu = 0; for (const k in touches) touches[k] = false;
+      basculerCarnet(false); basculerAide(false);
+      dessinerMenu(fin); document.getElementById("menu").classList.add("vu");
+    }
+    function fermerMenu() { menuOuvert = false; document.getElementById("menu").classList.remove("vu"); canvas.focus(); }
+    function dessinerMenu(fin) {
+      const b = document.getElementById("menuBoite");
+      const nb = Q.defis.filter((d) => d.defi && defiFini(d)).length, tot = Q.defis.filter((d) => d.defi).length;
+      const bouton = (id, txt, info, cls) => '<button id="m_' + id + '" class="' + (cls || "") + '">' + txt + "<small>" + (info || "") + "</small></button>";
+      b.innerHTML = fin
+        ? '<img class="logo" src="interface/logo-compact.webp" alt="Echoes of Love"><div class="etiq">Fin</div><h2>' + Q.fin.titre + '</h2><div class="sous">En ' + nBoucle + " boucle" + (nBoucle > 1 ? "s" : "") + " · " + trouves.size + " indice" + (trouves.size > 1 ? "s" : "") + " sur " + Q.indices.length + "</div>" +
+        bouton("rester", "Sortir dans la cour", "par la grande porte du hall", "principal") + bouton("nouvelle", "Rejouer depuis le début", "")
+        : '<img class="logo" src="interface/logo-compact.webp" alt="Echoes of Love"><div class="etiq">Pause</div><h2>Le temps s’arrête</h2><div class="sous">Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · " + nb + " / " + tot + " défis</div>" +
+        bouton("reprendre", "Reprendre", "Échap", "principal") +
+        bouton("carnet", "Carnet", "J") +
+        bouton("aide", "Commandes", "H") +
+        bouton("son", "Son", sonActif ? "activé" : "coupé") +
+        bouton("camera", "Caméra", SENSIB[sensib][0]) +
+        bouton("boucle", aConfirmer === "boucle" ? "Confirmer : retour à 9 h" : "Recommencer la boucle", "garde ce qui est compris", aConfirmer === "boucle" ? "confirmer" : "") +
+        bouton("nouvelle", aConfirmer === "nouvelle" ? "Confirmer : tout effacer" : "Écran titre", "efface la partie", aConfirmer === "nouvelle" ? "confirmer" : "");
+      const sur = (id, f) => { const el = document.getElementById("m_" + id); if (el) el.onclick = f; };
+      sur("reprendre", fermerMenu);
+      sur("rester", fermerMenu);
+      sur("carnet", () => { fermerMenu(); basculerCarnet(true); });
+      sur("aide", () => { fermerMenu(); basculerAide(true); });
+      sur("son", () => { sonActif = !sonActif; reglerSon(); dessinerMenu(); });
+      sur("camera", () => { sensib = (sensib + 1) % 3; reglerCamera(); dessinerMenu(); });
+      [...b.querySelectorAll("button")].forEach((x, k) => { x.classList.toggle("choisi", k === choixMenu); x.onmouseenter = () => { if (choixMenu !== k) { choixMenu = k;[...b.querySelectorAll("button")].forEach((y, j) => y.classList.toggle("choisi", j === k)); } }; });
+      sur("boucle", () => { if (aConfirmer !== "boucle") { aConfirmer = "boucle"; dessinerMenu(); return; } fermerMenu(); recommencerBoucle(); });
+      sur("nouvelle", () => { if (!fin && aConfirmer !== "nouvelle") { aConfirmer = "nouvelle"; dessinerMenu(); return; } nouvellePartie(); });
+    }
+    // Retour à 9 h, comme à 16 h : Sam et Inès gardent ce qu'ils ont compris.
+    function recommencerBoucle() { if (!enReset && !boucleBrisee) { tBoucle = BOUCLE.dureeReelle; } }
+    // Tout effacer : le jeu ne garde rien en mémoire, on recharge la page (avec l'écran d'ouverture).
+    function nouvellePartie() { location.replace(location.pathname + location.search.replace(/[?&]sansintro/, "")); }
+
+    // ---------------------------------------------------------------- mise à jour, appelée à chaque image
+    function majJeu(dt) {
+      if (!enReset && !enPause && !boucleBrisee && !menuOuvert) { tBoucle += dt * vitesse; if (tBoucle >= BOUCLE.dureeReelle) finBoucle(); }
+      const minutes = minutesBoucle();
+      majHorlogeUI(minutes);
+      majHorloges(minutes);
+      majPorte(dt);
+      adapterDefinition(dt);
+      majFantome(dt);
+      majLumieres();
+      majCendres(false, dt);
+      const pc = pieceActuelle();
+      if (pc !== majJeu.piece) { majJeu.piece = pc; const el = document.getElementById("nomPiece"); if (el) el.textContent = (Q.pieces || {})[pc] || pc; }
+      reperes.forEach((r) => {
+        const vu = indicePresent(r.i) && dH(corps.position, r.s.position) < (r.i.rayon || 1.3);   // seulement à portée : c'est une enquête, on cherche
+        r.s.setEnabled(vu); if (vu) r.s.scaling.setAll(0.8 + 0.35 * Math.sin(t * 2.4) ** 2);
+      });
+      if (!enReset && !enPause && !boucleBrisee) { majTuto(dt); verifierEtapes(); majQuestions(); if (!menuOuvert && !carnetOuvert) majAide(dt); }
+      if (dialogue && (enReset || boucleBrisee || dH(corps.position, dialogue.n.pivot.position) > 2.6)) fermerDialogue();   // s'éloigner referme le dialogue
+      objets.forEach((o) => {                                  // un objet ne pulse que lorsqu'on est à portée de le prendre
+        o.m.setEnabled(objetVisible(o.d));
+        const pres = dH(corps.position, o.m.position) < (o.d.portee || 1.4);
+        o.mat.emissiveColor.copyFrom(o.base).scaleInPlace(pres ? 1 + 0.5 * Math.sin(t * 2.5) : 0.45);
+      });
+      majFeu(dt);
+      majHalos();
+      majInvite();
+    }
+
+    // ---------------------------------------------------------------- chargement
+    // Une erreur ne doit pas laisser le joueur devant un écran figé : on l'affiche.
+    function erreurIntro(msg) {
+      const el = document.getElementById("etatIntro");
+      el.classList.remove("pret"); el.style.color = "#ffb46a"; el.style.letterSpacing = ".08em"; el.style.textTransform = "none";
+      el.textContent = "Erreur : " + msg + " — recharger la page (Cmd+Maj+R).";
+      document.getElementById("intro").style.display = "grid"; document.getElementById("intro").style.opacity = 1;
+    }
+    window.addEventListener("error", (e) => erreurIntro(e.message));
+    window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.reason.message) || String(e.reason)));
+    (async () => {
+      const PIECES = ["hall", "couloir", "salle_classe", "bibliotheque"];
+      const DEHORS = { humain: ["cour"] };                 // la cour n'existe que dans le monde humain : on n'y sort qu'une fois la boucle brisée
+      const matBoite = new BABYLON.StandardMaterial("collision", scene);
+      let charges = 0; const total = PIECES.length * 2 + 1;
+      await Promise.all(Object.keys(MONDES).flatMap((k) => PIECES.concat(DEHORS[k] || []).map(async (piece) => {
+        const [r, col] = await Promise.all([
+          BABYLON.SceneLoader.ImportMeshAsync("", "./", piece + "_" + k + ".glb", scene),
+          fetch(piece + "_" + k + "_collisions.json").then((x) => x.json()).catch(() => ({ boites: [] })),
+        ]);
+        racines[k].push(r.meshes[0]);
+        r.meshes.forEach((m) => {
+          // murs, sols, plafonds : collisions sur le maillage ; mobilier : sur des boîtes (audit : 2,5 ms → 0,2 ms par pas)
+          m.checkCollisions = !/_(mobilier|pack|vegetal|cendres)$/.test(m.name);
+          if (m.name.endsWith("_fantome_cendres")) cendres.push({ p: m, piece, vis: 1 });
+          const pt = PORTES.find((p) => m.name.endsWith("_porte" + p.nom));
+          if (pt) pt.battants.push(m); else m.freezeWorldMatrix();
+          // la grande porte du hall : close chez les fantômes, ouverte sur la cour dans le monde humain
+          if (m.name.endsWith("_humain_porteEntree")) { m.setEnabled(false); m.checkCollisions = false; }
+        });
+        const groupe = new BABYLON.TransformNode("collisions_" + piece + "_" + k, scene);
+        col.boites.forEach(([x, y, z, w, h, d], i) => {
+          // On ne grimpe pas sur le mobilier : une boîte qui dépasse 50 cm monte jusqu'à 2,4 m (invisible). Ce qui est
+          // accroché en hauteur reste tel quel.
+          const bas = y - h / 2, haut = y + h / 2;
+          if (haut > 0.5 && haut < 2.4 && bas < 1.2) { h = 2.4 - bas; y = bas + h / 2; }
+          const b = BABYLON.MeshBuilder.CreateBox("boite", { width: w, height: h, depth: d }, scene);
+          b.position.set(x, y, z); b.parent = groupe; b.isVisible = false; b.isPickable = false; b.checkCollisions = true; b.material = matBoite;
+          b.freezeWorldMatrix(); b.doNotSyncBoundingInfo = true;
+        });
+        racines[k].push(groupe);
+        charges++; const e = document.getElementById("etatIntro"); if (e && !e.textContent.startsWith("Erreur")) e.textContent = "CHARGEMENT DU LYCÉE · " + Math.round(charges / total * 100) + " %";
+      })));
+      PORTES.forEach((p) => p.battants.forEach((m) => m.setParent(p.charniere)));   // gardent leur place, tournent autour de la charnière
+      // L'escalier du hall est un décor : rien ne se joue à l'étage, et ses marches n'ont jamais porté le joueur
+      // (mesure du 15/12 : on s'enfonçait de 35 cm dans les premières marches). Une paroi invisible le ferme au pied et sur le côté.
+      const rampe = BABYLON.MeshBuilder.CreateBox("piedEscalier", { width: 2.6, height: 4, depth: 0.1 }, scene);
+      rampe.position.set(5.65, 2, 15.0);
+      const muret = BABYLON.MeshBuilder.CreateBox("muretEscalier", { width: 0.06, height: 4, depth: 6.9 }, scene);
+      muret.position.set(4.42, 2, 11.6);
+      // la cour : on ne franchit ni la grille ni les murets
+      const clos = [[32.4, 0.3, 0, 38.0], [0.3, 21.4, -15.9, 27.3], [0.3, 21.4, 15.9, 27.3]].map(([w, d, x, z]) => {
+        const b = BABYLON.MeshBuilder.CreateBox("closCour", { width: w, height: 5, depth: d }, scene); b.position.set(x, 2.5, z); return b;
+      });
+      [rampe, muret, ...clos].forEach((m) => { m.isVisible = false; m.isPickable = false; m.checkCollisions = true; m.freezeWorldMatrix(); });
+      horloges.push(Object.assign(creerHorloge(new V3(0, 4.0, -29.84), new V3(0, 0, 1), 0.17, 0.27), { arreteeChezFantomes: true }));   // fond du couloir
+      horloges.push(creerHorloge(new V3(-10.77, 3.25, -7.5), new V3(1, 0, 0), 0.15, 0.24));      // au-dessus du tableau
+      creerTableau();
+      joueur = await charger("eleve_garcon.glb"); joueur.nom = "Sam";
+      ami = await charger("eleve_fille.glb"); ami.nom = "Inès";
+      ami.pivot.position.copyFrom(DEPART_AMI); ami.pivot.rotation.y = CAP_AMI; jouer(ami, "Repos");
+      spectre = await charger("jeune_fille_fantome.glb");
+      const h0 = horaireFantome(BOUCLE.debut); spectre.pivot.position.set(h0 ? h0.position[0] : 0.5, 0.05, h0 ? h0.position[1] : -20); jouer(spectre, "Repos", 0.6);
+      spectre.meshes.forEach((m) => {
+        ombres.removeShadowCaster(m);
+        if (m.material) { m.material.alpha = 0.5; m.material.transparencyMode = 2; m.material.emissiveColor = new BABYLON.Color3(0.45, 0.65, 1.0); m.material.backFaceCulling = true; }
+      });
+      seulement.fantome.push(spectre.pivot);
+      for (const d of Q.pnj || []) {
+        const n = await instancier(d.modele); n.d = d; n.nom = d.nom;
+        if (d.teinte) n.meshes.forEach((m) => { if (m.material && /suit/i.test(m.name)) m.material.albedoColor = new BABYLON.Color3(...d.teinte); });
+        pnjs.push(n);
+      }
+      montrer(courant); legende();
+      document.getElementById("etatIntro").textContent = "Préparation des matières…";
+      await prechauffer();
+      majPiste(); ouvrirIntro();
+      if (new URLSearchParams(location.search).has("sansintro")) { document.getElementById("intro").style.display = "none"; enPause = false; document.body.classList.remove("accueil"); departBoucle(); }
+      window.ETAT = () => ({ retours, bords, sac: [...sac], halos: halos.filter((h) => h.racine.isEnabled()).map((h) => [+h.racine.position.x.toFixed(1), +h.racine.position.z.toFixed(1)]), pnj: pnjs.map((n) => [n.d.id, +n.pivot.position.x.toFixed(1), +n.pivot.position.z.toFixed(1), n.pivot.isEnabled(), !!n.fantome]), pause: enPause, page: pageOuverte, brisee: boucleBrisee, heure: texteHeure(minutesBoucle()), boucle: nBoucle, porte: +porte("porte_classe").ouverture.toFixed(2), biblio: +porte("porte_biblio").ouverture.toFixed(2), piece: pieceActuelle(), reparees: nbReparees(), etapes: [...faites], indices: [...trouves], pistes: [...pistes], carnet: carnetOuvert, perso: joueur.nom, fantome: !!joueur.fantome, monde: courant, joueur: corps.position.asArray().map((x) => +x.toFixed(2)), cap: +cap.toFixed(2), allure: +Math.hypot(vit.x, vit.z).toFixed(2), auSol, anim: joueur.anim, rayon: +cam.radius.toFixed(2), ips: Math.round(engine.getFps()) });
+      window.PRET = true;
+    })();
+
+    document.getElementById("graduations").innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const a = i * Math.PI / 6, r1 = i % 3 ? 32 : 28, r2 = 35;
+      return '<line class="graduation" x1="' + (60 + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (60 - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (60 + r2 * Math.sin(a)).toFixed(1) + '" y2="' + (60 - r2 * Math.cos(a)).toFixed(1) + '"/>';
+    }).join("");
+    engine.runRenderLoop(() => scene.render());
+    window.addEventListener("resize", () => engine.resize());
+  </script>
 </body>
+
 </html>

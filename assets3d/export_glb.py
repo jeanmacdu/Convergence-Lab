@@ -6,7 +6,7 @@ import bpy, sys, os, math
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCENE = os.environ.get("SCENE", "couloir.py")        # couloir.py (ancienne direction) ou lycee.py (illustration peinte)
+SCENE = os.environ.get("SCENE", "couloir.py")        # couloir.py, salle_classe.py, ou lycee.py (illustration peinte)
 PEINT = SCENE == "lycee.py"
 PREFIXE = SCENE[:-3]
 src = open(os.path.join(HERE, SCENE)).read().split("bpy.ops.render.render")[0]
@@ -37,9 +37,21 @@ with bpy.context.temp_override(active_object=meshes[0], selected_objects=meshes,
     bpy.ops.object.convert(target="MESH")
 if cutter: bpy.data.objects.remove(cutter, do_unlink=True)
 
+# Les volumes de collision du mobilier sont calculés à part, sans cuisson : collisions.py.
 groups = {"structure": [], "mobilier": []}
 for o in meshes:
-    groups["structure" if o.name.startswith(STRUCT) else "mobilier"].append(o)
+    if o.name.startswith("battant"):          # battant de porte que le jeu ouvre : un maillage par porte
+        cle = "porte" + o.name[len("battant"):].replace("Poignee", "").split(".")[0]
+        groups.setdefault(cle, []).append(o)
+    elif o.name.startswith("ecole_"):          # modèles du pack : très découpés, ils ont leur propre texture
+        groups.setdefault("pack", []).append(o)   # (mêlés au mobilier, ils réduisaient sa texture à 0,4 % de surface utile)
+    elif o.name.startswith("cendre"):          # cendres : un maillage à part, que le jeu efface quand la pièce est réparée
+        groups.setdefault("cendres", []).append(o)
+    elif o.name.startswith("vegetal"):         # arbres et massifs : des milliers de feuilles, donc leur propre texture
+        groups.setdefault("vegetal", []).append(o)
+    else:
+        groups["structure" if o.name.startswith(STRUCT) else "mobilier"].append(o)
+groups = {k: v for k, v in groups.items() if v}
 
 joined = {}
 for gname, obs in groups.items():
@@ -58,14 +70,19 @@ def linear_to_srgb(x):
 
 final = {}
 for gname, ob in joined.items():
-    size = TEX
+    size = TEX if not gname.startswith("porte") else max(256, TEX // (4 if "Entree" in gname else 8))
+    if gname == "pack":
+        size = TEX // 2
+    if gname == "cendres":
+        size = TEX // 4
     for o in sc.objects:
         o.select_set(False)
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
+    # marge entre îlots : mesurée sur le hall, 0,003 n'utilisait que 32 % de la texture du mobilier, 0,001 près du double
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0001 if gname in ("pack", "vegetal") else 0.001)
     bpy.ops.object.mode_set(mode="OBJECT")
     img = bpy.data.images.new(f"bake_{gname}", size, size, float_buffer=True, alpha=False)
     for i, m in enumerate(ob.data.materials):

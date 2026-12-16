@@ -1,0 +1,13 @@
+COUR ET PARC • SOLS
+Les quatre matières correspondent aux pavés humides, au gravier, à la pelouse et au sous-bois. Les deux atlas utilisent exactement la même disposition. Les textures dans Textures sont destinées à la répétition. Materiaux.png est la planche de référence.
+
+2D
+Chaque dalle mesure 128 × 64 px. Décalages de grille de (+64, +32) et (−64, +32) px, origine au centre du losange. Pour les atlas, utiliser les rectangles JSON ou une marge externe de 2 px et un espacement de 4 px. Privilégier un placement en pixels entiers et un filtrage au plus proche. La nuit reprend les mêmes motifs avec une teinte plus froide.
+
+Chaque paire de matières propose 16 configurations. Le suffixe donne la somme des coins occupés par la seconde matière.
+Haut = 1, droite = 2, bas = 4, gauche = 8.
+Exemple : pelouse_gravier_03 comporte du gravier en haut et à droite. 00 donne la pelouse seule, 15 donne le gravier seul.
+Pour chaque sommet commun, conserver la même matière sur toutes les cases voisines. Limiter chaque case à deux matières. Les six paires reprennent les dalles unies, soit 88 motifs distincts par ambiance.
+
+3D
+Chaque fichier GLB contient un plan horizontal de 2 × 2 m centré sur l’origine, axe Y vers le haut, avec la texture de couleur incorporée. Pas de relief géométrique ni de collision. Les reflets photographiques des pavés font partie de la couleur. La version nocturne en 3D dépend de l’éclairage de la scène.
