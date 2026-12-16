@@ -5,6 +5,17 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 16 décembre 2026, matin — pitch deck du jeu refait (analyse de marché), storyboard aux codes de l'interface
+
+- **Pitch deck du jeu, 29 pages**, dans Canva (modifiable) : https://www.canva.com/d/lRAKANghNV8tzy9 — exports dans `docs/pitch/` (`echoes-of-love-pitch-deck.pdf` et `.pptx`). Il remplace le deck de 19 pages ; les fichiers `-canva` sont retirés. Les 19 images `echoes-of-love-NN.jpg` restent celles de la version du 15 décembre.
+- Plan du deck, repris des documents d'exemple du Lab (fiche du jeu, partis pris, piliers, boucle de jeu, parcours, fiches personnages, chaîne de fabrication) : le jeu (pages 1 à 9), la 3D (10 et 11), la forme (12 et 13), **l'analyse de marché (14 à 21)**, l'avancement (22), le storyboard en douze plans (23 à 27), les sources (28), les crédits (29).
+- **Analyse de marché** : taille (monde et France), public français, neuf jeux comparables, grille de positionnement, distribution et prix, passerelle webtoon, synthèse. Chaque chiffre porte sa source en bas de page et la page 28 les récapitule. Les rapports d'origine (SELL, Newzoo) n'ont pas pu être ouverts : les chiffres sont cités par l'article qui les relaie, lu le 16 décembre 2026. La cible, le prix et le canal sont des **propositions** de l'équipe, signalées comme telles ; la durée de partie (30 à 45 minutes) est une estimation.
+- **Charte reprise de l'interface du jeu** dans les deux livrables : panneaux de verre fumé, horloge du logo (l'arc suit la pagination), filets, titres en écho, couleurs nuit / ivoire / braise / spectre, Shippori Mincho et Montserrat.
+- **Storyboard** (`docs/storyboard/`) refait dans DesignCraft avec ces codes : 6 planches A3, texte agrandi, frise de la boucle sur chaque acte. Le PDF est exporté par DesignCraft, images non compressées.
+- **Maquettes 3D** (`docs/visuels/3d/`) : les neuf coupes sont ré-étalonnées (monde fantôme éclairci, halo de couleur) pour rester lisibles sur fond de nuit. Elles figurent dans le deck et le storyboard.
+- Contrôles faits : toutes les pages des deux PDF relues en image ; recherche automatique de textes qui se chevauchent dans les PDF exportés (aucun, hors l'écho voulu du titre du storyboard).
+- Aucun changement dans le jeu lui-même.
+
 ## 16 décembre 2026 — pitch deck Canva, storyboard DesignCraft, maquettes 3D
 
 - **Maquettes 3D** (`docs/visuels/3d/`) : coupes isométriques des quatre pièces dans les deux mondes et de la cour, plus quatre personnages, rendues dans Blender à partir des fichiers GLB du jeu (`rendu_maquette.py`). Fond transparent.
