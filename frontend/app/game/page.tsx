@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const GAME_URL = process.env.NEXT_PUBLIC_GAME_URL ?? "http://localhost:8765/";
+const GAME_URL = process.env.NEXT_PUBLIC_GAME_URL ?? "https://hometown-tribes-gentleman-pete.trycloudflare.com/";
 
 export default function GamePage() {
   const [reloadKey, setReloadKey] = useState(0);
