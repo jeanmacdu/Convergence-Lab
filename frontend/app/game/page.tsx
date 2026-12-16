@@ -1,17 +1,30 @@
+"use client";
+
+import { useState } from "react";
+
+const GAME_URL = process.env.NEXT_PUBLIC_GAME_URL ?? "http://localhost:8765/";
+
 export default function GamePage() {
+  const [reloadKey, setReloadKey] = useState(0);
+
   return (
-    <main className="flex flex-1 items-center justify-center bg-obsidian px-4 py-20">
-      <div className="max-w-md border-l-4 border-amber bg-charcoal p-8">
-        <p className="font-mono text-xs tracking-[0.14em] text-amber uppercase">
-          /game
-        </p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold text-bone uppercase">
-          Jeu vidéo
-        </h1>
-        <p className="mt-3 text-sm text-ash">
-          Contenu à venir — espace réservé pour le jeu.
-        </p>
-      </div>
+    <main className="relative flex-1 overflow-hidden bg-obsidian">
+      <button
+        type="button"
+        onClick={() => setReloadKey((k) => k + 1)}
+        title="Recharger le jeu"
+        className="absolute top-4 right-4 z-10 border-l-4 border-amber bg-charcoal/90 px-3.5 py-2 font-mono text-xs tracking-[0.14em] text-bone uppercase backdrop-blur-sm transition hover:bg-amber hover:text-obsidian"
+      >
+        ↻ Recharger
+      </button>
+
+      <iframe
+        key={reloadKey}
+        src={GAME_URL}
+        title="Jeu vidéo"
+        className="absolute inset-0 h-full w-full border-0"
+        allow="fullscreen; autoplay; gamepad"
+      />
     </main>
   );
 }
