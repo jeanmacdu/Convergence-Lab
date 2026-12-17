@@ -11,6 +11,7 @@
 | Les choix de game design et d'interface | [`docs/conception-jeu.md`](docs/conception-jeu.md) |
 | Les mesures de performance et d'affichage | [`docs/audit-performance-affichage.md`](docs/audit-performance-affichage.md) |
 | Le serveur, l'URL publique, redéployer | [`docs/deploiement.md`](docs/deploiement.md) |
+| Le site de l'équipe (Next.js : jeu, webtoon, série animée) | [`frontend/`](frontend/) ; Docker dans `docker-compose.yaml`, intégration continue dans [`.github/workflows/`](.github/workflows/) |
 | Le pitch deck (29 pages) | [`docs/pitch/echoes-of-love-pitch-deck.pdf`](docs/pitch/echoes-of-love-pitch-deck.pdf) et `.pptx` ; modifiable dans [Canva](https://www.canva.com/d/lRAKANghNV8tzy9). L'ancienne version de 19 pages (15/12) est en JPG dans `docs/pitch/ancienne-version-15-dec/`. |
 | Le one-pager de l'IP | [`docs/pitch/one-pager-sam-ines.md`](docs/pitch/one-pager-sam-ines.md) |
 | Le storyboard (PDF et InDesign) | [`docs/storyboard/`](docs/storyboard/) |
@@ -63,6 +64,16 @@ L'interface suit la direction artistique du logo « Echoes of Love » : nuit ble
 | `assets3d/exterieur/` | Textures de sol du pack « Végétation + sols » fourni par l'équipe (pavés, gravier, pelouse, sous-bois), utilisées par `cour.py`. Les végétaux peints du même pack ont servi de référence d'essences et de teintes : dans le jeu, arbres, haies, lierre, herbes et rochers sont modélisés dans `cour.py`. |
 | `assets3d/` | Les scripts Blender : `hall.py` (le hall d'entrée), `couloir.py` (le couloir), `salle_classe.py` (la salle de classe), `bibliotheque.py` (la bibliothèque), `cour.py` (la cour et la façade, monde humain), `audit_scene.py` (contrôle des placements : objets hors pièce, meubles dans un mur), `collisions.py` (boîtes de collision du mobilier), `dessin_sam.py` (le dessin de Sam du journal d'Inès, rendu au trait depuis son modèle 3D), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web, lumière cuite dans les textures). Rendus 4K, plan de film et bande webtoon dans `assets3d/rendus/`. |
 | `docs/` | Pitch deck, storyboard, charte graphique, visuels, conception, déploiement : voir « Où trouver quoi » plus haut. |
+
+## Le site de l'équipe
+
+Le site (`frontend/`, Next.js) présente le jeu, le webtoon et la série animée ; sa page « Jeu » affiche la version en ligne (`NEXT_PUBLIC_GAME_URL`, à défaut l'URL du tunnel).
+
+```bash
+docker compose up --build          # site sur http://localhost:3000, jeu sur http://localhost:8765
+```
+
+À chaque push sur `a-tester`, la CI (`.github/workflows/build-and-push.yaml`) construit les images du site et du jeu et les publie sur ghcr.io, avec l'étiquette `latest`.
 
 ## Lancer la version 3D
 
