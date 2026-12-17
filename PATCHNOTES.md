@@ -5,6 +5,24 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 17 décembre 2026 — jouable au doigt, affichage sans débordement
+
+**Portable et tablette (écran tactile)**
+- Commandes à l'écran : un bâton à gauche pour marcher (au bord du cercle, on court), et à droite les boutons Agir, Sauter, Élève et Carnet, plus un bouton pause. Glisser ailleurs sur l'écran fait tourner la vue. Sur ordinateur, rien ne change : ces commandes n'apparaissent pas.
+- L'invite (« Ouvrir la porte », « Parler à Lina »…) se touche directement. Toucher l'objectif donne le coup de pouce quand il est proposé.
+- Le carnet et les dialogues ont un bouton Fermer. Les pages du décor se referment d'un toucher.
+- Les textes nomment les boutons de l'écran au lieu des touches du clavier : consignes d'apprentissage, objectif, commandes de l'écran titre, prologue (« Toucher l'écran »), coups de pouce.
+
+**Affichage, sur tous les formats** (vérifié en 375 × 812, 360 × 640, 812 × 375 couché, 768 × 1024, 1280 × 720 et 1440 × 900, écran par écran, sans aucun débordement ni chevauchement)
+- « CONVERGENCE LAB » tient sur une ligne en portrait.
+- Les notifications ne recouvrent plus l'invite ni la consigne. Sur portable, elles prennent la place de l'objectif le temps de s'afficher.
+- Les sujets d'un dialogue passent en une colonne sur portable : plus de mots coupés.
+- L'annonce d'une boucle (« 09:00 ») s'efface quand on lit un dialogue, une fiche ou le carnet.
+- Écrans peu hauts (téléphone couché, petit Android) : crédits, commandes, prologue, menu pause, pages du décor et fiches tiennent dans l'écran et défilent au besoin. L'heure et l'objectif s'effacent pendant une lecture.
+
+**Pas encore fait**
+- Le bâton n'a été essayé qu'en émulation (navigateur en mode portable). Un essai sur un vrai téléphone reste à faire, surtout pour la fluidité du rendu 3D (79 Mo à charger).
+
 ## 16 décembre 2026, midi — uniformes, journal rouge, réplique du réveil
 
 - **Uniformes marine et gris** pour Sam (blazer, pull, chemise, cravate, boucle d'oreille) et Inès (chemise, nœud, pull sans manches, jupe plissée, chaussettes hautes). Les autres élèves ont la même base, sans blazer, avec un accessoire de couleur. Toutes les teintes se règlent dans `assets3d/web/tenues.js`.

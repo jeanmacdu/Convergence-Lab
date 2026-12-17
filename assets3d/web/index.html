@@ -173,10 +173,12 @@
   #dialogue > b { display: block; font: 600 23px/1.2 var(--serif); letter-spacing: .03em; margin: 8px 0 8px; }
   #dialogue p { margin: 0 0 12px; font: 400 15.5px/1.6 var(--serif); color: var(--os2); min-height: 3.2em; }
   #dialogue h5 { margin: 0 0 8px; font: 600 9.5px var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--os3); }
-  #dialogue .sujets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+  #dialogue .sujets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
   #dialogue .sujets button { display: flex; gap: 9px; align-items: baseline; }
   #dialogue .sujets button i { font: 600 10px var(--sans); font-style: normal; color: var(--braise2); }
   #dialogue .sujets button.dit { color: var(--os3); border-color: rgba(239, 233, 220, .12); }
+  #carnet header .fermer { border: 0; padding: 6px 0 6px 14px; margin-left: auto; font: 500 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); background: none; }
+  #carnet header .fermer:hover { color: var(--braise2); }
   #dialogue .fermer, #fiche .fermer { position: absolute; right: 10px; top: 8px; border: 0; padding: 6px 8px; font: 500 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--os3); background: none; cursor: pointer; }
   #dialogue .fermer:hover, #fiche .fermer:hover { color: var(--braise2); }
   #fiche.vu { pointer-events: auto; }
@@ -252,7 +254,8 @@
   #tuto span.k { display: flex; gap: 4px; }
   #tuto kbd { border-color: var(--braise); color: var(--braise2); }
   #tuto i { font-style: normal; font: 600 9.5px var(--sans); letter-spacing: .24em; color: var(--os3); margin-left: 6px; }
-  body:has(#carnet.vu) #tuto, body:has(#menu.vu) #tuto, body:has(#dialogue.vu) #tuto, body:has(#fiche.vu) #tuto, body:has(#invite.vu) #tuto { opacity: 0; }
+  body:has(#dialogue.vu) #annonce, body:has(#fiche.vu) #annonce, body:has(#carnet.vu) #annonce { opacity: 0 !important; transition: opacity .2s; }
+  body:has(#carnet.vu) #tuto, body:has(#menu.vu) #tuto, body:has(#dialogue.vu) #tuto, body:has(#fiche.vu) #tuto, body:has(#invite.vu) #tuto, body:has(#aide.vu) #tuto { opacity: 0; }
   @media (max-width: 700px) { #tuto { white-space: normal; width: 88vw; bottom: 4%; } }
   /* Le prologue rejoue l'incendie : le brasier monte, vacille, puis retombe en cendres pendant que le texte arrive ligne à ligne. */
   #intro::before, #intro::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
@@ -305,9 +308,35 @@
   #page .journal::after { content: ""; position: absolute; top: -8px; right: 44px; width: 14px; height: 74px; background: var(--reliure); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
   #page .ardoise { background: #1d2a24; color: #e8e6dc; background-image: none; }
   #page .ardoise img { mix-blend-mode: normal; }
-  /* écran tactile : le jeu se joue au clavier */
-  #tactile { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(420px, 86vw); padding: 12px 18px; font: 400 13px/1.5 var(--serif); text-align: center; z-index: 2; }
-  @media (pointer: coarse) { #tactile { display: block; } #rappel { display: none; } }
+  /* écran tactile : un bâton pour le pouce gauche, quatre boutons pour le droit, la pause en haut. Le reste de l'écran fait tourner la vue. */
+  #manette { display: none; }
+  body.tactile #rappel { display: none; }
+  body.tactile.joue #manette { display: block; }
+  body.tactile:has(#menu.vu) #manette, body.tactile:has(#page[style*="flex"]) #manette, body.tactile:has(#carnet.vu) #manette, body.tactile:has(#dialogue.vu) #manette { display: none; }
+  body.tactile #dialogue { bottom: max(16px, env(safe-area-inset-bottom)); max-height: 70vh; overflow: auto; box-sizing: border-box; }
+  #manette button, #baton { -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #baton { position: fixed; left: max(22px, env(safe-area-inset-left)); bottom: max(26px, env(safe-area-inset-bottom)); width: 128px; height: 128px; border-radius: 50%; z-index: 3;
+           border: 1px solid rgba(239, 233, 220, .22); background: radial-gradient(circle, rgba(var(--encre), .25), rgba(var(--encre), .55)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  #baton::after { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 1px dashed rgba(239, 233, 220, .12); }
+  #baton i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; border: 1px solid var(--braise); background: rgba(224, 102, 46, .18); box-shadow: 0 0 22px rgba(224, 102, 46, .25); }
+  #baton.court i { background: rgba(224, 102, 46, .42); }
+  #boutons { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); width: 168px; height: 150px; z-index: 3; }
+  #boutons button, #bPause { position: absolute; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(239, 233, 220, .3); color: var(--os); background: rgba(var(--encre), .5);
+                             -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font: 600 9px var(--sans); letter-spacing: .16em; text-transform: uppercase; padding: 0; }
+  #boutons button.appui, #bPause.appui { border-color: var(--braise2); background: rgba(224, 102, 46, .3); }
+  #boutons .agir { right: 0; bottom: 0; width: 78px; height: 78px; border-color: var(--braise); color: var(--braise2); font-size: 10.5px; }
+  #boutons .sauter { right: 88px; bottom: 0; width: 56px; height: 56px; }
+  #boutons .eleve { right: 12px; bottom: 90px; width: 56px; height: 56px; }
+  #boutons .carnet { right: 80px; bottom: 66px; width: 56px; height: 56px; }
+  #bPause { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; z-index: 3; font-size: 12px; letter-spacing: 0; }
+  body.tactile #invite { pointer-events: auto; cursor: pointer; } body.tactile #invite kbd { display: none; } body.tactile #invite { padding-left: 20px; }
+  body.tactile #piste { pointer-events: auto; }
+  body.tactile #toasts { bottom: 190px; }
+  body.tactile #tuto { bottom: 176px; } body.tactile #tuto kbd { height: auto; padding: 4px 8px; white-space: nowrap; } #tuto i { white-space: nowrap; }
+  body.tactile #fiche { bottom: 200px; }
+  body.tactile #invite { bottom: 182px; }
+  body.tactile:has(#fiche.vu) #invite { opacity: 0; pointer-events: none; }
+  @media (min-width: 701px) { body.tactile #piste { right: 66px; } }
   @media (prefers-reduced-motion: reduce) { #titre img, #intro .appel.pret, #horloge.fin #heure { animation: none; } }
   /* petits écrans */
   @media (max-width: 700px) {
@@ -326,6 +355,53 @@
     #annonce big { font-size: 42px; } #annonce span::before, #annonce span::after { width: 24px; } #annonce span { letter-spacing: .22em; font-size: 10px; }
     #menu h2 { font-size: 28px; }
     #intro .appel { letter-spacing: .3em; font-size: 10.5px; }
+    .filets { letter-spacing: .26em; font-size: 10px; line-height: 1.6; gap: 12px; text-align: center; } .filets::before, .filets::after { flex-basis: 34px; }
+    body.tactile #piste { right: 64px; }
+    #cartons big { font-size: min(clamp(34px, 5vw, 62px), 6.4vw); letter-spacing: .1em; white-space: nowrap; }
+    /* les notifications prennent la place de l'objectif le temps qu'elles s'affichent : rien ne se recouvre en bas */
+    #toasts, body.tactile #toasts { top: 104px; bottom: auto; }
+    body:has(.toast.vu) #piste, body:has(#fiche.vu) #piste, body:has(#dialogue.vu) #piste { opacity: 0 !important; }
+    #dialogue { padding: 14px 16px 12px; } #dialogue p { font-size: 14.5px; }
+    #dialogue .sujets { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    #dialogue .sujets button { padding: 9px 12px; letter-spacing: .14em; font-size: 10.5px; }
+  }
+  /* écrans peu hauts : les crédits tiennent sans le grand logo, et défilent s'il le faut */
+  @media (max-height: 760px) {
+    #intro.credits #titre > img { display: none; }
+    #intro.credits #titre { max-height: 100svh; overflow-y: auto; padding: 18px 0; box-sizing: border-box; scrollbar-width: none; }
+    #titre #menuTitre .dev img { width: 72px; height: 72px; margin-bottom: 10px; } #menuTitre .dev { margin-bottom: 12px; }
+    #menuTitre .texte p { padding: 5px 4px; }
+  }
+  /* téléphone couché : peu de hauteur, l'objectif se fait petit */
+  @media (max-height: 500px) {
+    #piste { width: 250px; padding: 10px 14px; top: 12px; } #piste span { font-size: 15px; } #piste em { font-size: 11.5px; }
+    #carnet { height: 92vh; padding: 14px 18px 10px; } #carnet header { padding-bottom: 10px; margin-bottom: 10px; }
+    body.tactile #toasts { bottom: auto; top: 12px; } body.tactile #tuto { bottom: 150px; } body.tactile #fiche { bottom: 150px; } body.tactile #invite { bottom: 150px; }
+    #annonce big { font-size: 44px; }
+    /* écran titre : le logo rapetisse, les sous-écrans s'en passent et défilent au besoin */
+    #titre img { width: min(620px, 60vw, 92vh, 118vh); margin-top: 0; }
+    #intro.sous #titre > img, #intro.sous .sousTitre { display: none; }
+    #titre { max-height: 100svh; overflow-y: auto; padding: 12px 0; box-sizing: border-box; scrollbar-width: none; }
+    #menuTitre { margin-top: 0; } #menuTitre button { padding: 9px 4px; } #menuTitre .texte p { padding: 4px 4px; }
+    #prologue { margin-top: 0; max-height: 100svh; overflow-y: auto; padding: 14px 0; box-sizing: border-box; scrollbar-width: none; }
+    #prologue .sceau { width: 56px; height: 56px; margin-bottom: 4px; } #prologue h1 { margin-bottom: 10px; } #prologue .filets { margin-bottom: 14px; }
+    #prologue p { margin: 4px auto; line-height: 1.55; } #intro .appel { bottom: 3vh; }
+    /* fiche, dialogue, aide : ils prennent l'écran le temps de la lecture, l'heure et l'objectif s'effacent */
+    body:has(#fiche.vu) :is(#horloge, #piste), body:has(#dialogue.vu) :is(#horloge, #piste), body:has(#aide.vu) :is(#horloge, #piste, #tuto, #toasts, #invite) { opacity: 0 !important; }
+    #fiche { bottom: 50%; transform: translate(-50%, 50%); max-height: calc(100svh - 24px); overflow-y: auto; box-sizing: border-box; }
+    #fiche.vu { transform: translate(-50%, 50%); }
+    body.tactile #fiche { bottom: 50%; } body.tactile:has(#fiche.vu) #manette { display: none; }
+    body.tactile #toasts { right: 70px; width: min(310px, 44vw); }
+    body.tactile #tuto { bottom: 14px; width: auto; max-width: calc(100vw - 390px); box-sizing: border-box; } body.tactile #invite { bottom: 76px; }
+    body:has(.toast.vu) #piste { opacity: 0 !important; }
+    #dialogue { bottom: 12px; max-height: calc(100svh - 24px); overflow-y: auto; box-sizing: border-box; }
+    #aide { left: 50%; bottom: 50%; transform: translate(-50%, 50%); max-height: calc(100svh - 24px); overflow-y: auto; }
+    #aide.vu { transform: translate(-50%, 50%); }
+    /* pages du décor et pause : compactes, défilent au besoin */
+    #page .feuille { max-height: calc(100svh - 24px); overflow-y: auto; box-sizing: border-box; padding: 16px 24px 14px; }
+    #page .feuille img { max-height: 46svh; width: auto; max-width: 100%; margin-left: auto; margin-right: auto; display: block; }
+    #menuBoite { max-height: 100svh; overflow-y: auto; padding: 10px 0 !important; box-sizing: border-box; scrollbar-width: none; }
+    #menu h2 { font-size: 28px; margin: 8px 0 8px; } #menu .sous { margin-bottom: 10px; } #menu button { padding: 9px 4px; }
   }
 </style>
 </head>
@@ -365,7 +441,11 @@
     <li><span><kbd>H</kbd></span><span>afficher ou masquer cette aide</span></li>
   </ul>
 </div>
-<div id="tactile" class="verre">Clavier conseillé : ZQSD ou flèches pour marcher, R pour examiner, J pour le carnet.</div>
+<div id="manette" aria-label="Commandes tactiles">
+  <div id="baton"><i></i></div>
+  <div id="boutons"><button class="agir" data-k="KeyR">Agir</button><button class="sauter" data-k="Space">Sauter</button><button class="eleve" data-k="KeyC">Élève</button><button class="carnet" data-k="KeyJ">Carnet</button></div>
+  <button id="bPause" data-k="Escape" aria-label="Pause">❚❚</button>
+</div>
 <div id="rappel"><span><kbd>H</kbd> commandes</span><span><kbd>J</kbd> carnet</span><span><kbd>Échap</kbd> pause</span></div>
 <div id="carnet" class="verre"></div>
 <div id="menu"><div class="verre" id="menuBoite"></div></div>
@@ -601,6 +681,36 @@ function legende() {
   const n = document.getElementById("nomPerso"); if (n && joueur) n.textContent = joueur.nom;
 }
 const touches = {};
+// ---------------------------------------------------------------- écran tactile
+// Le bâton (pouce gauche) remplace ZQSD, poussé jusqu'au bord il fait courir ; les boutons envoient les mêmes touches que le clavier
+// (Agir = R, Sauter = Espace, Élève = C, Carnet = J, pause = Échap). Glisser ailleurs sur l'écran fait tourner la vue (Babylon).
+const TACTILE = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0 && !matchMedia("(pointer: fine)").matches;
+if (TACTILE) document.body.classList.add("tactile");
+const baton = { x: 0, y: 0, court: false, id: null };
+function toucheVirtuelle(code, bas) { window.dispatchEvent(new KeyboardEvent(bas ? "keydown" : "keyup", { code, key: code })); }
+(() => {
+  const b = document.getElementById("baton"), pion = b.querySelector("i");
+  const suivre = (e) => {
+    const r = b.getBoundingClientRect(), R = r.width / 2 - 14;
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const l = Math.hypot(dx, dy);
+    if (l > R) { dx *= R / l; dy *= R / l; }
+    const k = Math.min(1, l / R); pion.style.transform = "translate(" + dx + "px," + dy + "px)";
+    baton.x = k < 0.2 ? 0 : dx / R; baton.y = k < 0.2 ? 0 : dy / R; baton.court = k > 0.93; b.classList.toggle("court", baton.court);
+  };
+  const lacher = (e) => { if (e.pointerId !== baton.id) return; baton.id = null; baton.x = baton.y = 0; baton.court = false; pion.style.transform = ""; b.classList.remove("court"); };
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); baton.id = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch (_) { /* le doigt est déjà parti */ } suivre(e); });
+  b.addEventListener("pointermove", (e) => { if (e.pointerId === baton.id) { e.preventDefault(); suivre(e); } });
+  b.addEventListener("pointerup", lacher); b.addEventListener("pointercancel", lacher); b.addEventListener("lostpointercapture", lacher);
+  document.querySelectorAll("#manette button").forEach((x) => {
+    x.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); x.classList.add("appui"); toucheVirtuelle(x.dataset.k, true); });
+    const fin = () => { if (!x.classList.contains("appui")) return; x.classList.remove("appui"); toucheVirtuelle(x.dataset.k, false); };
+    x.addEventListener("pointerup", fin); x.addEventListener("pointercancel", fin); x.addEventListener("pointerleave", fin);
+    x.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
+  // l'invite et l'objectif se touchent aussi : toucher l'invite agit, toucher l'objectif demande le coup de pouce s'il est proposé
+  document.getElementById("invite").addEventListener("click", () => { if (TACTILE) interagir(); });
+  document.getElementById("piste").addEventListener("click", () => { if (TACTILE) { if (aideDispo()) coupDePouce(); else montrerPiste(); } });
+})();
 window.addEventListener("keydown", (e) => {
   if (calque(e)) return;
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault();
@@ -677,14 +787,14 @@ scene.onBeforeRenderObservable.add(() => {
   t += dt; sourisActive = Math.max(0, sourisActive - dt); sautDemande = Math.max(0, sautDemande - dt);
 
   // 1. direction voulue, relative à la caméra
-  const av = (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0);
-  const co = (touches.KeyD || touches.ArrowRight ? 1 : 0) - (touches.KeyA || touches.ArrowLeft ? 1 : 0);
+  const av = (touches.KeyW || touches.ArrowUp ? 1 : 0) - (touches.KeyS || touches.ArrowDown ? 1 : 0) - baton.y;
+  const co = (touches.KeyD || touches.ArrowRight ? 1 : 0) - (touches.KeyA || touches.ArrowLeft ? 1 : 0) + baton.x;
   const devant = cam.target.subtract(cam.position); devant.y = 0; devant.normalize();
   const droite = V3.Cross(BABYLON.Axis.Y, devant);
   const dir = devant.scale(av).add(droite.scale(co));
   const veut = dir.lengthSquared() > 0.001;
   if (veut) dir.normalize();
-  const course = touches.ShiftLeft || touches.ShiftRight;
+  const course = touches.ShiftLeft || touches.ShiftRight || baton.court;
 
   // 2. inertie : la vitesse rejoint la vitesse voulue, elle ne saute pas
   const cible = veut ? dir.scale(course ? R.course : R.marche) : V3.Zero();
@@ -970,13 +1080,14 @@ function ouvrirIntro() {
 let ecranTitre = "racine", choixTitre = 0, sensib = 1;
 const SENSIB = [["lente", 1250], ["normale", 850], ["vive", 600]];
 function reglerCamera() { cam.angularSensibilityX = SENSIB[sensib][1]; cam.angularSensibilityY = SENSIB[sensib][1] * 1.35; }
-const COMMANDES = [["Z Q S D · flèches", "marcher"], ["Maj", "courir"], ["Espace", "sauter"], ["Souris", "regarder autour"], ["R", "examiner, ouvrir, parler"], ["C", "jouer l’autre élève"], ["J", "carnet"], ["1 à 9", "choisir un sujet"], ["G", "coup de pouce, si proposé"], ["Échap", "pause"]];
+const COMMANDES = TACTILE ? [["Pouce gauche", "marcher ; au bord du cercle, courir"], ["Glisser ailleurs", "regarder autour"], ["Agir", "examiner, ouvrir, parler (ou toucher l’invite)"], ["Sauter", "sauter"], ["Élève", "jouer l’autre élève"], ["Carnet", "questions, indices, défis"], ["Objectif", "le toucher : coup de pouce, si proposé"], ["❚❚", "pause"]] : [["Z Q S D · flèches", "marcher"], ["Maj", "courir"], ["Espace", "sauter"], ["Souris", "regarder autour"], ["R", "examiner, ouvrir, parler"], ["C", "jouer l’autre élève"], ["J", "carnet"], ["1 à 9", "choisir un sujet"], ["G", "coup de pouce, si proposé"], ["Échap", "pause"]];
 function lignesTitre() {
   return ecranTitre === "racine" ? [["jouer", "Commencer"], ["commandes", "Commandes"], ["options", "Options"], ["credits", "Crédits"]]
        : ecranTitre === "options" ? [["son", "Son", sonActif ? "activé" : "coupé"], ["camera", "Caméra", SENSIB[sensib][0]], ["retour", "Retour"]] : [["retour", "Retour"]];
 }
 function dessinerTitre() {
   document.getElementById("intro").classList.toggle("credits", ecranTitre === "credits");
+  document.getElementById("intro").classList.toggle("sous", ecranTitre !== "racine");
   const texte = ecranTitre === "commandes" ? COMMANDES.map((c) => "<p><b>" + c[0] + "</b>" + c[1] + "</p>").join("")
     : ecranTitre === "credits" ? ((C) => '' + (C.dev ? '<div class="dev"><img src="' + C.dev.avatar + '" alt=""><small>' + C.dev.par + "</small><span>" + C.dev.nom + "</span></div>" : "") + '<h5>' + C.cadre + '</h5>' +
         C.lignes.map((l) => "<p><b>" + l[0] + "</b>" + l[1] + "</p>").join("") + '<p class="seul">Le jeu ne collecte aucune donnée.</p>')(window.QUETES.credits) : "";
@@ -1007,7 +1118,7 @@ function fermerIntro() {
   if (etapeIntro === "cartons") { iCarton = 99; cartonSuivant(); }
   if (etapeIntro === "titre") {                              // du logo au prologue
     const ca = document.getElementById("cartons"); ca.innerHTML = ""; ca.style.display = "none";
-    etapeIntro = "prologue"; el.classList.remove("menu"); el.classList.add("feu"); window.FEU0 = performance.now(); son("feu"); document.getElementById("etatIntro").textContent = "Appuyer sur une touche";
+    etapeIntro = "prologue"; el.classList.remove("menu"); el.classList.add("feu"); window.FEU0 = performance.now(); son("feu"); document.getElementById("etatIntro").textContent = TACTILE ? "Toucher l’écran" : "Appuyer sur une touche";
     document.getElementById("titre").classList.add("cache"); document.getElementById("prologue").classList.remove("cache");
     return;
   }
@@ -1272,7 +1383,7 @@ function conclure(q) {
   majPiste(); dessinerCarnet();
 }
 function majQuestions() {
-  for (const q of Q.questions || []) if (!questionsVues.has(q.id) && questionVisible(q)) { questionsVues.add(q.id); toast(q.de || "Une question se pose", q.titre + " · carnet (J)", "defi"); majPiste(); }
+  for (const q of Q.questions || []) if (!questionsVues.has(q.id) && questionVisible(q)) { questionsVues.add(q.id); toast(q.de || "Une question se pose", q.titre + (TACTILE ? " · carnet" : " · carnet (J)"), "defi"); majPiste(); }
 }
 // L'apprentissage des commandes : une seule consigne à l'écran, qui s'efface dès qu'on l'a faite. Jamais de liste.
 const tuto = { i: -1, t: 0, dist: 0, vu: {}, fini: !(Q.apprentissage || []).length };
@@ -1288,7 +1399,8 @@ function majTuto(dt) {
   tuto.i++; tuto.t = 0; tuto.dist = 0; el.classList.remove("vu");
   const n = L[tuto.i]; if (!n) { tuto.fini = true; return; }
   setTimeout(() => {
-    el.innerHTML = '<span class="k">' + n.touches.map((k) => "<kbd>" + k + "</kbd>").join("") + "</span><span>" + n.texte + "</span><i>" + (tuto.i + 1) + " / " + L.length + "</i>";
+    const c = TACTILE && n.tactile ? n.tactile : n;          // au doigt, la consigne nomme les boutons de l'écran
+    el.innerHTML = '<span class="k">' + c.touches.map((k) => "<kbd>" + k + "</kbd>").join("") + "</span><span>" + c.texte + "</span><i>" + (tuto.i + 1) + " / " + L.length + "</i>";
     el.classList.add("vu");
   }, 600);
 }
@@ -1308,7 +1420,7 @@ function coupDePouce(d) {
   if (enReset || enPause || boucleBrisee) return;
   d = d || aideDispo(); const e = d && etapeCourante(d);
   if (!e || !e.aide) { fiche("Coup de pouce", "Pas de coup de pouce pour l’instant. Il en vient un après trois minutes sans avancer sur une quête.", ""); return; }
-  son("pouce"); aides.add(d.id); fiche("Coup de pouce", e.aide, d.titre); majPiste(); if (carnetOuvert) dessinerCarnet();
+  son("pouce"); aides.add(d.id); fiche("Coup de pouce", auDoigt(e.aide), d.titre); majPiste(); if (carnetOuvert) dessinerCarnet();
 }
 // Un souvenir ne commence que lorsque son indice l'a ouvert : avant, rien ne s'y coche tout seul.
 function ouvert(d) { return !d.souvenir || [].concat(d.revelePar || []).every((p) => pistes.has(p)); }
@@ -1352,10 +1464,10 @@ function majPisteTexte() {
   if (boucleBrisee) { el.innerHTML = '<b>Fin</b><span>' + Q.fin.titre + "</span>"; return; }
   const d = Q.defis.find((x) => defiRevele(x) && defiDispo(x) && !defiFini(x) && etapeCourante(x).type !== "a_definir");
   const nq0 = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id) && !verrouille(q.id)).length;
-  const pouce = (nq0 ? '<i class="q">J · ' + (nq0 > 1 ? nq0 + " questions" : "une question") + " à trancher</i>" : "") + (aideDispo() ? "<i>G · coup de pouce</i>" : "");
+  const pouce = (nq0 ? '<i class="q">' + (TACTILE ? "Carnet · " : "J · ") + (nq0 > 1 ? nq0 + " questions" : "une question") + " à trancher</i>" : "") + (aideDispo() ? "<i>" + (TACTILE ? "Toucher ici · coup de pouce" : "G · coup de pouce") + "</i>" : "");
   if (d) { el.innerHTML = "<b>" + (d.qui || "Mission") + "</b><span>" + d.titre + "</span><em>" + texteEtape(d, etapeCourante(d)) + "</em>" + pouce; return; }
   const nq = (Q.questions || []).filter((q) => questionVisible(q) && !resolues.has(q.id)).length;
-  el.innerHTML = "<b>Enquête</b><span>" + (nq ? "Une question attend dans le carnet." : "Observer, interroger, déduire.") + "</span><em>R : examiner, parler · J : carnet</em>" + pouce;
+  el.innerHTML = "<b>Enquête</b><span>" + (nq ? "Une question attend dans le carnet." : "Observer, interroger, déduire.") + "</span><em>" + (TACTILE ? "Agir : examiner, parler · Carnet" : "R : examiner, parler · J : carnet") + "</em>" + pouce;
 }
 
 // ---------------------------------------------------------------- AIDES LUMINEUSES
@@ -1603,7 +1715,7 @@ function ouvrirDialogue(n, texte, lieu) { tuto.vu.parler = true; son("voix"); fe
 function fermerDialogue() { if (!dialogue) return; dialogue = null; document.getElementById("dialogue").classList.remove("vu"); }
 function dessinerDialogue() {
   const n = dialogue.n, l = sujets();
-  document.getElementById("dialogue").innerHTML = '<button class="fermer" data-fermer>Fermer · Échap</button><small>' + dialogue.lieu + "</small><b>" + n.d.nom + "</b><p>«\u00a0" + dialogue.texte + "\u00a0»</p>" +
+  document.getElementById("dialogue").innerHTML = '<button class="fermer" data-fermer>Fermer' + (TACTILE ? "" : " · Échap") + '</button><small>' + dialogue.lieu + "</small><b>" + n.d.nom + "</b><p>«\u00a0" + dialogue.texte + "\u00a0»</p>" +
     (l.length ? "<h5>Lui parler de…</h5><div class=\"sujets\">" + l.map((i, k) => '<button data-sujet="' + k + '" class="' + (temoignages.has(n.d.id + "/" + i.id) ? "dit" : "") + '"><i>' + (k + 1) + "</i>" + i.sujet + "</button>").join("") + "</div>"
               : "<h5>Vous n’avez encore rien à lui montrer. Observez le lycée.</h5>");
 }
@@ -1767,6 +1879,8 @@ function fichePret() {
   return (fichePret.url = c.toDataURL("image/png"));
 }
 function fermerPage() { document.getElementById("page").style.display = "none"; pageOuverte = false; }
+document.getElementById("page").addEventListener("click", () => { if (pageOuverte) fermerPage(); });   // au doigt comme à la souris
+if (TACTILE) document.querySelector("#page small").textContent = "Toucher pour refermer";
 
 // Traces de l'incendie : les cendres sont modélisées et cuites avec chaque pièce (maillage « …_fantome_cendres »).
 const cendres = [];                                       // { p: maillage, piece, vis } ; rempli au chargement
@@ -1952,13 +2066,15 @@ function majInvite() {
 function fiche(titre, texte, lieu) {
   const el = document.getElementById("fiche");
   fermerDialogue();
-  el.innerHTML = '<button class="fermer">Fermer · R</button><small>' + (lieu || "") + "</small><b>" + titre + "</b><p>" + texte + "</p>";
+  el.innerHTML = '<button class="fermer">Fermer' + (TACTILE ? "" : " · R") + '</button><small>' + (lieu || "") + "</small><b>" + titre + "</b><p>" + texte + "</p>";
   el.classList.add("vu"); clearTimeout(fiche.t); fiche.t = setTimeout(fermerFiche, 6000 + 55 * texte.length);   // le temps de lire
 }
 function ficheOuverte() { return document.getElementById("fiche").classList.contains("vu"); }
 function fermerFiche() { clearTimeout(fiche.t); document.getElementById("fiche").classList.remove("vu"); }
 document.getElementById("fiche").addEventListener("click", fermerFiche);
 const fileToasts = [];
+// Au doigt, les touches citées dans les textes deviennent les boutons de l'écran.
+function auDoigt(t) { return !TACTILE ? t : String(t).replace(/\(C\)/g, "(Élève)").replace(/\(J\)/g, "(Carnet)").replace(/\(R\)/g, "(Agir)").replace(/\(G\)/g, "(toucher l’objectif)"); }
 function toast(titre, texte, genre) { fileToasts.push([titre, texte, genre]); if (fileToasts.length === 1) toastSuivant(); }
 function toastSuivant() {
   const m = fileToasts[0]; if (!m) return;
@@ -2004,7 +2120,7 @@ function dessinerCarnet() {
       return '<li class="' + (f ? "ok" : "") + '"><i>' + (f ? "✓" : "") + "</i>" + esc(texteEtape(d, e)) + (e.parBoucle && !f ? ' <em>dans la même boucle</em>' : "") + "</li>";
     }).join("") + "</ul>";
     if (!fini && dispo && ec && ec.aide) {
-      if (aides.has(d.id)) g += '<p class="rien">Coup de pouce : ' + esc(ec.aide) + "</p>";
+      if (aides.has(d.id)) g += '<p class="rien">Coup de pouce : ' + esc(auDoigt(ec.aide)) + "</p>";
       else if ((tAide[d.id] || 0) >= (Q.aideApres || 180)) g += '<button class="conclure" data-aide="' + d.id + '">Demander un coup de pouce</button>';
     }
     g += "</div>";
@@ -2039,17 +2155,18 @@ function dessinerCarnet() {
   const avant = [...document.querySelectorAll("#carnet section")].map((x) => x.scrollTop), memeVue = dessinerCarnet.vue === queteVue;
   dessinerCarnet.vue = queteVue;
   document.getElementById("carnet").innerHTML =
-    '<header><b><img src="interface/logo-mot.webp" alt="Echoes">Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · lycée réparé " + nbReparees() + " / " + piecesAReparer().length + "</span></header>" +
+    '<header><b><img src="interface/logo-mot.webp" alt="Echoes">Carnet de Sam & Inès</b><span>Boucle ' + nBoucle + " · " + texteHeure(minutesBoucle()) + " · lycée réparé " + nbReparees() + " / " + piecesAReparer().length + '</span><button class="fermer" data-fermer>Fermer' + (TACTILE ? "" : " · J") + "</button></header>" +
     '<section><h3>Défis</h3>' + g + "</section>" +
     '<section><h3>' + esc(titreVue) + ' <span class="compte">' + tous.length + " indice" + (tous.length > 1 ? "s" : "") + "</span></h3>" + dr +
     (rest && queteVue === "_libres" ? '<p class="rien">Il reste ' + rest + " indice" + (rest > 1 ? "s" : "") + " à trouver.</p>" : "") + "</section>" +
-    "<footer>Ce que vous avez compris reste d’une boucle à l’autre. · J ou Échap : fermer</footer>";
+    "<footer>Ce que vous avez compris reste d’une boucle à l’autre." + (TACTILE ? "" : " · J ou Échap : fermer") + "</footer>";
   document.querySelectorAll("#carnet section").forEach((x, k) => { if (avant[k] && (k === 0 || memeVue)) x.scrollTop = avant[k]; });
 }
 document.getElementById("carnet").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) { const c = e.target.closest("[data-quete]"); if (c) { queteVue = c.dataset.quete; dessinerCarnet(); } return; }
   if (b.disabled) return;
+  if (b.dataset.fermer !== undefined) { basculerCarnet(false); return; }
   if (b.dataset.aide) { basculerCarnet(false); coupDePouce(defi(b.dataset.aide)); return; }
   if (b.dataset.conclure) { conclure(Q.questions.find((q) => q.id === b.dataset.conclure)); return; }
   if (b.dataset.q) { (reponses[b.dataset.q] = reponses[b.dataset.q] || [])[+b.dataset.p] = +b.dataset.c; dessinerCarnet(); }

@@ -347,14 +347,20 @@ window.QUETES = {
     { lignes: ["Un jeu imaginé et réalisé en une semaine,", "du 14 au 18 décembre 2026,", "par les étudiants du Convergence Lab."], bas: "Une histoire originale de l’équipe" },
     { lignes: ["Ce jeu parle d’un incendie et de ceux qui y sont restés.", "Rien de violent n’y est montré.", "Casque conseillé."], bas: "Aucune donnée n’est collectée · rien n’est sauvegardé" },
   ],
-  // L'apprentissage : une consigne à la fois, en bas de l'écran, pendant la première boucle. Chacune s'efface dès qu'on l'a faite.
+  // L'apprentissage : une consigne à la fois (tactile : la même, au doigt, sur un écran tactile), en bas de l'écran, pendant la première boucle. Chacune s'efface dès qu'on l'a faite.
   apprentissage: [
-    { id: "marcher", touches: ["Z", "Q", "S", "D"], texte: "marcher · la souris pour regarder" },
-    { id: "courir", touches: ["Maj"], texte: "courir · Espace pour sauter" },
-    { id: "examiner", touches: ["R"], texte: "examiner ce qui vous intrigue, quand vous en êtes tout près" },
-    { id: "perso", touches: ["C"], texte: "passer à l’autre élève : il ne remarque pas les mêmes choses" },
-    { id: "carnet", touches: ["J"], texte: "ouvrir le carnet : tout ce que vous comprenez y reste" },
-    { id: "parler", touches: ["R"], texte: "parler à un fantôme, puis lui montrer ce que vous avez observé" },
+    { id: "marcher", touches: ["Z", "Q", "S", "D"], texte: "marcher · la souris pour regarder",
+      tactile: { touches: ["Pouce gauche"], texte: "marcher · glissez ailleurs sur l’écran pour regarder" } },
+    { id: "courir", touches: ["Maj"], texte: "courir · Espace pour sauter",
+      tactile: { touches: ["Bord du cercle"], texte: "courir · Sauter pour sauter" } },
+    { id: "examiner", touches: ["R"], texte: "examiner ce qui vous intrigue, quand vous en êtes tout près",
+      tactile: { touches: ["Agir"], texte: "examiner ce qui vous intrigue, quand vous en êtes tout près" } },
+    { id: "perso", touches: ["C"], texte: "passer à l’autre élève : il ne remarque pas les mêmes choses",
+      tactile: { touches: ["Élève"], texte: "passer à l’autre élève : il ne remarque pas les mêmes choses" } },
+    { id: "carnet", touches: ["J"], texte: "ouvrir le carnet : tout ce que vous comprenez y reste",
+      tactile: { touches: ["Carnet"], texte: "ouvrir le carnet : tout ce que vous comprenez y reste" } },
+    { id: "parler", touches: ["R"], texte: "parler à un fantôme, puis lui montrer ce que vous avez observé",
+      tactile: { touches: ["Agir"], texte: "parler à un fantôme, puis lui montrer ce que vous avez observé" } },
   ],
   // Les crédits de l'écran titre.
   credits: {
