@@ -5,7 +5,7 @@ export default function AnimationPage() {
   return (
     <main className="lueur-braise relative flex flex-1 items-center justify-center overflow-hidden bg-nuit px-4 py-20 text-ivoire">
       <img
-        src="/images/facade-humain.jpg"
+        src="/images/miniature.png"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
@@ -32,7 +32,7 @@ export default function AnimationPage() {
             controls
             playsInline
             preload="metadata"
-            poster="/images/facade-humain.jpg"
+            poster="/images/miniature.png"
           >
             {/* Remplace par le nom exact de ton fichier dans public/videos/ */}
             <source src="/videos/Avant_la_sonnerie_4K.mp4" type="video/mp4" />

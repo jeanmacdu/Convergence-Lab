@@ -176,7 +176,7 @@ export default function HomePage() {
               className="group relative flex min-h-[220px] flex-col justify-end overflow-hidden rounded-[2px] border border-[var(--filet-doux)] bg-encre p-6 no-underline"
             >
               <img
-                src="/images/facade-humain.jpg"
+                src="/images/miniature.png"
                 alt="Façade gothique du lycée"
                 className="absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
