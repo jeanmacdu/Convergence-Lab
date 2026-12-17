@@ -5,6 +5,13 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 17 décembre 2026 — plantage sur Safari mobile (mémoire)
+
+- Sur iPhone, Safari fermait la page après le chargement (« Un problème récurrent est survenu »). Cause mesurée : les décors sont des atlas 4096 × 4096, soit environ 2,2 Go de textures en mémoire vidéo.
+- Sur téléphone et tablette (écran tactile), le jeu charge maintenant des copies des modèles à textures réduites (`assets3d/web/mobile/`, 45 Mo au lieu de 79 Mo à télécharger) et plafonne les textures à 1024 px : environ 0,3 Go en mémoire, estimation faite dans le navigateur en vue portable. `assets3d/glb_mobile.py` régénère ces copies.
+- Sur ordinateur, rien ne change (textures 4096). `?textures=1024` force le mode allégé, `?textures=4096` le mode complet.
+- Non vérifié : un vrai iPhone. Le correctif vise la cause la plus probable ; seul un essai sur l'appareil le confirme.
+
 ## 17 décembre 2026 — jouable au doigt, affichage sans débordement
 
 **Portable et tablette (écran tactile)**

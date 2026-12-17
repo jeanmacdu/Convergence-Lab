@@ -474,6 +474,14 @@
 const V3 = BABYLON.Vector3;
 const canvas = document.getElementById("c");
 const engine = new BABYLON.Engine(canvas, true);
+// Téléphones et tablettes : les décors sont des atlas 4096 × 4096 (85 Mo chacun en mémoire vidéo, plus de 2 Go en tout).
+// Safari mobile ferme la page bien avant (« Un problème récurrent est survenu »). On plafonne donc la taille des textures :
+// le moteur les réduit lui-même au chargement. ?textures=1024 (ou 2048, 4096) force une taille, pour essayer.
+const PETIT_APPAREIL = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints > 0 && !matchMedia("(pointer: fine)").matches);
+const PLAFOND_TEXTURES = +new URLSearchParams(location.search).get("textures") || (PETIT_APPAREIL ? 1024 : 0);
+const MODELES = PLAFOND_TEXTURES && PLAFOND_TEXTURES <= 2048 ? "mobile/" : "./";   // copies à textures réduites (assets3d/glb_mobile.py)
+if (PLAFOND_TEXTURES) engine.getCaps().maxTextureSize = Math.min(engine.getCaps().maxTextureSize, PLAFOND_TEXTURES);
+if (PETIT_APPAREIL) engine.setHardwareScalingLevel(Math.max(engine.getHardwareScalingLevel(), 1 / Math.min(devicePixelRatio || 1, 2)));   // pas plus de 2 pixels par point
 // Netteté : rendu à la densité de l'écran (plafonnée à 2). Si le jeu passe sous 50 images/s pendant 3 s,
 // on abaisse la définition par paliers de 0,25 jusqu'à 1 pixel par point (audit : canvas rendu à 1x sur écran Retina).
 const DPR_MAX = Math.min(2, window.devicePixelRatio || 1);
@@ -606,7 +614,7 @@ function basculer() {
 
 // ---------------------------------------------------------------- personnages
 async function charger(fichier) {
-  const r = await BABYLON.SceneLoader.ImportMeshAsync("", "./", fichier, scene);
+  const r = await BABYLON.SceneLoader.ImportMeshAsync("", MODELES, fichier, scene);
   const pivot = new BABYLON.TransformNode("pivot_" + fichier, scene);
   r.meshes[0].parent = pivot;
   const anims = {};
@@ -625,7 +633,7 @@ async function charger(fichier) {
 // PNJ : un modèle n'est chargé qu'une fois, puis copié (géométrie et textures partagées, squelette et matériaux propres).
 const conteneurs = {};
 async function instancier(fichier) {
-  if (!conteneurs[fichier]) conteneurs[fichier] = await BABYLON.SceneLoader.LoadAssetContainerAsync("./", fichier, scene);
+  if (!conteneurs[fichier]) conteneurs[fichier] = await BABYLON.SceneLoader.LoadAssetContainerAsync(MODELES, fichier, scene);
   const e = conteneurs[fichier].instantiateModelsToScene((n) => n, true, { doNotInstantiate: true });
   const pivot = new BABYLON.TransformNode("pivot_pnj_" + fichier, scene);
   e.rootNodes.forEach((r) => { r.parent = pivot; });
@@ -2305,7 +2313,7 @@ window.addEventListener("unhandledrejection", (e) => erreurIntro((e.reason && e.
   let charges = 0; const total = PIECES.length * 2 + 1;
   await Promise.all(Object.keys(MONDES).flatMap((k) => PIECES.concat(DEHORS[k] || []).map(async (piece) => {
     const [r, col] = await Promise.all([
-      BABYLON.SceneLoader.ImportMeshAsync("", "./", piece + "_" + k + ".glb", scene),
+      BABYLON.SceneLoader.ImportMeshAsync("", MODELES, piece + "_" + k + ".glb", scene),
       fetch(piece + "_" + k + "_collisions.json").then((x) => x.json()).catch(() => ({ boites: [] })),
     ]);
     racines[k].push(r.meshes[0]);
