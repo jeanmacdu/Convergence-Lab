@@ -146,7 +146,7 @@ export default function HomePage() {
                     Lecture verticale
                   </h3>
                   <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ivoire-74)]">
-                    17 planches du couloir entre monde humain et chandelles.
+                    27 planches du couloir entre monde humain et chandelles.
                   </p>
                 </div>
                 <span className="text-sm text-[var(--ivoire-46)] transition-transform group-hover:translate-x-1 group-hover:text-braise2">
