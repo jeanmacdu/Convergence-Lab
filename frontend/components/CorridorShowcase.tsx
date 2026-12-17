@@ -163,21 +163,6 @@ export function CorridorShowcase() {
               ce qu&apos;ils comprennent pour retrouver le monde humain.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <Link
-                href="/game"
-                className="inline-flex h-12 items-center gap-3 rounded-[2px] bg-braise px-7 text-[11px] font-semibold tracking-[0.22em] text-nuit uppercase transition-colors hover:bg-braise2"
-              >
-                <span>Lancer le jeu</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-              <a
-                href="#mondes"
-                className="inline-flex h-12 items-center rounded-[2px] border border-[var(--filet)] bg-nuit/55 px-6 text-[11px] font-semibold tracking-[0.22em] text-ivoire uppercase backdrop-blur-md transition-colors hover:border-braise hover:text-braise2"
-              >
-                Explorer le lycée
-              </a>
-            </div>
           </div>
 
           {/* Contrôle de bascule rapide */}
