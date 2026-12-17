@@ -86,7 +86,7 @@ export default function HomePage() {
         <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <p className="mb-3 text-[10.5px] font-semibold tracking-[0.28em] text-braise uppercase">
-              Trois médias, une histoire TOTOTOTEST
+              Trois médias, une histoire
             </p>
             <h2 className="echo m-0 font-display text-3xl leading-tight font-extrabold tracking-[-0.01em] text-ivoire sm:text-5xl">
               Trois portes sur une journée
@@ -155,13 +155,13 @@ export default function HomePage() {
               </div>
 
               <div className="mt-5 grid grid-cols-3 gap-2">
-                {["0001", "0002", "0003"].map((page) => (
+                {["01", "02", "03"].map((page) => (
                   <div
                     key={page}
                     className="aspect-[16/10] overflow-hidden rounded-[1px] bg-nuit"
                   >
                     <img
-                      src={`/webtoon-pages/Sam-et-Ines-Relief_page-${page}.jpg`}
+                      src={`/webtoon-pages/Sam-et-Ines-${page}.png`}
                       alt={`Extrait webtoon planche ${page}`}
                       className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                     />
