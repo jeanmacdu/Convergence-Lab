@@ -5,6 +5,13 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+
+## 17 décembre 2026, après-midi — dépôt rangé
+
+- La racine ne garde que `README.md`, `PATCHNOTES.md`, le jeu et ses sources (`assets3d/`) et la documentation (`docs/`). Le README commence par l'URL de jeu en ligne et un tableau « Où trouver quoi ».
+- Déplacés : `DEPLOIEMENT.md` → `docs/deploiement.md` ; le one-pager → `docs/pitch/` ; les 19 diapositives JPG de l'ancien pitch (15/12) → `docs/pitch/ancienne-version-15-dec/` ; les premières planches 2D (`assets/`) et le dossier des assets → `docs/visuels/` ; les rendus 4K, le plan de film et la bande webtoon → `assets3d/rendus/`.
+- Le jeu n'a pas bougé (`assets3d/web/`) : le serveur, l'URL publique, le Docker et la CI de l'équipe en dépendent.
+- Serveur : `url.sh` redonne l'adresse publique (il la lit auprès du tunnel, sans le redémarrer).
 ## 17 décembre 2026 — plantage sur Safari mobile (mémoire)
 
 - Sur iPhone, Safari fermait la page après le chargement (« Un problème récurrent est survenu »). Cause mesurée : les décors sont des atlas 4096 × 4096, soit environ 2,2 Go de textures en mémoire vidéo.

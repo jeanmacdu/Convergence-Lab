@@ -4,13 +4,17 @@ Le jeu (dossier `assets3d/web/`, branche `a-tester`) est un site statique. Il es
 
 ## URL publique
 
-Au 16/12/2026 : <https://hometown-tribes-gentleman-pete.trycloudflare.com/>
+Au 17/12/2026 (tunnel ouvert le 16/12 à 9 h 52) : <https://hometown-tribes-gentleman-pete.trycloudflare.com/>
 
 L'adresse est attribuée au hasard par Cloudflare et **change à chaque redémarrage du tunnel** (redémarrage du poste, coupure réseau longue). Pour connaître l'adresse actuelle :
 
 ```bash
 ssh hermes-pc '~/echoes-of-love/url.sh'
 ```
+
+Le script interroge le tunnel lui-même (son port de métriques local, `/quicktunnel`) et, à défaut, le journal systemd. Il ne redémarre rien.
+
+**Ne pas redémarrer le tunnel sans prévenir l'équipe** : le site de l'équipe (`frontend/app/game/page.tsx`, branche `development`) affiche le jeu à cette adresse, écrite en dur à défaut de la variable `NEXT_PUBLIC_GAME_URL`. Une nouvelle URL oblige à mettre à jour ce fichier ou cette variable.
 
 ## Redéployer
 

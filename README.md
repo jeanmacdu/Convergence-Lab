@@ -1,4 +1,28 @@
-# Sam & Inès et la Boucle Temporelle — jeu complet (branche `jeu-complet`)
+# Echoes of Love — Sam & Inès et la Boucle Temporelle
+
+**Jouer en ligne : <https://hometown-tribes-gentleman-pete.trycloudflare.com/>** (ordinateur, tablette ou téléphone). Branche de référence : `a-tester`.
+
+## Où trouver quoi
+
+| Je cherche… | C'est ici |
+|---|---|
+| Le jeu (à lancer ou modifier) | [`assets3d/web/`](assets3d/web/) ; les quêtes, indices et dialogues dans [`assets3d/web/quetes.js`](assets3d/web/quetes.js) |
+| Ce qui a changé, version par version | [`PATCHNOTES.md`](PATCHNOTES.md) |
+| Les choix de game design et d'interface | [`docs/conception-jeu.md`](docs/conception-jeu.md) |
+| Les mesures de performance et d'affichage | [`docs/audit-performance-affichage.md`](docs/audit-performance-affichage.md) |
+| Le serveur, l'URL publique, redéployer | [`docs/deploiement.md`](docs/deploiement.md) |
+| Le pitch deck (29 pages) | [`docs/pitch/echoes-of-love-pitch-deck.pdf`](docs/pitch/echoes-of-love-pitch-deck.pdf) et `.pptx` ; modifiable dans [Canva](https://www.canva.com/d/lRAKANghNV8tzy9). L'ancienne version de 19 pages (15/12) est en JPG dans `docs/pitch/ancienne-version-15-dec/`. |
+| Le one-pager de l'IP | [`docs/pitch/one-pager-sam-ines.md`](docs/pitch/one-pager-sam-ines.md) |
+| Le storyboard (PDF et InDesign) | [`docs/storyboard/`](docs/storyboard/) |
+| La charte graphique (logos, horloge, couleurs, polices) | [`docs/charte-graphique/`](docs/charte-graphique/) et son [`LISEZ-MOI.md`](docs/charte-graphique/LISEZ-MOI.md) |
+| Les visuels des pièces (humain / fantôme, vues 3D) | [`docs/visuels/`](docs/visuels/) |
+| Les premières planches 2D et le dossier des assets | [`docs/visuels/planches-2d/`](docs/visuels/planches-2d/), [`docs/visuels/dossier-assets-sam-ines.pdf`](docs/visuels/dossier-assets-sam-ines.pdf) |
+| Les scripts Blender des décors et personnages | [`assets3d/`](assets3d/) (`hall.py`, `couloir.py`…) |
+| Rendus 4K, plan de film, bande webtoon | [`assets3d/rendus/`](assets3d/rendus/) |
+
+Les versions précédentes restent consultables dans les branches `v2-3d` (lycée d'aujourd'hui en illustration peinte) et `phaser-4` (prototype 2D).
+
+## Le jeu
 
 Travail de la semaine Convergence Lab (14–18 décembre 2026) : une même IP déclinée en webtoon, film d'animation et jeu vidéo.
 
@@ -29,7 +53,7 @@ Références de game design (des principes, pas des reprises) :
 
 L'interface suit la direction artistique du logo « Echoes of Love » : nuit bleue, ivoire, braise orange pour seul accent, verre fumé (CSS `backdrop-filter`). Le jeu s'ouvre sur l'écran titre, puis le prologue. Les polices Shippori Mincho et Montserrat sont dans `assets3d/web/polices/` (licence OFL, réduites aux caractères latins) ; le logo vient des sources PhotoCraft de l'équipe (`assets3d/web/interface/`). Le détail est dans `docs/conception-jeu.md`, § 6. Les panneaux cachés ne floutent rien, sinon le jeu ralentit fortement.
 
-## Ce que contient la branche
+## Ce que contient le dépôt
 
 | Dossier | Contenu |
 |---|---|
@@ -37,10 +61,8 @@ L'interface suit la direction artistique du logo « Echoes of Love » : nuit ble
 | `assets3d/web/quetes.js` | **Indices, pistes, défis et fin**, en données. C'est le seul fichier à modifier pour placer un indice ou ajouter un défi ; le mode d'emploi est en tête du fichier. |
 | `assets3d/ecole/` | Mobilier du pack « École de quartier » fourni par l'équipe (radiateurs, panneau d'affichage, plantes, corbeilles, console, manuels, lampe, cartables), placé dans Blender et cuit avec le reste. |
 | `assets3d/exterieur/` | Textures de sol du pack « Végétation + sols » fourni par l'équipe (pavés, gravier, pelouse, sous-bois), utilisées par `cour.py`. Les végétaux peints du même pack ont servi de référence d'essences et de teintes : dans le jeu, arbres, haies, lierre, herbes et rochers sont modélisés dans `cour.py`. |
-| `assets3d/` | Les scripts Blender : `hall.py` (le hall d'entrée), `couloir.py` (le couloir), `salle_classe.py` (la salle de classe), `bibliotheque.py` (la bibliothèque), `cour.py` (la cour et la façade, monde humain), `audit_scene.py` (contrôle des placements : objets hors pièce, meubles dans un mur), `collisions.py` (boîtes de collision du mobilier), `dessin_sam.py` (le dessin de Sam du journal d'Inès, rendu au trait depuis son modèle 3D), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web, lumière cuite dans les textures). Rendus 4K, plan de film et bande webtoon. |
-| `assets/` | Premières planches 2D (DA, assets). |
-| `one-pager-sam-ines.md` | Ce qui est établi pour l'IP, avec la source de chaque élément. |
-| `dossier-assets-sam-ines.pdf` | Dossier des assets de cette direction. |
+| `assets3d/` | Les scripts Blender : `hall.py` (le hall d'entrée), `couloir.py` (le couloir), `salle_classe.py` (la salle de classe), `bibliotheque.py` (la bibliothèque), `cour.py` (la cour et la façade, monde humain), `audit_scene.py` (contrôle des placements : objets hors pièce, meubles dans un mur), `collisions.py` (boîtes de collision du mobilier), `dessin_sam.py` (le dessin de Sam du journal d'Inès, rendu au trait depuis son modèle 3D), `gen_personnages.py` (personnages), `export_glb.py` (export pour le web, lumière cuite dans les textures). Rendus 4K, plan de film et bande webtoon dans `assets3d/rendus/`. |
+| `docs/` | Pitch deck, storyboard, charte graphique, visuels, conception, déploiement : voir « Où trouver quoi » plus haut. |
 
 ## Lancer la version 3D
 
