@@ -1,8 +1,16 @@
 """Couloir de l'école — une seule géométrie, deux époques (Cycles).
 Usage : Blender -b -P couloir.py -- out.png <fantome|humain> W H SAMPLES
 """
-import bpy, bmesh, math, sys, random
+import bpy, bmesh, math, sys, random, os
 from mathutils import Vector
+
+# Pour le jeu : l'horloge est animée par le moteur (boucle 9 h – 16 h), on ne cuit pas ses aiguilles.
+AIGUILLES = os.environ.get("AIGUILLES", "1") == "1"
+# Porte de la salle de classe (mur droit, y = 7.5) : percée dans le mur, battant séparé pour pouvoir l'ouvrir dans le jeu.
+PORTE_CLASSE_Y = 7.5
+PORTE_BIBLIO_Y = 18.2
+BATTANTS = {PORTE_CLASSE_Y: "Classe", PORTE_BIBLIO_Y: "Biblio"}   # portes que le jeu ouvre
+ARCHE_HALL = (2.8, 0.0, 2.7)        # passage vers le hall d'entrée (largeur, appui, naissance de l'arc)
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, WORLD, W, Hh, SAMPLES = argv[0], argv[1], int(argv[2]), int(argv[3]), int(argv[4])
@@ -14,7 +22,86 @@ sc = bpy.context.scene
 col = sc.collection
 
 # ------------------------------------------------------------------ matières
-def mat(name, base, rough=0.6, metal=0.0, bump=0.0, bump_scale=30.0, var=0.0, emit=None, emit_s=0.0):
+# Monde fantôme : tout le décor est désaturé vers un gris bleuté et garde les marques de l'incendie.
+# PROPOSITION — le feu est parti de l'horloge du fond du couloir, à 16 h (l'heure où elle s'est arrêtée) : la suie est
+# donc la plus dense autour de ce point, et s'éclaircit en s'éloignant. Les coordonnées sont celles de la scène, pour que
+# les traces se suivent d'un objet à l'autre et d'une pièce à l'autre.
+FOYER = (0.0, 29.9, 3.8)
+FEU = float(os.environ.get("FEU", "1.0")) if "os" in globals() else 1.0     # intensité générale des traces (0 : aucune)
+
+
+def fantomiser(m, feu=0.6, sat=0.32, val=1.0):
+    """Désature, refroidit et noircit par endroits la couleur d'un matériau (monde fantôme seulement)."""
+    if HUM or m.get("fantome"):
+        return m
+    m["fantome"] = True
+    nt = m.node_tree
+    b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not b:
+        return m
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    hs.inputs["Saturation"].default_value = sat
+    hs.inputs["Value"].default_value = val               # le papier, jauni et enfumé, ne reste pas blanc
+    lien = b.inputs["Base Color"].links
+    if lien:
+        nt.links.new(lien[0].from_socket, hs.inputs["Color"])
+    else:
+        hs.inputs["Color"].default_value = b.inputs["Base Color"].default_value
+    froid = nt.nodes.new("ShaderNodeMix")
+    froid.data_type, froid.blend_type = "RGBA", "MULTIPLY"
+    froid.inputs[0].default_value = 1.0
+    froid.inputs[7].default_value = (0.88, 0.96, 1.12, 1)
+    nt.links.new(hs.outputs["Color"], froid.inputs[6])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+
+    def bruit(echelle, detail, lo, hi, fort):
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = echelle
+        n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = 0.65
+        nt.links.new(geo.outputs["Position"], n.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = lo, hi
+        r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.0, fort
+        nt.links.new(n.outputs["Fac"], r.inputs["Value"])
+        return r.outputs["Result"]
+
+    voile = bruit(0.45, 4, 0.5, 0.8, 0.5 * FEU)                 # voile de suie, large et léger
+    brule = bruit(1.7, 8, 0.63, 0.71, min(1.0, feu * FEU))      # plaques carbonisées, nettes et locales
+    d = nt.nodes.new("ShaderNodeVectorMath")
+    d.operation = "DISTANCE"
+    d.inputs[1].default_value = FOYER
+    nt.links.new(geo.outputs["Position"], d.inputs[0])
+    pres = nt.nodes.new("ShaderNodeMapRange")                    # près du foyer : presque tout est noir
+    pres.inputs["From Min"].default_value, pres.inputs["From Max"].default_value = 1.5, 11.0
+    pres.inputs["To Min"].default_value, pres.inputs["To Max"].default_value = 0.92 * min(1.0, FEU), 0.0
+    nt.links.new(d.outputs["Value"], pres.inputs["Value"])
+    grain = bruit(2.6, 6, 0.3, 0.7, 1.0)
+    foyer = nt.nodes.new("ShaderNodeMath")
+    foyer.operation = "MULTIPLY"
+    nt.links.new(pres.outputs["Result"], foyer.inputs[0])
+    nt.links.new(grain, foyer.inputs[1])
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MAXIMUM"
+    nt.links.new(voile, m1.inputs[0])
+    nt.links.new(brule, m1.inputs[1])
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MAXIMUM"
+    m2.use_clamp = True
+    nt.links.new(m1.outputs[0], m2.inputs[0])
+    nt.links.new(foyer.outputs[0], m2.inputs[1])
+    suie = nt.nodes.new("ShaderNodeMix")
+    suie.data_type = "RGBA"
+    suie.inputs[7].default_value = (0.007, 0.007, 0.009, 1)
+    nt.links.new(m2.outputs[0], suie.inputs[0])
+    nt.links.new(froid.outputs[2], suie.inputs[6])
+    nt.links.new(suie.outputs[2], b.inputs["Base Color"])
+    return m
+
+
+def mat(name, base, rough=0.6, metal=0.0, bump=0.0, bump_scale=30.0, var=0.0, emit=None, emit_s=0.0, feu=None, sat=0.32):
+    """feu : force des plaques brûlées dans le monde fantôme (papier et bois brûlent plus que la pierre et le fer).
+    sat : part de couleur gardée chez les fantômes ; plus haut pour ce qui doit rester reconnaissable (indices)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -55,6 +142,10 @@ def mat(name, base, rough=0.6, metal=0.0, bump=0.0, bump_scale=30.0, var=0.0, em
             mr.inputs["To Max"].default_value = min(1.0, rough + 0.2)
             nt.links.new(n2.outputs["Fac"], mr.inputs["Value"])
             nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
+    if not emit:
+        if feu is None:
+            feu = 0.35 if metal > 0.5 else 0.95 if any(k in name.lower() for k in ("papier", "page", "bois", "banc", "liege", "cuir", "affiche", "plaid", "sac")) else 0.6
+        fantomiser(m, feu, sat, 0.62 if any(k in name.lower() for k in ("papier", "page")) else 1.0)
     return m
 
 
@@ -106,7 +197,7 @@ def mat_floor():
     bp.inputs["Strength"].default_value = 0.04 if HUM else 0.12
     nt.links.new(fine.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
-    return m
+    return fantomiser(m, 0.7)
 
 
 if HUM:
@@ -129,7 +220,9 @@ M_FLAME = mat("flamme", (1, 0.5, 0.1), 0.5, emit=(1.0, 0.42, 0.08), emit_s=60)
 M_FACE = mat("cadran", (0.9, 0.86, 0.75), 0.5, emit=(0.9, 0.86, 0.75), emit_s=0.15 if HUM else 0.5)
 M_PAPER = [mat(f"papier{i}", c, 0.8) for i, c in enumerate([(0.9, 0.86, 0.75), (0.75, 0.3, 0.15), (0.12, 0.35, 0.24), (0.8, 0.58, 0.1), (0.85, 0.82, 0.8)])]
 LOCKER_COLS = [(0.72, 0.47, 0.05), (0.06, 0.22, 0.14), (0.72, 0.47, 0.05), (0.50, 0.14, 0.06), (0.72, 0.47, 0.05), (0.06, 0.22, 0.14)]
-M_LOCK = [mat(f"casier{i}", c, 0.38, metal=0.0, bump=0.05, var=0.22) for i, c in enumerate(LOCKER_COLS)]
+# chez les fantômes, la peinture des casiers est ternie et enfumée
+M_LOCK = [mat(f"casier{i}", c if HUM else tuple(v * 0.3 for v in c), 0.38 if HUM else 0.6, metal=0.0, bump=0.05 if HUM else 0.25, var=0.22 if HUM else 0.5, feu=0.95)
+          for i, c in enumerate(LOCKER_COLS)]
 M_DARK = mat("noir", (0.01, 0.01, 0.01), 0.6)
 
 
@@ -151,14 +244,17 @@ def add(me, name, m, bevel=0.0, smooth=False):
 
 
 def box(name, c, s, m, bevel=0.012):
-    x, y, z = c
+    """Boîte de taille s centrée en c. Son origine est son centre : une rotation la fait pivoter sur place."""
+    x = y = z = 0.0
     a, b, d = s[0] / 2, s[1] / 2, s[2] / 2
     v = [(x-a, y-b, z-d), (x+a, y-b, z-d), (x+a, y+b, z-d), (x-a, y+b, z-d),
          (x-a, y-b, z+d), (x+a, y-b, z+d), (x+a, y+b, z+d), (x-a, y+b, z+d)]
     f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
-    return add(me, name, m, bevel)
+    ob = add(me, name, m, bevel)
+    ob.location = c
+    return ob
 
 
 def cyl(name, c, r, h, m, axis="Z", seg=32, smooth=True):
@@ -237,6 +333,195 @@ def ring(name, pts2d, plane, pos, depth, thick, m):
     return add(me, name, m)
 
 
+# ------------------------------------------------------------------ détails (tous tirés du moodboard)
+M_CUIR = [mat(f"cuir{i}", c, 0.55, bump=0.15, bump_scale=60, var=0.3)
+          for i, c in enumerate([(0.28, 0.05, 0.04), (0.05, 0.14, 0.09), (0.16, 0.09, 0.04), (0.05, 0.07, 0.16)])]
+M_PAGE = mat("page", (0.82, 0.76, 0.6), 0.8, var=0.12)
+M_SAC = [mat("sacVert", (0.05, 0.2, 0.13), 0.7, bump=0.2, bump_scale=200), mat("sacNoir", (0.02, 0.02, 0.025), 0.7, bump=0.2, bump_scale=200)]
+
+
+def sphere(name, c, r, m, scale=(1, 1, 1), seg=16):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = add(me, name, m, smooth=True)
+    ob.location = c
+    ob.scale = scale
+    return ob
+
+
+def bougie_allumee(x, y, z, energie, h=0.14):
+    cyl("bougie", (x, y, z + h / 2), 0.014, h, M_WAX)
+    sphere("flamme", (x, y, z + h + 0.03), 0.012, M_FLAME, (1, 1, 2.4))
+    if energie:
+        ld = bpy.data.lights.new("bougieL", "POINT")
+        ld.energy = energie
+        ld.color = (1.0, 0.45, 0.12)
+        ld.shadow_soft_size = 0.04
+        lo = bpy.data.objects.new("bougieL", ld)
+        col.objects.link(lo)
+        lo.location = (x + 0.06, y, z + h + 0.05)
+
+
+def chandelier(x, y, z):
+    cyl("candPied", (x, y, z + 0.008), 0.075, 0.016, M_BRASS)
+    cyl("candPied2", (x, y, z + 0.03), 0.04, 0.03, M_BRASS)
+    cyl("candTige", (x, y, z + 0.19), 0.011, 0.3, M_BRASS)
+    sphere("candNoeud", (x, y, z + 0.2), 0.024, M_BRASS)
+    box("candBras", (x, y, z + 0.3), (0.018, 0.3, 0.014), M_BRASS, 0.004)
+    for dy, dz, e in ((-0.14, 0.31, 0), (0.0, 0.35, 14), (0.14, 0.31, 0)):
+        cyl("candCoupe", (x, y + dy, z + dz), 0.03, 0.012, M_BRASS)
+        bougie_allumee(x, y + dy, z + dz + 0.006, e)
+
+
+def pile(x, y, z, n, mats, s=(0.2, 0.28, 0.045)):
+    for i in range(n):
+        k = random.uniform(0.85, 1.0)
+        h = s[2] * random.uniform(0.8, 1.3)
+        rz = random.uniform(-0.35, 0.35)
+        loc = (x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), z + h / 2)
+        b = box("livre", (0, 0, 0), (s[0] * k, s[1] * k, h), random.choice(mats), 0.004)
+        t = box("tranche", (0, 0, 0), (s[0] * k * 0.96, s[1] * k * 0.96, h * 0.7), M_PAGE, 0)
+        for o, dec in ((b, 0.0), (t, 0.012)):     # la tranche des pages dépasse du côté opposé au dos
+            o.location = (loc[0] + dec * math.cos(rz), loc[1] + dec * math.sin(rz), loc[2])
+            o.rotation_euler = (0, 0, rz)
+        z += h
+    return z
+
+def sac(x, y, z, m):
+    box("sacCorps", (x, y, z + 0.21), (0.17, 0.30, 0.42), m, 0.05)
+    box("sacPoche", (x - 0.1, y, z + 0.14), (0.06, 0.22, 0.2), m, 0.025)
+    box("sacPoignee", (x, y, z + 0.435), (0.03, 0.09, 0.03), M_DARK, 0.008)
+
+
+# ------------------------------------------------------------------ mobilier du pack « École de quartier » (assets3d/ecole/*.glb)
+# Modèles fournis par l'équipe, en mètres, face avant vers -Y. Importés une fois, puis copiés ; chez les fantômes,
+# leurs couleurs sont assombries et refroidies pour rester dans la même lumière que le reste du lycée.
+_ECOLE = {}
+
+
+def _ecole_source(nom):
+    if nom not in _ECOLE:
+        avant = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else _ICI, "ecole", nom + ".glb"))
+        neufs = [o for o in bpy.data.objects if o not in avant]
+        mesh = next(o for o in neufs if o.type == "MESH")
+        mw = mesh.matrix_world.copy()
+        mesh.parent = None
+        mesh.matrix_world = mw
+        for o in neufs:
+            if o is not mesh:
+                bpy.data.objects.remove(o, do_unlink=True)
+        if not HUM:
+            for m in mesh.data.materials:
+                if m and m.use_nodes and not m.get("terni"):
+                    m["terni"] = True
+                    nt = m.node_tree
+                    b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if not b:
+                        continue
+                    mix = nt.nodes.new("ShaderNodeMix")
+                    mix.data_type = "RGBA"
+                    mix.blend_type = "MULTIPLY"
+                    mix.inputs[0].default_value = 1.0
+                    mix.inputs[7].default_value = (0.32, 0.34, 0.4, 1)
+                    lien = b.inputs["Base Color"].links
+                    if lien:
+                        nt.links.new(lien[0].from_socket, mix.inputs[6])
+                    else:
+                        mix.inputs[6].default_value = b.inputs["Base Color"].default_value
+                    nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+                    fantomiser(m, 0.8)
+        mesh.hide_render = True
+        mesh.hide_viewport = True
+        for c in mesh.users_collection:
+            c.objects.unlink(mesh)
+        _ECOLE[nom] = mesh
+    return _ECOLE[nom]
+
+
+M_CENDRE = mat("cendre", (0.2, 0.2, 0.21), 1.0, bump=0.7, bump_scale=70, var=0.55, feu=0.3)
+
+
+def cendre(x, y, z=0.0, r=0.14):
+    """Petit dépôt de cendre : un tas aplati et quelques éclats autour (monde fantôme seulement)."""
+    if HUM:
+        return
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=9, radius1=r, radius2=r * 0.25, depth=r * 0.3)
+    for v in bm.verts:
+        v.co.x += random.uniform(-0.18, 0.18) * r
+        v.co.y += random.uniform(-0.18, 0.18) * r
+    me = bpy.data.meshes.new("cendreTas")
+    bm.to_mesh(me)
+    bm.free()
+    ob = add(me, "cendreTas", M_CENDRE, smooth=True)
+    ob.location = (x, y, z + r * 0.15)
+    ob.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    for k in range(random.randint(3, 6)):
+        a, d = random.uniform(0, 6.28), random.uniform(1.1, 2.2) * r
+        e = box("cendreEclat", (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.004), (r * random.uniform(0.15, 0.4), r * random.uniform(0.1, 0.25), 0.008), M_CENDRE, 0)
+        e.rotation_euler = (0, 0, random.uniform(0, 6.28))
+
+
+def amas(x, y, r, z=0.0):
+    """Grand amas de cendre, là où le feu a le plus pris : dôme bas, éclats et débris calcinés. Ces amas sont ceux
+    que le jeu fait disparaître quand la pièce est réparée (tout objet « cendre… » part dans un maillage à part)."""
+    if HUM:
+        return
+    bm = bmesh.new()
+    g = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r)
+    for v in g["verts"]:
+        k = 1 + random.uniform(-0.16, 0.16)
+        v.co.x *= k
+        v.co.y *= k * 0.85
+        v.co.z = max(0.0, v.co.z) * 0.16 * (1 + random.uniform(-0.3, 0.3))
+    me = bpy.data.meshes.new("cendreAmas")
+    bm.to_mesh(me)
+    bm.free()
+    ob = add(me, "cendreAmas", M_CENDRE, smooth=True)
+    ob.location = (x, y, z + 0.004)
+    ob.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    for k in range(int(26 * r) + 8):                      # éclats projetés autour
+        a, d = random.uniform(0, 6.28), r * random.uniform(0.9, 1.9)
+        e = box("cendreEclat", (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.005), (random.uniform(0.03, 0.09), random.uniform(0.02, 0.06), 0.01), M_CENDRE, 0)
+        e.rotation_euler = (0, 0, random.uniform(0, 6.28))
+    for k in range(3):                                    # morceaux de bois calciné pris dans le tas
+        a, d = random.uniform(0, 6.28), r * random.uniform(0.1, 0.6)
+        e = box("cendreDebris", (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.05), (random.uniform(0.18, 0.4), 0.05, 0.04), M_DARK, 0.004)
+        e.rotation_euler = (random.uniform(-0.2, 0.2), random.uniform(-0.25, 0.25), random.uniform(0, 6.28))
+
+
+def cendres_piece(x0, x1, y0, y1, n, dessus=()):
+    """n dépôts au sol, le long des murs et dans les angles, plus ceux posés sur des meubles : (x, y, z)."""
+    if HUM:
+        return
+    for k in range(n):
+        if random.random() < 0.5:
+            x, y = random.choice((x0 + random.uniform(0.25, 0.7), x1 - random.uniform(0.25, 0.7))), random.uniform(y0 + 0.3, y1 - 0.3)
+        else:
+            x, y = random.uniform(x0 + 0.3, x1 - 0.3), random.choice((y0 + random.uniform(0.25, 0.7), y1 - random.uniform(0.25, 0.7)))
+        cendre(x, y, 0.0, random.uniform(0.09, 0.2))
+    for x, y, z in dessus:
+        cendre(x, y, z, random.uniform(0.05, 0.09))
+
+
+def ecole(nom, x, y, z=0.0, rz=0.0, s=1.0):
+    """Pose un modèle du pack : origine à la base, rz en degrés (0 : face vers -Y)."""
+    o = _ecole_source(nom).copy()
+    o.data = o.data.copy()
+    o.name = "ecole_" + nom
+    o.hide_render = o.hide_viewport = False
+    col.objects.link(o)
+    o.location = (x, y, z)
+    o.rotation_mode = "XYZ"                 # l'import glTF laisse les objets en quaternions : l'angle serait ignoré
+    o.rotation_euler = (0, 0, math.radians(rz))
+    o.scale = (s, s, s)
+    return o
+
+
 # dimensions
 CW, CH, L = 5.2, 4.7, 30.0          # largeur, hauteur, longueur
 XL, XR = -CW / 2, CW / 2
@@ -290,12 +575,36 @@ for y in WIN_Y:
     box("appui", (XL + 0.06, y, SILL - 0.04), (0.22, WIN_W + 0.3, 0.08), M_STONE, 0.015)
 
 # mur droit et mur du fond
-box("murD", (XR + WT / 2, L / 2, CH / 2), (WT, L + 4, CH), M_PLASTER, 0)
+murD = box("murD", (XR + WT / 2, L / 2, CH / 2), (WT, L + 4, CH), M_PLASTER, 0)
+# baies des portes de la classe et de la bibliothèque, traversant tout le mur (même profil que le battant)
+def percer(obj, coupe):
+    bb = obj.modifiers.new("baie", "BOOLEAN")
+    bb.object = coupe
+    bb.solver = "EXACT"
+    with bpy.context.temp_override(object=obj, active_object=obj):
+        bpy.ops.object.modifier_apply(modifier="baie")
+    bpy.data.objects.remove(coupe, do_unlink=True)
+
+
+for y in BATTANTS:
+    percer(murD, prism("baie", [(u + y, z) for u, z in arch_pts(1.25, -0.1, 2.05)], "YZ", XR - 0.3, WT + 0.6, None))
 box("murFond", (0, L + WT / 2, CH / 2), (CW + 2 * WT, WT, CH), M_PLASTER, 0)
-box("murDos", (0, -2.2, CH / 2), (CW + 2 * WT, 0.4, CH), M_PLASTER, 0)
+# mur du départ : une grande arche donne sur le hall d'entrée
+murDos = box("murDos", (0, -2.2, CH / 2), (CW + 2 * WT, 0.4, CH), M_PLASTER, 0)
+percer(murDos, prism("baie", arch_pts(*ARCHE_HALL), "XZ", -2.6, 0.8, None))
+ring("cadreHall", arch_pts(ARCHE_HALL[0] + 0.3, -0.05, ARCHE_HALL[2]), "XZ", -2.05, 0.1, 0.15, M_STONE)
+
+
+def le_long(nom, x, z, ep, h, m, bev, marge=0.8):
+    """Élément courant le long du mur droit, interrompu devant les portes qui s'ouvrent."""
+    bornes = [0.0] + [v for y in sorted(BATTANTS) for v in (y - marge, y + marge)] + [L]
+    for y0, y1 in zip(bornes[0::2], bornes[1::2]):
+        box(nom, (x, (y0 + y1) / 2, z), (ep, y1 - y0, h), m, bev)
+
+
 # plinthes et cimaise
-for x in (XL + 0.03, XR - 0.03):
-    box("plinthe", (x, L / 2, 0.11), (0.06, L, 0.22), M_WOOD, 0.01)
+box("plinthe", (XL + 0.03, L / 2, 0.11), (0.06, L, 0.22), M_WOOD, 0.01)
+le_long("plinthe", XR - 0.03, 0.11, 0.06, 0.22, M_WOOD, 0.01)
 box("cimaise", (XR - 0.03, L / 2, 3.25), (0.06, L, 0.07), M_WOOD, 0.01)
 
 # porte du fond + horloge à 15 h 59
@@ -308,7 +617,7 @@ for x in (-0.12, 0.12):
 ckz = 4.0
 cyl("horlogeBord", (0, L - 0.08, ckz), 0.36, 0.12, M_BRASS, "Y", 48)
 cyl("horlogeCadran", (0, L - 0.145, ckz), 0.31, 0.01, M_FACE, "Y", 48)
-for ang, ln, wd in (((3 + 59 / 60) * 30, 0.17, 0.045), (59 * 6, 0.27, 0.028)):
+for ang, ln, wd in (((3 + 59 / 60) * 30, 0.17, 0.045), (59 * 6, 0.27, 0.028)) if AIGUILLES else ():
     h = box("aiguille", (0, 0, ln / 2), (wd, 0.008, ln), M_DARK, 0)
     e = bpy.data.objects.new("pivot", None)
     col.objects.link(e)
@@ -320,9 +629,11 @@ for ang, ln, wd in (((3 + 59 / 60) * 30, 0.17, 0.045), (59 * 6, 0.27, 0.028)):
 DOOR_Y = [7.5, 18.2]
 for y in DOOR_Y:
     p = [(u + y, z) for u, z in arch_pts(1.25, 0.0, 2.05)]
-    prism("porteClasse", p, "YZ", XR - 0.07, 0.07, M_DOOR, 0.008)
+    # le battant de la salle de classe porte le préfixe « battant » : l'export le garde à part, le jeu l'ouvre
+    nom = "battant" + BATTANTS[y] if y in BATTANTS else "porteClasse"
+    prism(nom, p, "YZ", XR - 0.07, 0.07, M_DOOR, 0.008)
     ring("cadreClasse", [(u + y, z) for u, z in arch_pts(1.5, -0.05, 2.05)], "YZ", XR - 0.13, 0.13, 0.14, M_WOOD)
-    cyl("poigneeC", (XR - 0.1, y - 0.45, 1.05), 0.028, 0.06, M_BRASS, "X")
+    cyl("battantPoignee" + BATTANTS[y] if y in BATTANTS else "poigneeC", (XR - 0.1, y - 0.45, 1.05), 0.028, 0.06, M_BRASS, "X")
 
 if HUM:
     # casiers
@@ -367,13 +678,31 @@ if HUM:
         box("bancPied", (XL + 0.42, y, 0.21), (0.36, 0.06, 0.42), M_IRON, 0.006)
 else:
     # lambris
-    box("lambris", (XR - 0.03, L / 2, 0.85), (0.06, L, 1.5), M_WOOD, 0.01)
-    box("lambrisCouv", (XR - 0.05, L / 2, 1.62), (0.1, L, 0.06), M_WOOD, 0.01)
+    le_long("lambris", XR - 0.03, 0.85, 0.06, 1.5, M_WOOD, 0.01)
+    le_long("lambrisCouv", XR - 0.05, 1.62, 0.1, 0.06, M_WOOD, 0.01)
     y = 0.6
     while y < L - 1:
         if all(abs(y + 0.45 - d) > 1.3 for d in DOOR_Y):
             box("panneauL", (XR - 0.065, y + 0.45, 0.88), (0.02, 0.72, 1.1), M_WOOD, 0.02)
         y += 0.95
+    # casiers restés debout entre les deux portes, ternis et noircis ; celui d'Inès (le 4e) garde un reste de couleur
+    M_CASIER_INES = mat("casierInes", (0.05, 0.19, 0.14), 0.45, bump=0.1, var=0.3, sat=0.85, feu=0.2)
+    for i in range(7):
+        y = 9.0 + i * 0.46
+        m = M_CASIER_INES if i == 3 else M_LOCK[i % len(M_LOCK)]
+        box("casier", (XR - 0.26, y + 0.23, 1.0), (0.5, 0.445, 1.9), m, 0.012)
+        pt = box("casierPorte", (XR - 0.52, y + 0.23, 1.0), (0.02, 0.40, 1.82), m, 0.006)
+        if i in (1, 5):                                   # portes faussées par la chaleur
+            pt.rotation_euler = (0, 0, 0.16 if i == 1 else -0.11)
+            pt.location.x -= 0.03
+        for j in range(4):
+            box("ouie", (XR - 0.535, y + 0.23, 1.72 - j * 0.045), (0.006, 0.26, 0.016), M_DARK, 0)
+        box("poigneeCasier", (XR - 0.54, y + 0.39, 1.05), (0.02, 0.025, 0.12), M_BRASS, 0.004)
+        if i != 5:
+            box("etiquette", (XR - 0.533, y + 0.23, 1.45), (0.004, 0.1, 0.045), M_PAPER[0], 0)
+    box("socleCasier", (XR - 0.26, 9.0 + 3.5 * 0.46, 0.03), (0.5, 7 * 0.46, 0.06), M_DARK, 0)
+    cendre(XR - 0.75, 9.4, 0.0, 0.16)
+    cendre(XR - 0.7, 11.9, 0.0, 0.12)
     # appliques à bougie : la seule couleur chaude
     for y in (3.6, 10.8, 14.6, 21.6, 26.0):
         z = 2.25
@@ -413,70 +742,10 @@ else:
 
 
 # ------------------------------------------------------------------ détails (tous tirés du moodboard)
-M_CUIR = [mat(f"cuir{i}", c, 0.55, bump=0.15, bump_scale=60, var=0.3)
-          for i, c in enumerate([(0.28, 0.05, 0.04), (0.05, 0.14, 0.09), (0.16, 0.09, 0.04), (0.05, 0.07, 0.16)])]
-M_PAGE = mat("page", (0.82, 0.76, 0.6), 0.8, var=0.12)
-M_SAC = [mat("sacVert", (0.05, 0.2, 0.13), 0.7, bump=0.2, bump_scale=200), mat("sacNoir", (0.02, 0.02, 0.025), 0.7, bump=0.2, bump_scale=200)]
 SX = XL - 0.03                      # milieu de l'appui de fenêtre
-
-
-def sphere(name, c, r, m, scale=(1, 1, 1), seg=16):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r)
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    ob = add(me, name, m, smooth=True)
-    ob.location = c
-    ob.scale = scale
-    return ob
-
-
-def bougie_allumee(x, y, z, energie, h=0.14):
-    cyl("bougie", (x, y, z + h / 2), 0.014, h, M_WAX)
-    sphere("flamme", (x, y, z + h + 0.03), 0.012, M_FLAME, (1, 1, 2.4))
-    if energie:
-        ld = bpy.data.lights.new("bougieL", "POINT")
-        ld.energy = energie
-        ld.color = (1.0, 0.45, 0.12)
-        ld.shadow_soft_size = 0.04
-        lo = bpy.data.objects.new("bougieL", ld)
-        col.objects.link(lo)
-        lo.location = (x + 0.06, y, z + h + 0.05)
-
-
-def chandelier(x, y, z):
-    cyl("candPied", (x, y, z + 0.008), 0.075, 0.016, M_BRASS)
-    cyl("candPied2", (x, y, z + 0.03), 0.04, 0.03, M_BRASS)
-    cyl("candTige", (x, y, z + 0.19), 0.011, 0.3, M_BRASS)
-    sphere("candNoeud", (x, y, z + 0.2), 0.024, M_BRASS)
-    box("candBras", (x, y, z + 0.3), (0.018, 0.3, 0.014), M_BRASS, 0.004)
-    for dy, dz, e in ((-0.14, 0.31, 0), (0.0, 0.35, 14), (0.14, 0.31, 0)):
-        cyl("candCoupe", (x, y + dy, z + dz), 0.03, 0.012, M_BRASS)
-        bougie_allumee(x, y + dy, z + dz + 0.006, e)
-
-
-def pile(x, y, z, n, mats, s=(0.2, 0.28, 0.045)):
-    for i in range(n):
-        k = random.uniform(0.85, 1.0)
-        h = s[2] * random.uniform(0.8, 1.3)
-        rz = random.uniform(-0.35, 0.35)
-        loc = (x + random.uniform(-0.015, 0.015), y + random.uniform(-0.015, 0.015), z + h / 2)
-        b = box("livre", (0, 0, 0), (s[0] * k, s[1] * k, h), random.choice(mats), 0.004)
-        t = box("tranche", (0.012, 0, 0), (s[0] * k * 0.96, s[1] * k * 0.96, h * 0.7), M_PAGE, 0)
-        for o in (b, t):
-            o.location = loc
-            o.rotation_euler = (0, 0, rz)
-        z += h
-    return z
-
 
 if HUM:
     # sacs à dos au pied des casiers et sur le banc
-    def sac(x, y, z, m):
-        box("sacCorps", (x, y, z + 0.21), (0.17, 0.30, 0.42), m, 0.05)
-        box("sacPoche", (x - 0.1, y, z + 0.14), (0.06, 0.22, 0.2), m, 0.025)
-        box("sacPoignee", (x, y, z + 0.435), (0.03, 0.09, 0.03), M_DARK, 0.008)
     sac(XR - 0.66, 4.1, 0, M_SAC[0])
     sac(XR - 0.66, 14.3, 0, M_SAC[1])
     sac(XL + 0.42, 10.2, 0.48, M_SAC[0])
@@ -510,6 +779,14 @@ else:
     pl = sphere("plume", (SX + 0.02, by + 0.02, SILL + 0.05), 1.0, M_PAPER[0], (0.016, 0.004, 0.13), 12)
     pl.rotation_euler = (1.25, 0.0, 0.6)
     cyl("encrier", (SX, by - 0.26, SILL + 0.025), 0.028, 0.05, M_DARK)
+
+# ------------------------------------------------------------------ cendres : de plus en plus vers l'horloge, où le feu a pris
+amas(0.8, 24.0, 0.8)
+amas(-1.2, 11.5, 0.65)
+cendres_piece(XL, XR, 1.0, 22.0, 5)
+cendres_piece(XL, XR, 22.0, 29.6, 11)
+for k in range(5):
+    cendre(random.uniform(-0.9, 0.9), random.uniform(28.6, 29.5), 0.0, random.uniform(0.16, 0.3))
 
 # ------------------------------------------------------------------ lumière
 def sun(direction, color, strength, angle):

@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+:root {
+  /* Charte graphique Echoes of Love */
+  --nuit: #070b14;
+  --encre: 9, 13, 24;
+  --encre-hex: #090d18;
+  --ivoire: #efe9dc;
+  --ivoire-74: rgba(239, 233, 220, 0.74);
+  --ivoire-46: rgba(239, 233, 220, 0.46);
+  --filet: rgba(239, 233, 220, 0.3);
+  --filet-doux: rgba(239, 233, 220, 0.11);
+  --braise: #e0662e;
+  --braise-claire: #ffb46a;
+  --spectre: #86a8ff;
+
+  --echo:
+    -5px 0 0 rgba(134, 168, 255, 0.24), -11px 0 1px rgba(134, 168, 255, 0.1),
+    0 0 24px rgba(239, 233, 220, 0.22);
+  --echo-lg:
+    -9px 0 0 rgba(134, 168, 255, 0.24), -19px 0 2px rgba(134, 168, 255, 0.1),
+    0 0 34px rgba(239, 233, 220, 0.28);
+
+  --background: var(--nuit);
+  --foreground: var(--ivoire);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-nuit: var(--nuit);
+  --color-encre: var(--encre-hex);
+  --color-ivoire: var(--ivoire);
+  --color-braise: var(--braise);
+  --color-braise2: var(--braise-claire);
+  --color-spectre: var(--spectre);
+
+  --font-serif:
+    var(--font-shippori-mincho), "Iowan Old Style", Palatino, Georgia, serif;
+  --font-display:
+    var(--font-shippori-mincho), "Iowan Old Style", Palatino, Georgia, serif;
+  --font-sans:
+    var(--font-montserrat), "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(239, 233, 220, 0.22) transparent;
+}
+
+body {
+  background-color: var(--nuit);
+  color: var(--ivoire);
+  font-family: var(--font-sans);
+}
+
+/* Verre fumé réservé aux éléments flottants et superpositions */
+.verre {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--encre), 0.78),
+    rgba(var(--encre), 0.58)
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid rgba(239, 233, 220, 0.1);
+  border-radius: 2px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.verre::before,
+.verre::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--filet) 14%,
+    var(--filet) 86%,
+    transparent
+  );
+}
+
+.verre::before {
+  top: -1px;
+}
+
+.verre::after {
+  bottom: -1px;
+}
+
+/* Filet horizontal seul qui s'efface vers les bords */
+.filet-h {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(239, 233, 220, 0.18) 12%,
+    rgba(239, 233, 220, 0.18) 88%,
+    transparent
+  );
+}
+
+/* L'écho : mot ivoire doublé d'un fantôme bleu spectre décalé à gauche */
+.echo {
+  text-shadow: var(--echo);
+}
+
+.echo-lg {
+  text-shadow: var(--echo-lg);
+}
+
+/* Les filets : un mot en capitales espacées, couleur braise, entre deux traits fins */
+.filets {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--braise);
+}
+
+.filets::before,
+.filets::after {
+  content: "";
+  width: 44px;
+  height: 1px;
+  background: var(--filet);
+  flex-shrink: 0;
+}
+
+/* Touches du clavier (style épuré du jeu) */
+.keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 2px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ivoire);
+  background: rgba(239, 233, 220, 0.05);
+  border: 1px solid rgba(239, 233, 220, 0.22);
+}
+
+.keycap-active {
+  border-color: rgba(224, 102, 46, 0.7);
+  background: rgba(224, 102, 46, 0.12);
+  color: var(--braise-claire);
+}
+
+/* Calques d'ambiance */
+.vignette-nuit {
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    transparent 45%,
+    rgba(4, 7, 14, 0.72) 100%
+  );
+}
+
+.lueur-braise {
+  background:
+    radial-gradient(
+      ellipse 68% 42% at 50% 105%,
+      rgba(224, 102, 46, 0.18) 0%,
+      rgba(120, 50, 40, 0.08) 52%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 42%,
+      rgba(12, 20, 44, 0.2) 0%,
+      rgba(5, 8, 16, 0.55) 85%
+    );
+}
+
+@keyframes pouls-braise {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.animate-pouls {
+  animation: pouls-braise 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pouls {
+    animation: none;
+  }
+}
