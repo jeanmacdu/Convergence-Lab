@@ -5,6 +5,39 @@ Pour lancer : `python3 -m http.server 8765 --directory assets3d/web`, puis ouvri
 
 Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix de conception dans `docs/conception-jeu.md`.
 
+## 16 décembre 2026, fin de matinée — kit de la charte graphique
+
+- `docs/charte-graphique/echoes-of-love-charte-graphique.zip` (36 Mo, 122 fichiers) : tous les éléments de la charte **sans fond**, repris de l'interface du jeu. Il contient les logos et le sceau, l'horloge en SVG et en PNG 2048 px (16 h, 9 h, version nuit, trois états de l'arc de la boucle), l'écho, les filets, le verre fumé, les touches, les repères de cadre, les pastilles de plan et la frise de la boucle. S'y ajoutent des calques 4K (braises, halos, vignette), la palette (CSS, JSON, GPL, SVG), les polices avec leur licence OFL, les maquettes 3D et les personnages.
+- `LISEZ-MOI.md` décrit les quatre signes, les couleurs et les règles de mise en page ; `generer_kit.py` régénère le kit.
+- **Logos pour fond clair** : chaque logo (complet, compact, mot « Echoes », sceau) existe aussi en `-fond-clair` (nuit, écho spectre, braise) et en `-monochrome-nuit` (une couleur, pour l'impression). Les autres éléments ivoire restent faits pour un fond sombre, sauf l'horloge `horloge-16h-nuit`.
+- Dans Canva, les brouillons d'import du pitch deck sont passés à la corbeille ; seul le deck final reste.
+
+## 16 décembre 2026, matin — pitch deck du jeu refait (analyse de marché), storyboard aux codes de l'interface
+
+- **Pitch deck du jeu, 29 pages**, dans Canva (modifiable) : https://www.canva.com/d/lRAKANghNV8tzy9 — exports dans `docs/pitch/` (`echoes-of-love-pitch-deck.pdf` et `.pptx`). Il remplace le deck de 19 pages ; les fichiers `-canva` sont retirés. Les 19 images `echoes-of-love-NN.jpg` restent celles de la version du 15 décembre.
+- Plan du deck, repris des documents d'exemple du Lab (fiche du jeu, partis pris, piliers, boucle de jeu, parcours, fiches personnages, chaîne de fabrication) : le jeu (pages 1 à 9), la 3D (10 et 11), la forme (12 et 13), **l'analyse de marché (14 à 21)**, l'avancement (22), le storyboard en douze plans (23 à 27), les sources (28), les crédits (29).
+- **Analyse de marché** : taille (monde et France), public français, neuf jeux comparables, grille de positionnement, distribution et prix, passerelle webtoon, synthèse. Chaque chiffre porte sa source en bas de page et la page 28 les récapitule. Les rapports d'origine (SELL, Newzoo) n'ont pas pu être ouverts : les chiffres sont cités par l'article qui les relaie, lu le 16 décembre 2026. La cible, le prix et le canal sont des **propositions** de l'équipe, signalées comme telles ; la durée de partie (30 à 45 minutes) est une estimation.
+- **Charte reprise de l'interface du jeu** dans les deux livrables : panneaux de verre fumé, horloge du logo (l'arc suit la pagination), filets, titres en écho, couleurs nuit / ivoire / braise / spectre, Shippori Mincho et Montserrat.
+- **Storyboard** (`docs/storyboard/`) refait dans DesignCraft avec ces codes : 6 planches A3, texte agrandi, frise de la boucle sur chaque acte. Le PDF est exporté par DesignCraft, images non compressées.
+- **Maquettes 3D** (`docs/visuels/3d/`) : les neuf coupes sont ré-étalonnées (monde fantôme éclairci, halo de couleur) pour rester lisibles sur fond de nuit. Elles figurent dans le deck et le storyboard.
+- Contrôles faits : toutes les pages des deux PDF relues en image ; recherche automatique de textes qui se chevauchent dans les PDF exportés (aucun, hors l'écho voulu du titre du storyboard).
+- Aucun changement dans le jeu lui-même.
+
+## 16 décembre 2026 — pitch deck Canva, storyboard DesignCraft, maquettes 3D
+
+- **Maquettes 3D** (`docs/visuels/3d/`) : coupes isométriques des quatre pièces dans les deux mondes et de la cour, plus quatre personnages, rendues dans Blender à partir des fichiers GLB du jeu (`rendu_maquette.py`). Fond transparent.
+- **Pitch deck dans Canva** (19 pages, modifiable) : https://www.canva.com/d/-yfCZBiehhjHLep — exports dans `docs/pitch/` (`echoes-of-love-pitch-deck-canva.pdf` et `.pptx`). Toutes les images sont des captures du jeu ou des maquettes 3D ; les images générées par Canva à l'import ont été retirées.
+- **Storyboard mis en page dans DesignCraft** (`docs/storyboard/`) : 6 planches A3 — couverture, univers 3D (lieux et personnages), puis douze plans en quatre actes. `echoes-of-love-storyboard.pdf` est exporté par DesignCraft ; `echoes-of-love-storyboard.idml` est le document source, `Links/` ses images.
+- Limites connues : dans Canva, la police de titre est une serif de remplacement (Shippori Mincho n'y est pas) ; dans DesignCraft, seule la graisse Regular de Shippori Mincho est disponible ; les liens d'images de l'IDML sont des chemins absolus de la machine de travail (à relier depuis `Links/` sur un autre poste).
+
+## 15 décembre 2026 — pitch deck, storyboard et visuels du monde fantôme
+
+- Pitch deck et storyboard (19 diapositives, direction artistique du jeu) : https://claude.ai/artifact/2sNrDFRPnG8CBdBMwwgWaL (privé, à partager depuis la page).
+- `docs/visuels/` : quatre vues du monde fantôme prises dans le jeu (hall, couloir et cendres, salle de classe, bibliothèque), en 1280 × 720.
+- Les deux maquettes de la cour fantôme ont été éclaircies pour rester lisibles sur un écran. Ce sont des maquettes : cet extérieur n'existe pas dans le jeu.
+- `docs/pitch/` : le deck en PDF et ses 19 pages en 3840 × 2160, exportées avec PhotoCraft, à importer dans Canva ou DesignCraft.
+- Aucun changement dans le jeu lui-même.
+
 ## 15 décembre 2026, nuit — l'enquête
 
 Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'arrive que si on la demande.
@@ -21,11 +54,31 @@ Le jeu ne dit plus où aller. On observe, on interroge, on déduit ; l'aide n'ar
 - **Dialogues et fiches refermables** : Échap, R, le bouton « Fermer », ou simplement s'éloigner. Une fiche reste affichée le temps de la lire.
 - **L'histoire avance.** Une pensée au réveil de chaque boucle ; Mme Aubert change de discours quand on lui apporte la preuve que son mot disait vrai.
 
+### Son vérifié : un seul fond sonore à la fois
+
+- **Sonnerie** : l'enregistrement fourni par l'équipe (« School Bell Longer ») remplace la sonnerie synthétisée. Elle sonne seule : la musique se coupe net et ne reprend qu'après. À la fin, elle est raccourcie à 3 s, puis vient l'accord final.
+- **Jamais deux musiques ensemble** : le fond et le morceau des défis ne se croisent plus, l'un s'éteint avant que l'autre ne monte. Le vent et le bourdon synthétisés sont retirés.
+- **Bruitages** : les jingles (indice, réussite, erreur…) passent l'un après l'autre, un même son ne part pas deux fois d'affilée, et rien ne sonne par-dessus la sonnerie. Le brasier du prologue se tait dès qu'on entre en jeu. La pause suspend la sonnerie.
+- **Vérifié par script** : état sonore relevé toutes les 50 ms sur une partie (titre, prologue, sonnerie, exploration, défi, pause, fin) : aucun instant avec deux fonds sonores. Partie complète rejouée jusqu'à la fin, sans erreur. Rien n'a été écouté à l'oreille.
+- **Visuels** : captures 2560 × 1440 du monde humain dans `docs/visuels/` (cour, hall, couloir, salle de classe, bibliothèque). Les fichiers « maquette » sont un étalonnage de nuit appliqué à la cour : l'extérieur du monde fantôme n'existe pas dans le jeu.
+
+### Point jaune de proximité, crédits
+
+- **Le point jaune revient, mais seulement de près** : une petite lueur sur les indices et les objets, qui naît à 3,4 m, est pleine à 2 m et se renforce à portée d'interaction. Elle n'apparaît que dans la pièce où l'on se trouve et passe devant son support (elle était jusque-là noyée dans le mur ou le meuble).
+- **Crédits** : « Developed by Juste1MecChill » au centre, avec son avatar, au-dessus du reste.
+
+### Musique, carnet, crédits
+
+- **Deux morceaux fournis par l'équipe**, en fondu enchaîné : « Mysterious Melody Loop » (ncone) en fond pendant l'exploration, « Funny Comedy Sneaky Music » (mfcc) quand un défi se joue (à moins de 6 m de ce que demande l'étape en cours d'un défi, ou carnet ouvert sur une question à trancher — PROPOSITION). Ils se taisent en pause et à la fin. Le motif synthétisé ne revient qu'à la fin, en majeur. Licence des deux fichiers à confirmer par l'équipe.
+- **Carnet** : les questions ouvertes passent en tête, dans un bloc « À trancher », quelle que soit la quête ouverte. « Sam répond à Inès » a son étiquette, une phrase de contexte et ses cinq réponses en liste. Les cartes de quête signalent une question en attente, et l'objectif à l'écran aussi.
+- **Crédits** : écran refait (cadre, musiques, sons, décors, moteur, polices).
+
 ### Ouverture et apprentissage
 
 - **Cartons d'ouverture** pendant le chargement, comme dans les jeux indépendants : « Efrei Bordeaux · Convergence Lab présente », puis le cadre (un jeu réalisé en une semaine, du 14 au 18 décembre 2026), puis l'avertissement (le sujet, casque conseillé, aucune donnée collectée). Une touche ou un clic passe au suivant. Textes dans `quetes.js` (`ouverture`), PROPOSITION à relire par l'équipe.
 - **Apprentissage en jeu** : une seule consigne à la fois en bas de l'écran pendant la première boucle (marcher, courir, examiner, changer d'élève, carnet, parler). Chacune s'efface dès qu'on l'a faite ; rien ne dit où aller.
-- **Feux calmés** : un seul tas garde de petites flammes, celui du couloir vers l'horloge. Les autres ne font que rougeoyer avec quelques étincelles. Coût : 2,8 ms par image, 135 particules.
+- **Plus aucune flamme dans le monde fantôme** : seulement des cendres et des braises qui rougeoient, avec quelques étincelles et un filet de fumée. Le tas du couloir, vers l'horloge, est le plus chaud. Les flammes restent réservées au prologue.
+- **Correctif** : le dernier carton d'ouverture restait affiché par-dessus l'écran titre. Il s'efface maintenant complètement avant l'arrivée du logo.
 
 ### L'incendie se voit et s'observe
 
