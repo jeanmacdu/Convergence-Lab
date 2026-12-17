@@ -1,6 +1,6 @@
 # Sam & Inès et la Boucle Temporelle — document de conception du jeu
 
-Branche `jeu-complet`. Ce document fixe l'intrigue, les pièces, les quêtes et l'interface, et justifie chaque choix.
+Branche `a-tester`. Ce document fixe l'intrigue, les pièces, les quêtes et l'interface, et justifie chaque choix.
 
 ## 1. Sources
 
