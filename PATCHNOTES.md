@@ -11,6 +11,7 @@ Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix
 - La racine ne garde que `README.md`, `PATCHNOTES.md`, le jeu et ses sources (`assets3d/`) et la documentation (`docs/`). Le README commence par l'URL de jeu en ligne et un tableau « Où trouver quoi ».
 - Déplacés : `DEPLOIEMENT.md` → `docs/deploiement.md` ; le one-pager → `docs/pitch/` ; les 19 diapositives JPG de l'ancien pitch (15/12) → `docs/pitch/ancienne-version-15-dec/` ; les premières planches 2D (`assets/`) et le dossier des assets → `docs/visuels/` ; les rendus 4K, le plan de film et la bande webtoon → `assets3d/rendus/`.
 - Le jeu n'a pas bougé (`assets3d/web/`) : le serveur, l'URL publique, le Docker et la CI de l'équipe en dépendent.
+- Le site de l'équipe (Next.js, branche `development`) rejoint `a-tester` : `frontend/`, `docker-compose*.yaml`, la CI `.github/workflows/build-and-push.yaml` (l'étiquette `latest` suit désormais `a-tester`), et le `dockerfile` / `nginx.conf` du jeu. Seuls ces fichiers sont repris : le reste de `development` contient une version plus ancienne du jeu, qui aurait remplacé l'actuelle.
 - Serveur : `url.sh` redonne l'adresse publique (il la lit auprès du tunnel, sans le redémarrer).
 ## 17 décembre 2026 — plantage sur Safari mobile (mémoire)
 
