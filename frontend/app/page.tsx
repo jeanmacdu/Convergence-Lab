@@ -161,7 +161,7 @@ export default function HomePage() {
                     className="aspect-[16/10] overflow-hidden rounded-[1px] bg-nuit"
                   >
                     <img
-                      src={`/webtoon-pages/Sam-et-Ines-${page}.png`}
+                      src={`/webtoon-sneak-peek/Sam-et-Ines-${page}.png`}
                       alt={`Extrait webtoon planche ${page}`}
                       className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                     />
