@@ -18,6 +18,7 @@ Le détail des mesures est dans `docs/audit-performance-affichage.md`, les choix
 - Les notifications ne recouvrent plus l'invite ni la consigne. Sur portable, elles prennent la place de l'objectif le temps de s'afficher.
 - Les sujets d'un dialogue passent en une colonne sur portable : plus de mots coupés.
 - L'annonce d'une boucle (« 09:00 ») s'efface quand on lit un dialogue, une fiche ou le carnet.
+- Plus aucune superposition : les titres n'ont plus leur double bleu décalé (« écho »), seulement un halo. L'annonce d'une boucle se place au-dessus de l'élève, jamais sur lui, et l'objectif s'efface le temps qu'elle s'affiche.
 - Écrans peu hauts (téléphone couché, petit Android) : crédits, commandes, prologue, menu pause, pages du décor et fiches tiennent dans l'écran et défilent au besoin. L'heure et l'objectif s'effacent pendant une lecture.
 
 **Pas encore fait**
