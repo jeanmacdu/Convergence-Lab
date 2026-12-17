@@ -300,6 +300,7 @@ window.QUETES = {
   questions: [
     {
       id: "q_reponse", quete: "couple", titre: "Comment Sam peut-il répondre à Inès ?", si: { defis: ["journal_ines"] },
+      de: "Sam répond à Inès", intro: "Elle l’a dessiné dans son journal sans jamais rien lui dire. À lui de répondre, d’une façon qu’elle verra.",
       parts: [{ choix: ["Lui écrire une lettre", "Glisser un mot dans son casier", "La dessiner au tableau noir", "Lui rendre son journal", "Lui parler à la bibliothèque"], bon: 2 }],
       conclusion: "Elle l’a dessiné : il la dessinera. Au tableau, là où il regarde toujours, et où elle le verra.", revele: ["p_reponse"],
     },
@@ -327,6 +328,7 @@ window.QUETES = {
   // Affichée pendant le chargement ; une touche passe au carton suivant.
   ouverture: [
     { petit: "Efrei Bordeaux", gros: "Convergence Lab", bas: "présente" },
+    { avatar: "interface/avatar-dev.webp", petit: "Developed by", gros: "Juste1MecChill" },
     { lignes: ["Un jeu imaginé et réalisé en une semaine,", "du 14 au 18 décembre 2026,", "par les étudiants du Convergence Lab."], bas: "Une histoire originale de l’équipe" },
     { lignes: ["Ce jeu parle d’un incendie et de ceux qui y sont restés.", "Rien de violent n’y est montré.", "Casque conseillé."], bas: "Aucune donnée n’est collectée · rien n’est sauvegardé" },
   ],
@@ -339,6 +341,20 @@ window.QUETES = {
     { id: "carnet", touches: ["J"], texte: "ouvrir le carnet : tout ce que vous comprenez y reste" },
     { id: "parler", touches: ["R"], texte: "parler à un fantôme, puis lui montrer ce que vous avez observé" },
   ],
+  // Les crédits de l'écran titre.
+  credits: {
+    cadre: "Convergence Lab · Efrei Bordeaux · 14 – 18 décembre 2026",
+    dev: { par: "Developed by", nom: "Juste1MecChill", avatar: "interface/avatar-dev.webp" },
+    lignes: [
+      ["Musique de fond", "« Mysterious Melody Loop », ncone"],
+      ["Musique des défis", "« Funny Comedy Sneaky Music », mfcc"],
+      ["Sonnerie", "« School Bell Longer », u_jrqwaqm503"],
+      ["Bruitages", "synthétisés dans le navigateur"],
+      ["Décors", "modélisés et éclairés dans Blender"],
+      ["Moteur", "Babylon.js"],
+      ["Polices", "Shippori Mincho, Montserrat (OFL)"],
+    ],
+  },
   aideApres: 180,                                          // secondes sans avancer sur une quête avant qu'un coup de pouce soit proposé
   // PROPOSITION — au réveil de chaque boucle, une pensée : l'histoire avance même quand on recommence.
   reveils: [
@@ -517,7 +533,7 @@ window.QUETES = {
     { position: [-6.2, -17.4], taille: 2.4, piece: "bibliotheque" },
     { position: [-11.2, -22.4], taille: 2.6, piece: "bibliotheque" },
     { position: [-11.8, -15.0], taille: 1.8, piece: "bibliotheque" },
-    { position: [-0.8, -24.0], taille: 2.0, piece: "couloir", foyer: true },   // le seul tas où il reste des flammes : vers l'horloge
+    { position: [-0.8, -24.0], taille: 2.0, piece: "couloir", foyer: true },   // le tas le plus chaud (braises plus vives, sans flamme) : vers l'horloge
     { position: [1.2, -11.5], taille: 1.6, piece: "couloir" },
   ],
 };

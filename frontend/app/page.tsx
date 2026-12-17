@@ -1,181 +1,210 @@
 import Link from "next/link";
 import { CorridorShowcase } from "@/components/CorridorShowcase";
-import {
-  CountdownTicker,
-  LoopHoursTimeline,
-} from "@/components/LoopCountdown";
+import { LoopHoursTimeline } from "@/components/LoopCountdown";
+import { WorldExplorer } from "@/components/WorldExplorer";
 
 const STATS = [
-  {
-    value: "3",
-    label: "MÉDIAS, UNE HISTOIRE",
-    borderColor: "border-amber",
-  },
-  {
-    value: "2",
-    label: "MONDES, UN SEUL LIEU",
-    borderColor: "border-ice",
-  },
-  {
-    value: "7 h",
-    label: "DE 09:00 À 16:00",
-    borderColor: "border-sage",
-  },
-  {
-    value: "∞",
-    label: "BOUCLES, SAUF LES TRACES",
-    borderColor: "border-bone",
-  },
+  { value: "03", label: "Médias, une histoire" },
+  { value: "02", label: "Mondes superposés" },
+  { value: "10 min", label: "De 09:00 à 16:00" },
+  { value: "∞", label: "Boucles, sauf les savoirs" },
 ] as const;
 
 const CONTROLS = [
-  { keys: ["Z", "Q", "S", "D"], label: "Se déplacer" },
-  { keys: ["Maj"], label: "Courir" },
-  { keys: ["Espace"], label: "Sauter" },
-  { keys: ["E"], label: "Changer de monde" },
-  { keys: ["C"], label: "Changer de personnage" },
-  { keys: ["F"], label: "Forme fantôme" },
-  { keys: ["T"], label: "Laisser une marque" },
+  { keys: ["Z", "Q", "S", "D"], label: "Marcher (ou flèches)", active: false },
+  { keys: ["Maj"], label: "Courir", active: false },
+  { keys: ["Espace"], label: "Sauter", active: false },
+  { keys: ["R"], label: "Examiner, ouvrir, agir, parler", active: true },
+  { keys: ["J"], label: "Ouvrir le carnet d'enquête", active: true },
+  { keys: ["C"], label: "Jouer l'autre élève", active: false },
+  { keys: ["G"], label: "Coup de pouce (après 3 min)", active: false },
+  { keys: ["Échap"], label: "Menu pause", active: false },
+] as const;
+
+const CHARACTERS = [
+  {
+    name: "Sam",
+    role: "Élève · Jouable",
+    image: "/images/sam.png",
+    description:
+      "Observe ce qu'Inès ne voit pas. Dans les cendres de la salle de classe, il cherche une page brûlée.",
+    accent: "text-braise",
+    glow: "radial-gradient(circle at 50% 35%, rgba(224, 102, 46, 0.16), transparent 68%)",
+  },
+  {
+    name: "Inès",
+    role: "Élève · Jouable",
+    image: "/images/ines.png",
+    description:
+      "Porte son propre regard sur les indices. À la bibliothèque, le registre des prêts garde la trace de Sam.",
+    accent: "text-braise2",
+    glow: "radial-gradient(circle at 50% 35%, rgba(255, 180, 106, 0.16), transparent 68%)",
+  },
+  {
+    name: "La jeune fille",
+    role: "Monde fantôme",
+    image: "/images/fantome.png",
+    description:
+      "Flotte dans le couloir en ruines et revient toujours sous l'horloge arrêtée sur 16 h.",
+    accent: "text-spectre",
+    glow: "radial-gradient(circle at 50% 35%, rgba(134, 168, 255, 0.25), transparent 68%)",
+  },
 ] as const;
 
 export default function HomePage() {
   return (
-    <main className="flex flex-1 flex-col bg-obsidian text-bone">
-      {/* BANDEAU COMPTE À REBOURS */}
-      <CountdownTicker />
-
-      {/* HERO INTERACTIF */}
+    <main className="flex flex-1 flex-col bg-nuit text-ivoire">
+      {/* HERO PLEINE LARGEUR INTERACTIF */}
       <CorridorShowcase />
 
-      {/* CHIFFRES DE L'UNIVERS */}
-      <section className="mx-auto grid w-full max-w-[1280px] grid-cols-1 px-4 pt-6 pb-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
-        {STATS.map((item) => (
-          <div
-            key={item.label}
-            className={`border-l-[3px] px-6 py-5 ${item.borderColor}`}
-          >
-            <span className="block font-display text-[64px] leading-none font-extrabold text-bone">
-              {item.value}
-            </span>
-            <span className="mt-1 block font-mono text-[13px] text-steel">
-              {item.label}
-            </span>
-          </div>
-        ))}
+      {/* CHIFFRES EN GRILLE ARCHITECTURALE */}
+      <section className="mx-auto w-full max-w-[1360px] px-4 py-12 sm:px-8">
+        <div className="grid grid-cols-2 divide-y divide-[var(--filet-doux)] border-b border-[var(--filet-doux)] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          {STATS.map((item) => (
+            <div key={item.label} className="px-4 py-6 lg:px-8">
+              <span className="block font-display text-4xl leading-none font-extrabold text-ivoire tabular-nums sm:text-5xl">
+                {item.value}
+              </span>
+              <span className="mt-2.5 block text-[10.5px] font-medium tracking-[0.22em] text-[var(--ivoire-46)] uppercase">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* UNIVERS : TROIS PORTES */}
-      <section id="univers" className="clip-diag-up bg-charcoal">
-        <div className="mx-auto max-w-[1280px] px-4 pt-28 pb-24 sm:px-8 sm:pt-[120px]">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="font-mono text-[13px] tracking-[0.1em] text-amber uppercase">
-                L&apos;UNIVERS
-              </span>
-              <h2 className="mt-2 font-display text-5xl leading-[0.95] font-extrabold text-bone uppercase sm:text-[64px]">
-                Trois portes, une journée
-              </h2>
-            </div>
-            <p className="m-0 max-w-[420px] text-[17px] leading-normal text-ash">
-              Chaque média raconte ce que les deux autres ne racontent pas. Il
-              faut les trois pour avoir toute l&apos;histoire.
+      {/* EXPLORATEUR DES 4 PIÈCES ET 2 MONDES */}
+      <WorldExplorer />
+
+      <div className="filet-h" aria-hidden="true" />
+
+      {/* UNIVERS : BENTO DES TROIS MÉDIAS */}
+      <section
+        id="univers"
+        className="mx-auto w-full max-w-[1360px] px-4 py-24 sm:px-8 sm:py-28"
+      >
+        <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div>
+            <p className="mb-3 text-[10.5px] font-semibold tracking-[0.28em] text-braise uppercase">
+              Trois médias, une histoire
             </p>
+            <h2 className="echo m-0 font-display text-3xl leading-tight font-extrabold tracking-[-0.01em] text-ivoire sm:text-5xl">
+              Trois portes sur une journée
+            </h2>
           </div>
+          <p className="m-0 max-w-[440px] text-[15px] leading-relaxed text-[var(--ivoire-74)]">
+            Chaque média raconte ce que les deux autres ne montrent pas. Il faut
+            les trois pour recomposer toute l&apos;histoire.
+          </p>
+        </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {/* Porte Jeu */}
-            <Link
-              href="/game"
-              className="group relative block h-[420px] overflow-hidden bg-obsidian text-bone no-underline sm:h-[460px]"
-            >
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#1F3A2C_0%,#0B0C10_72%)] transition-transform duration-500 group-hover:scale-105"
-              />
-              <svg
-                viewBox="0 0 400 320"
-                className="pointer-events-none absolute inset-x-0 top-10 h-64 w-full opacity-55 transition-transform duration-500 group-hover:scale-105"
-                aria-hidden="true"
-              >
-                <path
-                  d="M135,280 L135,120 Q200,35 265,120 L265,280"
-                  fill="none"
-                  stroke="#E2A72E"
-                  strokeWidth="2"
-                />
-                <circle cx="200" cy="115" r="22" fill="none" stroke="#ECE6D8" strokeWidth="2" />
-                <line x1="200" y1="115" x2="210" y2="122" stroke="#E2A72E" strokeWidth="2" />
-              </svg>
-              <span className="clip-badge absolute top-5 left-5 bg-amber px-4 py-1.5 font-display text-base font-bold tracking-[0.08em] text-obsidian uppercase">
-                Jeu
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Jeu 3D (vedette 7 colonnes) */}
+          <Link
+            href="/game"
+            className="group relative flex min-h-[420px] flex-col justify-end overflow-hidden rounded-[2px] border border-[var(--filet-doux)] bg-encre no-underline lg:col-span-7 lg:min-h-[520px]"
+          >
+            <img
+              src="/images/hall-fantome.jpg"
+              alt="Hall d'entrée du lycée dans le monde fantôme"
+              className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-nuit via-nuit/40 to-transparent"
+            />
+            <div className="relative z-10 p-7 sm:p-9">
+              <span className="text-[10px] font-semibold tracking-[0.28em] text-braise uppercase">
+                Jeu 3D · Navigateur · 10 min
               </span>
-              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 bg-obsidian px-6 py-5">
-                <span className="font-display text-[34px] leading-none font-extrabold uppercase">
-                  Vivre la boucle
-                </span>
-                <span className="text-[15px] text-ash">
-                  Navigateur · 10 à 15 minutes
-                </span>
-              </div>
-            </Link>
+              <h3 className="mt-2 mb-2 font-display text-3xl font-extrabold text-ivoire sm:text-4xl">
+                Vivre la boucle
+              </h3>
+              <p className="m-0 max-w-[440px] text-[14.5px] leading-relaxed text-[var(--ivoire-74)]">
+                Explorez le lycée en 3D temps réel, examinez les cendres et
+                interrogez les fantômes selon leurs horaires.
+              </p>
+              <span className="mt-5 inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] text-braise2 uppercase transition-transform group-hover:translate-x-1">
+                Lancer le jeu <span aria-hidden="true">→</span>
+              </span>
+            </div>
+          </Link>
 
-            {/* Porte Webtoon */}
+          {/* Colonne droite 5 colonnes : Webtoon + Série */}
+          <div className="grid gap-5 lg:col-span-5">
+            {/* Webtoon */}
             <Link
               href="/webtoon"
-              className="group relative block h-[420px] overflow-hidden bg-obsidian text-bone no-underline sm:h-[460px]"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-[2px] border border-[var(--filet-doux)] bg-encre/65 p-6 no-underline transition-colors hover:border-[var(--filet)]"
             >
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(circle_at_60%_25%,#262935_0%,#0B0C10_75%)] transition-transform duration-500 group-hover:scale-105"
-              />
-              <svg
-                viewBox="0 0 400 320"
-                className="pointer-events-none absolute inset-x-0 top-8 h-64 w-full opacity-60 transition-transform duration-500 group-hover:scale-105"
-                aria-hidden="true"
-              >
-                <rect x="120" y="25" width="160" height="72" fill="#ECE6D8" opacity="0.22" />
-                <rect x="120" y="108" width="160" height="72" fill="#E2A72E" opacity="0.24" />
-                <rect x="120" y="191" width="160" height="72" fill="#BFD3EA" opacity="0.22" />
-              </svg>
-              <span className="clip-badge absolute top-5 left-5 bg-bone px-4 py-1.5 font-display text-base font-bold tracking-[0.08em] text-obsidian uppercase">
-                Webtoon
-              </span>
-              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 bg-obsidian px-6 py-5">
-                <span className="font-display text-[34px] leading-none font-extrabold uppercase">
-                  Lire une scène
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-semibold tracking-[0.28em] text-braise2 uppercase">
+                    Webtoon · Épisode 1
+                  </span>
+                  <h3 className="mt-1.5 mb-1 font-display text-2xl font-extrabold text-ivoire">
+                    Lecture verticale
+                  </h3>
+                  <p className="m-0 text-[13.5px] leading-relaxed text-[var(--ivoire-74)]">
+                    17 planches du couloir entre monde humain et chandelles.
+                  </p>
+                </div>
+                <span className="text-sm text-[var(--ivoire-46)] transition-transform group-hover:translate-x-1 group-hover:text-braise2">
+                  →
                 </span>
-                <span className="text-[15px] text-ash">
-                  Lecture verticale · épisode 1
-                </span>
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                {["0001", "0002", "0003"].map((page) => (
+                  <div
+                    key={page}
+                    className="aspect-[16/10] overflow-hidden rounded-[1px] bg-nuit"
+                  >
+                    <img
+                      src={`/webtoon-pages/Sam-et-Ines-Relief_page-${page}.jpg`}
+                      alt={`Extrait webtoon planche ${page}`}
+                      className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                ))}
               </div>
             </Link>
 
-            {/* Porte Animation */}
+            {/* Série d'animation */}
             <Link
               href="/animation"
-              className="group relative block h-[420px] overflow-hidden bg-obsidian text-bone no-underline sm:h-[460px]"
+              className="group relative flex min-h-[220px] flex-col justify-end overflow-hidden rounded-[2px] border border-[var(--filet-doux)] bg-encre p-6 no-underline"
             >
+              <img
+                src="/images/facade-humain.jpg"
+                alt="Façade gothique du lycée"
+                className="absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+              />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,#1d2c3f_0%,#0B0C10_75%)] transition-transform duration-500 group-hover:scale-105"
+                className="absolute inset-0 bg-gradient-to-t from-nuit via-nuit/50 to-transparent"
               />
-              <svg
-                viewBox="0 0 400 320"
-                className="pointer-events-none absolute inset-x-0 top-10 h-64 w-full opacity-65 transition-transform duration-500 group-hover:scale-105"
+              {/* Repères de cadre subtils */}
+              <span
                 aria-hidden="true"
-              >
-                <rect x="75" y="70" width="250" height="140" fill="none" stroke="#BFD3EA" strokeWidth="2" />
-                <polygon points="184,116 232,140 184,164" fill="#BFD3EA" />
-              </svg>
-              <span className="clip-badge absolute top-5 left-5 bg-ice px-4 py-1.5 font-display text-base font-bold tracking-[0.08em] text-obsidian uppercase">
-                Série
-              </span>
-              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 bg-obsidian px-6 py-5">
-                <span className="font-display text-[34px] leading-none font-extrabold uppercase">
-                  Voir le pilote
-                </span>
-                <span className="text-[15px] text-ash">
-                  Animation · 2 à 4 minutes
+                className="pointer-events-none absolute top-3 left-3 h-4 w-4 border-t border-l border-braise/80"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 bottom-3 h-4 w-4 border-r border-b border-braise/80"
+              />
+
+              <div className="relative z-10 flex items-end justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-semibold tracking-[0.28em] text-spectre uppercase">
+                    Série · Pilote · 2–4 min
+                  </span>
+                  <h3 className="mt-1.5 mb-0 font-display text-2xl font-extrabold text-ivoire">
+                    Film d&apos;animation
+                  </h3>
+                </div>
+                <span className="text-[11px] font-semibold tracking-[0.2em] text-ivoire/80 uppercase transition-colors group-hover:text-braise2">
+                  Voir →
                 </span>
               </div>
             </Link>
@@ -183,426 +212,184 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* LES DEUX MONDES */}
-      <section className="mx-auto w-full max-w-[1280px] px-4 py-24 sm:px-8">
-        <span className="font-mono text-[13px] tracking-[0.1em] text-ice uppercase">
-          LE MÊME LIEU, DEUX FOIS
-        </span>
-        <h2 className="mt-2 mb-12 max-w-[900px] font-display text-5xl leading-[0.95] font-extrabold text-bone uppercase sm:text-[64px]">
-          Le monde fantôme, c&apos;est le lycée vidé de sa couleur
-        </h2>
+      <div className="filet-h" aria-hidden="true" />
 
-        <div className="grid gap-5 md:grid-cols-2">
-          <figure className="m-0 bg-charcoal">
-            <div className="relative aspect-video w-full overflow-hidden bg-[#c7a97b]">
-              <svg
-                viewBox="0 0 640 360"
-                className="h-full w-full"
-                role="img"
-                aria-label="Couloir à casiers, monde humain"
-              >
-                <rect width="640" height="360" fill="#d9be94" />
-                <polygon points="0,360 640,360 440,220 200,220" fill="#8b542b" />
-                <polygon points="0,0 200,100 200,220 0,360" fill="#c7a97b" />
-                <path d="M40,245 L40,120 Q75,65 110,120 L110,232 Z" fill="#ECE6D8" />
-                <path d="M135,230 L135,142 Q158,100 182,142 L182,222 Z" fill="#ECE6D8" />
-                <polygon points="440,100 640,0 640,360 440,220" fill="#b8976a" />
-                <polygon points="465,165 515,150 515,260 465,235" fill="#1F3A2C" stroke="#0B0C10" strokeWidth="1.5" />
-                <polygon points="517,149 575,132 575,295 517,261" fill="#E2A72E" stroke="#0B0C10" strokeWidth="1.5" />
-                <polygon points="577,131 640,112 640,334 577,296" fill="#8f4a2e" stroke="#0B0C10" strokeWidth="1.5" />
-                <circle cx="320" cy="118" r="14" fill="#ECE6D8" stroke="#0B0C10" strokeWidth="2" />
-              </svg>
-            </div>
-            <figcaption className="flex flex-col gap-2 border-t-[3px] border-bone px-6 pt-5 pb-6">
-              <span className="font-display text-[28px] font-bold uppercase">
-                Le monde humain
-              </span>
-              <span className="text-base leading-normal text-ash">
-                Un lycée d&apos;aujourd&apos;hui : casiers, couloirs, lumière
-                de fin de matinée. Pull noir, chemise blanche, bas vert sapin ou
-                jaune moutarde.
-              </span>
-            </figcaption>
-          </figure>
-
-          <figure className="m-0 bg-charcoal">
-            <div className="relative aspect-video w-full overflow-hidden bg-obsidian">
-              <svg
-                viewBox="0 0 640 360"
-                className="h-full w-full"
-                role="img"
-                aria-label="Couloir aux chandelles, monde fantôme"
-              >
-                <rect width="640" height="360" fill="#0B0C10" />
-                <polygon points="0,360 640,360 440,220 200,220" fill="#14161D" />
-                <polygon points="0,0 200,100 200,220 0,360" fill="#10131B" />
-                <path d="M40,245 L40,120 Q75,65 110,120 L110,232 Z" fill="#BFD3EA" opacity="0.55" />
-                <path d="M135,230 L135,142 Q158,100 182,142 L182,222 Z" fill="#BFD3EA" opacity="0.45" />
-                <polygon points="440,100 640,0 640,360 440,220" fill="#12151E" />
-                <circle cx="520" cy="126" r="22" fill="#E2A72E" opacity="0.25" />
-                <ellipse cx="520" cy="126" rx="4" ry="8" fill="#E2A72E" />
-                <circle cx="320" cy="118" r="14" fill="#ECE6D8" stroke="#262935" strokeWidth="2" />
-                <ellipse cx="305" cy="300" rx="8" ry="4" fill="#E2A72E" />
-                <ellipse cx="332" cy="278" rx="7" ry="3.5" fill="#5E8A6F" />
-              </svg>
-            </div>
-            <figcaption className="flex flex-col gap-2 border-t-[3px] border-ice px-6 pt-5 pb-6">
-              <span className="font-display text-[28px] font-bold uppercase">
-                Le monde fantôme
-              </span>
-              <span className="text-base leading-normal text-ash">
-                L&apos;école ancienne sous le lycée : chandelles, pupitres,
-                livres empilés, brume. Seules les traces de pas des deux héros
-                y gardent leur couleur.
-              </span>
-            </figcaption>
-          </figure>
-        </div>
-
-        {/* Traces de Sam & Inès */}
-        <div
-          aria-hidden="true"
-          className="mt-12 flex flex-wrap items-center gap-7"
-        >
-          <svg width="18" height="28" viewBox="0 0 18 28">
-            <ellipse cx="9" cy="10" rx="7" ry="9" fill="#E2A72E" />
-            <ellipse cx="9" cy="24" rx="5" ry="4" fill="#E2A72E" />
-          </svg>
-          <svg
-            width="18"
-            height="28"
-            viewBox="0 0 18 28"
-            className="mt-5"
-          >
-            <ellipse cx="9" cy="10" rx="7" ry="9" fill="#5E8A6F" />
-            <ellipse cx="9" cy="24" rx="5" ry="4" fill="#5E8A6F" />
-          </svg>
-          <svg width="18" height="28" viewBox="0 0 18 28">
-            <ellipse cx="9" cy="10" rx="7" ry="9" fill="#E2A72E" />
-            <ellipse cx="9" cy="24" rx="5" ry="4" fill="#E2A72E" />
-          </svg>
-          <svg
-            width="18"
-            height="28"
-            viewBox="0 0 18 28"
-            className="mt-5"
-          >
-            <ellipse cx="9" cy="10" rx="7" ry="9" fill="#5E8A6F" />
-            <ellipse cx="9" cy="24" rx="5" ry="4" fill="#5E8A6F" />
-          </svg>
-          <span className="font-mono text-[13px] text-steel">
-            traces de Sam · traces d&apos;Inès
-          </span>
-        </div>
-      </section>
-
-      {/* PERSONNAGES */}
-      <section id="persos" className="clip-diag-down bg-charcoal">
-        <div className="mx-auto max-w-[1280px] px-4 pt-28 pb-24 sm:px-8 sm:pt-[120px]">
-          <span className="font-mono text-[13px] tracking-[0.1em] text-amber uppercase">
-            PERSONNAGES
-          </span>
-          <h2 className="mt-2 mb-10 font-display text-5xl leading-[0.95] font-extrabold text-bone uppercase sm:text-[64px]">
-            Ceux qui se souviennent
-          </h2>
-
-          <div className="grid gap-5 md:grid-cols-3">
-            {/* Sam */}
-            <article className="border-b-4 border-amber bg-obsidian">
-              <div className="flex aspect-[4/3] items-end justify-center bg-[#262935] pt-8">
-                <svg viewBox="0 0 180 200" className="h-full w-44" aria-hidden="true">
-                  <circle cx="90" cy="48" r="24" fill="#d9b496" />
-                  <path d="M66,42 Q90,18 114,42 Q105,30 90,32 Q75,30 66,42 Z" fill="#4f3728" />
-                  <rect x="54" y="76" width="72" height="72" fill="#0B0C10" />
-                  <polygon points="78,76 102,76 90,94" fill="#ECE6D8" />
-                  <rect x="62" y="148" width="24" height="52" fill="#E2A72E" />
-                  <rect x="94" y="148" width="24" height="52" fill="#E2A72E" />
-                </svg>
-              </div>
-              <div className="flex flex-col gap-1.5 p-6">
-                <span className="font-mono text-xs text-amber uppercase">
-                  BAS MOUTARDE
-                </span>
-                <h3 className="m-0 font-display text-[44px] leading-none font-extrabold uppercase">
-                  Sam
-                </h3>
-                <p className="m-0 text-base text-ash">
-                  Uniforme du lycée : pull sombre, chemise blanche et bas
-                  moutarde.
-                </p>
-              </div>
-            </article>
-
-            {/* Inès */}
-            <article className="border-b-4 border-sage bg-obsidian">
-              <div className="flex aspect-[4/3] items-end justify-center bg-[#262935] pt-8">
-                <svg viewBox="0 0 180 200" className="h-full w-44" aria-hidden="true">
-                  <circle cx="90" cy="52" r="22" fill="#e0bca0" />
-                  <path d="M64,50 Q90,20 116,52 L116,80 L64,76 Z" fill="#3a251b" />
-                  <rect x="56" y="78" width="68" height="68" fill="#0B0C10" />
-                  <polygon points="78,78 102,78 90,96" fill="#ECE6D8" />
-                  <rect x="64" y="146" width="22" height="54" fill="#5E8A6F" />
-                  <rect x="94" y="146" width="22" height="54" fill="#5E8A6F" />
-                </svg>
-              </div>
-              <div className="flex flex-col gap-1.5 p-6">
-                <span className="font-mono text-xs text-sage-light uppercase">
-                  BAS SAPIN
-                </span>
-                <h3 className="m-0 font-display text-[44px] leading-none font-extrabold uppercase">
-                  Inès
-                </h3>
-                <p className="m-0 text-base text-ash">
-                  Uniforme du lycée : pull sombre, chemise blanche et bas vert
-                  sapin.
-                </p>
-              </div>
-            </article>
-
-            {/* Jeune fille fantôme */}
-            <article className="border-b-4 border-ice bg-obsidian">
-              <div className="flex aspect-[4/3] items-end justify-center bg-[#1b2230] pt-8">
-                <svg viewBox="0 0 180 200" className="h-full w-44" aria-hidden="true">
-                  <ellipse cx="90" cy="115" rx="44" ry="70" fill="#BFD3EA" opacity="0.14" />
-                  <circle cx="90" cy="56" r="21" fill="#ECE6D8" opacity="0.85" />
-                  <path d="M56,198 Q62,88 90,82 Q118,88 124,198 Z" fill="#BFD3EA" opacity="0.72" />
-                </svg>
-              </div>
-              <div className="flex flex-col gap-1.5 p-6">
-                <span className="font-mono text-xs text-ice uppercase">
-                  MONDE FANTÔME
-                </span>
-                <h3 className="m-0 font-display text-[44px] leading-none font-extrabold uppercase">
-                  La jeune fille
-                </h3>
-                <p className="m-0 text-base text-ash">
-                  Apparaît dans le couloir de 1891 et traverse la séparation des
-                  deux mondes.
-                </p>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* LA BOUCLE : SEPT HEURES EN BOUCLE */}
+      {/* LA BOUCLE : FRISE 09:00 -> 16:00 */}
       <LoopHoursTimeline />
 
-      {/* WEBTOON SECTION CONTRASTE CLAIRE */}
-      <section className="clip-diag-up bg-bone text-obsidian">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-12 px-4 pt-28 pb-24 sm:px-8 sm:pt-[120px]">
-          <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
-            <span className="font-mono text-[13px] tracking-[0.1em] text-[#6B5A2E] uppercase">
-              WEBTOON · ÉPISODE 1
-            </span>
-            <h2 className="m-0 font-display text-5xl leading-[0.95] font-extrabold uppercase sm:text-[64px]">
-              Lecture verticale
-            </h2>
-            <p className="m-0 text-lg leading-normal text-[#3D3830]">
-              Faites défiler les planches : le couloir passe de la lumière de
-              midi à celle des chandelles de 1891.
-            </p>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href="/webtoon"
-                className="clip-btn inline-flex min-h-[48px] items-center bg-obsidian px-7 font-display text-[19px] font-bold tracking-[0.06em] text-bone uppercase transition-[filter] hover:brightness-125"
+      <div className="filet-h" aria-hidden="true" />
+
+      {/* PERSONNAGES */}
+      <section
+        id="persos"
+        className="mx-auto w-full max-w-[1360px] px-4 py-24 sm:px-8 sm:py-28"
+      >
+        <div className="mb-12">
+          <p className="mb-3 text-[10.5px] font-semibold tracking-[0.28em] text-braise uppercase">
+            Personnages
+          </p>
+          <h2 className="echo m-0 font-display text-3xl leading-tight font-extrabold tracking-[-0.01em] text-ivoire sm:text-5xl">
+            Ceux qui se souviennent
+          </h2>
+        </div>
+
+        <div className="grid gap-8 md:grid-cols-3">
+          {CHARACTERS.map((char) => (
+            <article key={char.name} className="group flex flex-col">
+              <div
+                className="relative aspect-[4/5] overflow-hidden rounded-[2px] border border-[var(--filet-doux)] bg-encre/50"
+                style={{ backgroundImage: char.glow }}
               >
-                Ouvrir le Webtoon
-              </Link>
-              <span className="font-mono text-[13px] text-[#5B5446]">
-                FORMAT 800 PX · LECTURE MOBILE PLEIN ÉCRAN
-              </span>
-            </div>
-          </div>
+                <img
+                  src={char.image}
+                  alt={char.name}
+                  className="h-full w-full object-cover object-[50%_6%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-nuit via-nuit/60 to-transparent"
+                />
+              </div>
 
-          <div className="flex h-[420px] flex-[0_1_320px] flex-col overflow-hidden rounded-[24px] border-[10px] border-obsidian bg-obsidian">
-            <div className="flex-1 bg-bone/90 p-4 font-mono text-[11px] text-obsidian/70">
-              PLANCHE 01 · MONDE HUMAIN
-            </div>
-            <div className="flex-1 bg-amber p-4 font-mono text-[11px] text-obsidian">
-              PLANCHE 02 · BASCULE 16:00
-            </div>
-            <div className="flex-1 bg-charcoal p-4 font-mono text-[11px] text-ice">
-              PLANCHE 03 · 1891
-            </div>
-          </div>
+              <div className="pt-5">
+                <span
+                  className={`text-[10px] font-semibold tracking-[0.28em] uppercase ${char.accent}`}
+                >
+                  {char.role}
+                </span>
+                <h3 className="mt-1.5 mb-2 font-display text-2xl font-extrabold text-ivoire">
+                  {char.name}
+                </h3>
+                <p className="m-0 text-[14px] leading-relaxed text-[var(--ivoire-74)]">
+                  {char.description}
+                </p>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      {/* SÉRIE D'ANIMATION */}
-      <section className="mx-auto w-full max-w-[1280px] px-4 py-24 sm:px-8">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="font-mono text-[13px] tracking-[0.1em] text-ice uppercase">
-              SÉRIE · PILOTE
-            </span>
-            <h2 className="mt-2 font-display text-5xl leading-[0.95] font-extrabold text-bone uppercase sm:text-[64px]">
-              Le pilote
-            </h2>
-          </div>
-          <span className="font-mono text-[13px] text-steel">
-            ANIMATION · 2 À 4 MIN
-          </span>
-        </div>
+      <div className="filet-h" aria-hidden="true" />
 
-        <Link
-          href="/animation"
-          className="group relative block aspect-[21/9] w-full overflow-hidden bg-charcoal no-underline"
-        >
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(120deg,#0B0C10_0%,#14161D_55%,#1d2c3f_100%)] transition-transform duration-500 group-hover:scale-105"
-          />
-          <span className="clip-btn absolute top-1/2 left-1/2 flex h-20 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-amber transition-transform group-hover:scale-105 sm:h-24 sm:w-28">
-            <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-              <path d="M9 5 L25 15 L9 25 Z" fill="#0B0C10" />
-            </svg>
-          </span>
-          <span className="absolute bottom-5 left-6 bg-obsidian px-4 py-2 font-display text-[22px] font-bold tracking-[0.06em] text-bone uppercase">
-            Accéder à /animation
-          </span>
-        </Link>
-      </section>
+      {/* ENQUÊTE & COMMANDES */}
+      <section
+        id="jeu"
+        className="lueur-braise relative mx-auto w-full max-w-[1360px] px-4 py-24 sm:px-8 sm:py-28"
+      >
+        <div className="grid gap-14 lg:grid-cols-12">
+          <div className="flex flex-col justify-between gap-8 lg:col-span-6">
+            <div>
+              <p className="mb-3 text-[10.5px] font-semibold tracking-[0.28em] text-braise uppercase">
+                Jeu · Babylon.js
+              </p>
+              <h2 className="echo m-0 font-display text-3xl leading-tight font-extrabold tracking-[-0.01em] text-ivoire sm:text-5xl">
+                Observer, interroger, déduire
+              </h2>
+              <p className="mt-4 max-w-[500px] text-[15px] leading-relaxed text-[var(--ivoire-74)]">
+                Rien ne montre le chemin : examinez les lieux avec Sam puis avec
+                Inès, questionnez les témoins et reliez les preuves dans le
+                carnet avant la sonnerie de 16 h.
+              </p>
+            </div>
 
-      {/* JEU SECTION VERTE */}
-      <section id="jeu" className="clip-diag-down bg-forest text-bone">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap gap-14 px-4 pt-28 pb-24 sm:px-8 sm:pt-[120px]">
-          <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
-            <span className="font-mono text-[13px] tracking-[0.1em] text-amber uppercase">
-              JEU · NAVIGATEUR · 10–15 MIN
-            </span>
-            <h2 className="m-0 font-display text-5xl leading-[0.95] font-extrabold uppercase sm:text-[64px]">
-              Changez de monde d&apos;une touche
-            </h2>
-            <p className="m-0 text-lg leading-normal text-[#D6DDD3]">
-              Jouez Sam ou Inès. Passez en forme fantôme, traversez l&apos;autre
-              version du lycée et marquez votre passage : à 16 h, vos traces
-              seront encore là.
-            </p>
+            <div className="grid divide-y divide-[var(--filet-doux)] border-t border-b border-[var(--filet-doux)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="py-4 sm:pr-6">
+                <span className="text-[10px] font-semibold tracking-[0.24em] text-braise uppercase">
+                  01 · Deux regards
+                </span>
+                <p className="mt-1.5 mb-0 text-[13.5px] leading-relaxed text-[var(--ivoire-74)]">
+                  Sam et Inès ne remarquent pas la même chose devant un même
+                  indice.
+                </p>
+              </div>
+              <div className="py-4 sm:pl-6">
+                <span className="text-[10px] font-semibold tracking-[0.24em] text-spectre uppercase">
+                  02 · Lycée réparé
+                </span>
+                <p className="mt-1.5 mb-0 text-[13.5px] leading-relaxed text-[var(--ivoire-74)]">
+                  Chaque défi réussi efface les cendres d&apos;une pièce jusqu&apos;à
+                  la sortie.
+                </p>
+              </div>
+            </div>
+
             <div>
               <Link
                 href="/game"
-                className="clip-btn inline-flex min-h-[56px] items-center bg-amber px-8 font-display text-[21px] font-bold tracking-[0.06em] text-obsidian uppercase transition-[filter] hover:brightness-110"
+                className="inline-flex h-12 items-center gap-3 rounded-[2px] bg-braise px-7 text-[11px] font-semibold tracking-[0.22em] text-nuit uppercase transition-colors hover:bg-braise2"
               >
-                Lancer le prototype
+                <span>Jouer dans le navigateur</span>
+                <span aria-hidden="true">→</span>
               </Link>
             </div>
           </div>
 
-          <dl className="m-0 grid min-w-0 flex-[1_1_380px] grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3.5">
-            {CONTROLS.map((ctrl) => (
-              <div key={ctrl.label} className="contents">
-                <dt className="flex gap-1.5">
-                  {ctrl.keys.map((k) => (
-                    <span key={k} className="keycap">
-                      {k}
-                    </span>
-                  ))}
-                </dt>
-                <dd className="m-0 text-base text-bone">{ctrl.label}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="grid flex-[1_1_100%] gap-1 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex flex-col gap-3 bg-forest-deep px-6 py-7">
-              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#E2A72E" strokeWidth="2" aria-hidden="true">
-                <rect x="5" y="9" width="20" height="20" />
-                <rect x="15" y="13" width="20" height="20" stroke="#BFD3EA" />
-              </svg>
-              <span className="font-display text-[26px] font-bold uppercase">
-                Deux mondes
+          <div className="lg:col-span-6">
+            <div className="rounded-[2px] border border-[var(--filet-doux)] bg-encre/50 p-6 sm:p-8">
+              <span className="mb-6 block text-[10px] font-semibold tracking-[0.28em] text-[var(--ivoire-46)] uppercase">
+                Commandes clavier
               </span>
-              <span className="text-[15px] leading-normal text-[#C4CEC6]">
-                Une touche fait basculer tout le lycée de l&apos;un à
-                l&apos;autre.
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-3 bg-forest-deep px-6 py-7">
-              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#BFD3EA" strokeWidth="2" aria-hidden="true">
-                <path d="M8 36 V18 a12 12 0 0 1 24 0 V36 l-4-4 -4 4 -4-4 -4 4 -4-4 Z" />
-                <circle cx="15" cy="18" r="1.5" fill="#BFD3EA" />
-                <circle cx="25" cy="18" r="1.5" fill="#BFD3EA" />
-              </svg>
-              <span className="font-display text-[26px] font-bold uppercase">
-                Forme fantôme
-              </span>
-              <span className="text-[15px] leading-normal text-[#C4CEC6]">
-                Quittez votre corps et parcourez le monde d&apos;en dessous.
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-3 bg-forest-deep px-6 py-7">
-              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#E2A72E" strokeWidth="2" aria-hidden="true">
-                <ellipse cx="13" cy="14" rx="5" ry="7" />
-                <ellipse cx="13" cy="27" rx="3.5" ry="3" />
-                <ellipse cx="27" cy="20" rx="5" ry="7" />
-                <ellipse cx="27" cy="33" rx="3.5" ry="3" />
-              </svg>
-              <span className="font-display text-[26px] font-bold uppercase">
-                Laisser une trace
-              </span>
-              <span className="text-[15px] leading-normal text-[#C4CEC6]">
-                À 16 h tout s&apos;efface. Vos marques, elles, restent.
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-3 bg-forest-deep px-6 py-7">
-              <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#E2A72E" strokeWidth="2" aria-hidden="true">
-                <circle cx="14" cy="12" r="5" />
-                <path d="M5 34 v-6 a9 9 0 0 1 18 0 v6" />
-                <circle cx="27" cy="12" r="5" stroke="#8DBB9F" />
-                <path d="M19 34 v-6 a9 9 0 0 1 17 0 v6" stroke="#8DBB9F" />
-              </svg>
-              <span className="font-display text-[26px] font-bold uppercase">
-                Deux héros
-              </span>
-              <span className="text-[15px] leading-normal text-[#C4CEC6]">
-                Jouez Sam ou Inès, et changez à tout moment.
-              </span>
+              <dl className="m-0 divide-y divide-[var(--filet-doux)]">
+                {CONTROLS.map((ctrl) => (
+                  <div
+                    key={ctrl.label}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <dd className="m-0 text-[14px] text-[var(--ivoire-74)]">
+                      {ctrl.label}
+                    </dd>
+                    <dt className="flex shrink-0 gap-1.5">
+                      {ctrl.keys.map((k) => (
+                        <span
+                          key={k}
+                          className={`keycap ${ctrl.active ? "keycap-active" : ""}`}
+                        >
+                          {k}
+                        </span>
+                      ))}
+                    </dt>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="border-t-[3px] border-amber bg-charcoal">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap justify-between gap-10 px-4 py-12 sm:px-8">
-          <div className="flex flex-col gap-2">
-            <span className="font-display text-[28px] font-extrabold text-bone uppercase">
-              Sam <span className="text-amber">&amp;</span> Inès et la Boucle
-              Temporelle
-            </span>
-            <span className="text-[15px] text-ash">
-              Une IP, trois médias. Convergence Lab · 14–18 décembre 2026.
-            </span>
-            <span className="mt-1 font-mono text-xs text-steel">
-              Décors et personnages modélisés sous Blender · jeu en Phaser 4
-            </span>
-          </div>
+      <div className="filet-h" aria-hidden="true" />
 
-          <div className="flex flex-wrap items-center gap-2 font-display text-base font-bold tracking-[0.08em] uppercase">
-            <Link
-              href="/game"
-              className="clip-btn inline-flex min-h-[44px] items-center bg-amber px-5 text-obsidian transition-[filter] hover:brightness-110"
-            >
-              /game
-            </Link>
-            <Link
-              href="/webtoon"
-              className="clip-btn inline-flex min-h-[44px] items-center bg-slate px-5 text-bone transition-[filter] hover:brightness-120"
-            >
-              /webtoon
-            </Link>
-            <Link
-              href="/animation"
-              className="clip-btn inline-flex min-h-[44px] items-center bg-slate px-5 text-bone transition-[filter] hover:brightness-120"
-            >
-              /animation
-            </Link>
-          </div>
+      {/* FOOTER ÉPURÉ */}
+      <footer className="mx-auto flex w-full max-w-[1360px] flex-col justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-8">
+        <div className="flex flex-wrap items-center gap-5">
+          <img
+            src="/images/logo-mot.webp"
+            alt="Echoes of Love"
+            width={1000}
+            height={247}
+            className="h-5 w-auto object-contain opacity-90"
+          />
+          <span className="text-xs text-[var(--ivoire-46)]">
+            Sam &amp; Inès et la Boucle Temporelle · Convergence Lab 2026
+          </span>
         </div>
+
+        <nav
+          aria-label="Liens rapides"
+          className="flex items-center gap-6 text-[11px] font-semibold tracking-[0.2em] text-[var(--ivoire-46)] uppercase"
+        >
+          <Link href="/game" className="transition-colors hover:text-braise2">
+            Jeu
+          </Link>
+          <Link href="/webtoon" className="transition-colors hover:text-ivoire">
+            Webtoon
+          </Link>
+          <Link
+            href="/animation"
+            className="transition-colors hover:text-ivoire"
+          >
+            Animation
+          </Link>
+        </nav>
       </footer>
     </main>
   );

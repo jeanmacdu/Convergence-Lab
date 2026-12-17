@@ -11,21 +11,23 @@ const WEBTOON_PANELS = Array.from({ length: TOTAL_PAGES }, (_, index) => {
 
 export default function WebtoonPage() {
   return (
-    <main className="flex flex-1 flex-col bg-obsidian md:py-12">
+    <main className="flex flex-1 flex-col bg-nuit text-ivoire md:py-12">
       <div className="w-full md:mx-auto md:max-w-[800px] md:px-4">
-        <header className="border-b border-slate px-4 py-6 md:px-0">
-          <p className="font-mono text-xs tracking-[0.14em] text-amber uppercase">
-            /webtoon · Lecture verticale
+        <header className="px-4 py-6 md:px-0">
+          <p className="mb-2 text-[10.5px] font-semibold tracking-[0.28em] text-braise uppercase">
+            Webtoon · Épisode 1
           </p>
-          <h1 className="mt-1 font-display text-4xl font-extrabold text-bone uppercase sm:text-5xl">
-            Webtoon
+          <h1 className="echo m-0 font-display text-3xl font-extrabold text-ivoire sm:text-5xl">
+            Sam &amp; Inès
           </h1>
-          <p className="mt-2 text-sm text-ash">
-            Contenu à venir — espace réservé pour les planches du webtoon.
+          <p className="mt-2.5 text-[14.5px] text-[var(--ivoire-74)]">
+            Lecture verticale · 17 planches entre le monde humain et le monde
+            fantôme.
           </p>
+          <div className="filet-h mt-6" aria-hidden="true" />
         </header>
 
-        <div className="flex flex-col md:mt-6 md:border md:border-slate">
+        <div className="flex flex-col overflow-hidden rounded-[2px] md:mt-6 md:border md:border-[var(--filet-doux)]">
           {WEBTOON_PANELS.map((panel, index) => (
             <section
               key={panel.id}
