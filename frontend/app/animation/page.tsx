@@ -15,20 +15,30 @@ export default function AnimationPage() {
         className="vignette-nuit pointer-events-none absolute inset-0"
       />
 
-      <div className="verre relative z-10 max-w-lg px-8 py-12 text-center sm:px-12">
-        <div className="mb-6 flex justify-center">
-          <LoopClock hour={16} className="h-14 w-14" />
+      <div className="verre relative z-10 w-full max-w-4xl px-6 py-10 text-center sm:px-10 sm:py-12">
+        <div className="mb-5 flex justify-center">
+          <LoopClock hour={16} className="h-12 w-12" />
         </div>
 
-        <p className="filets mb-4">Série · Pilote</p>
+        <p className="filets mb-3">Série · Pilote</p>
 
         <h1 className="echo m-0 font-display text-3xl font-extrabold text-ivoire sm:text-4xl">
           Film d&apos;animation
         </h1>
 
-        <p className="mt-4 text-[14.5px] leading-relaxed text-[var(--ivoire-74)]">
-          Le pilote de 2 à 4 minutes sera bientôt disponible ici.
-        </p>
+        <div className="mt-8 overflow-hidden rounded-[2px] border border-[var(--filet-doux)] bg-nuit/80 shadow-2xl">
+          <video
+            className="aspect-video w-full object-cover"
+            controls
+            playsInline
+            preload="metadata"
+            poster="/images/facade-humain.jpg"
+          >
+            {/* Remplace par le nom exact de ton fichier dans public/videos/ */}
+            <source src="/videos/Avant_la_sonnerie_4K.mp4" type="video/mp4" />
+            Votre navigateur ne prend pas en charge la lecture de vidéos.
+          </video>
+        </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
