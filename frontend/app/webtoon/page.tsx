@@ -1,10 +1,10 @@
-const TOTAL_PAGES = 17;
+const TOTAL_PAGES = 27;
 
 const WEBTOON_PANELS = Array.from({ length: TOTAL_PAGES }, (_, index) => {
-  const pageNumber = String(index + 1).padStart(4, "0");
+  const pageNumber = String(index + 1).padStart(2, "0");
   return {
     id: pageNumber,
-    src: `/webtoon-pages/Sam-et-Ines-Relief_page-${pageNumber}.jpg`,
+    src: `/webtoon-pages/Sam-et-Ines-${pageNumber}.png`,
     alt: `Sam et Inès Relief - Planche ${pageNumber}`,
   };
 });
