@@ -21,7 +21,7 @@ export default function WebtoonPage() {
             Sam &amp; Inès
           </h1>
           <p className="mt-2.5 text-[14.5px] text-[var(--ivoire-74)]">
-            Lecture verticale · 17 planches entre le monde humain et le monde
+            Lecture verticale · {TOTAL_PAGES} planches entre le monde humain et le monde
             fantôme.
           </p>
           <div className="filet-h mt-6" aria-hidden="true" />
