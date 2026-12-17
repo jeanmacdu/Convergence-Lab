@@ -1,41 +1,55 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { Navbar } from "@/components/Navbar";
 import "./globals.css";
 
-const barlowCondensed = Barlow_Condensed({
-  variable: "--font-barlow-condensed",
-  subsets: ["latin"],
-  weight: ["500", "700", "800"],
+const shipporiMincho = localFont({
+  src: [
+    {
+      path: "./fonts/ShipporiMincho-Regular.woff",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/ShipporiMincho-SemiBold.woff",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "./fonts/ShipporiMincho-ExtraBold.woff",
+      weight: "800",
+      style: "normal",
+    },
+  ],
+  variable: "--font-shippori-mincho",
+  display: "swap",
 });
 
-const barlow = Barlow({
-  variable: "--font-barlow",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-ibm-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const montserrat = localFont({
+  src: "./fonts/Montserrat.woff",
+  weight: "100 900",
+  style: "normal",
+  variable: "--font-montserrat",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Sam & Inès et la Boucle Temporelle",
+  title: "Echoes of Love — Sam & Inès · La Boucle Temporelle",
   description:
-    "Convergence Lab · Un lycée, deux mondes, une boucle de 09:00 à 16:00. Jeu vidéo, webtoon et série d'animation.",
+    "Un incendie, deux mondes, une boucle de 09:00 à 16:00. Jeu d'enquête 3D, webtoon et série d'animation.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${barlowCondensed.variable} ${barlow.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${shipporiMincho.variable} ${montserrat.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-obsidian text-bone selection:bg-amber selection:text-obsidian">
-        <Suspense fallback={<div className="h-[72px] border-b border-slate bg-obsidian" />}>
+      <body className="flex min-h-full flex-col bg-nuit font-sans text-ivoire selection:bg-braise selection:text-nuit">
+        <Suspense
+          fallback={<div className="h-[72px] bg-nuit" />}
+        >
           <Navbar />
         </Suspense>
         <div className="flex flex-1 flex-col">{children}</div>

@@ -1,16 +1,50 @@
+import Link from "next/link";
+import { LoopClock } from "@/components/LoopClock";
+
 export default function AnimationPage() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-obsidian px-4 py-20">
-      <div className="max-w-md border-l-4 border-ice bg-charcoal p-8">
-        <p className="font-mono text-xs tracking-[0.14em] text-ice uppercase">
-          /animation
-        </p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold text-bone uppercase">
+    <main className="lueur-braise relative flex flex-1 items-center justify-center overflow-hidden bg-nuit px-4 py-20 text-ivoire">
+      <img
+        src="/images/facade-humain.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+      />
+      <div
+        aria-hidden="true"
+        className="vignette-nuit pointer-events-none absolute inset-0"
+      />
+
+      <div className="verre relative z-10 max-w-lg px-8 py-12 text-center sm:px-12">
+        <div className="mb-6 flex justify-center">
+          <LoopClock hour={16} className="h-14 w-14" />
+        </div>
+
+        <p className="filets mb-4">Série · Pilote</p>
+
+        <h1 className="echo m-0 font-display text-3xl font-extrabold text-ivoire sm:text-4xl">
           Film d&apos;animation
         </h1>
-        <p className="mt-3 text-sm text-ash">
-          Contenu à venir — espace réservé pour l&apos;animation.
+
+        <p className="mt-4 text-[14.5px] leading-relaxed text-[var(--ivoire-74)]">
+          Le pilote de 2 à 4 minutes sera bientôt disponible ici.
         </p>
+
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/game"
+            className="inline-flex h-11 items-center gap-2 rounded-[2px] bg-braise px-6 text-[11px] font-semibold tracking-[0.22em] text-nuit uppercase transition-colors hover:bg-braise2"
+          >
+            <span>Jouer au prototype</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center rounded-[2px] border border-[var(--filet-doux)] bg-nuit/60 px-6 text-[11px] font-semibold tracking-[0.22em] text-ivoire uppercase transition-colors hover:border-braise hover:text-braise2"
+          >
+            Accueil
+          </Link>
+        </div>
       </div>
     </main>
   );
