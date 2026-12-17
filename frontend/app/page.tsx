@@ -86,7 +86,7 @@ export default function HomePage() {
         <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <p className="mb-3 text-[10.5px] font-semibold tracking-[0.28em] text-braise uppercase">
-              Trois médias, une histoire
+              Trois médias, une histoire TOTOTOTEST
             </p>
             <h2 className="echo m-0 font-display text-3xl leading-tight font-extrabold tracking-[-0.01em] text-ivoire sm:text-5xl">
               Trois portes sur une journée
